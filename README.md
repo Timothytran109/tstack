@@ -5,10 +5,70 @@ Each role exists on both the Claude and Codex side so a task can switch provider
 
 **New machine? Follow [SETUP.md](SETUP.md).**
 
+## Architecture
+```mermaid
+flowchart TD
+    U["You"] --> L["Lead: Astra or Opus<br/>(Sonnet or Sol can also lead)"]
+    L -.->|"estimate, first pass,<br/>explanations for a Codex lead"| CP["Copilot estimator and explainer<br/>read-only"]
+    L --> CL
+    L --> CX
+    subgraph CL["Claude subagents"]
+        C1["software-engineer<br/>Sonnet medium"] ~~~ C2["data-engineer<br/>Sonnet medium"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"] ~~~ C5["explainer<br/>Haiku low"]
+    end
+    subgraph CX["Codex subagents"]
+        X1["software-engineer<br/>Sol medium"] ~~~ X2["data-engineer<br/>Sol medium"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high, Astra if needed"]
+    end
+```
+Models and effort shown are each agent file's defaults; the lead can override them per task.
+From a Claude lead, Codex roles are used by pasting their instructions into the plugin call.
+
+## How it works
+One task, start to finish:
+
+```mermaid
+flowchart TD
+    U["You: describe the task"] --> L["Lead: spec, task row, claim<br/>on feature/name"]
+    L -.->|optional| E["Copilot: size and tier estimate"]
+    E -.-> P
+    L --> P["Lead: pick builder and effort"]
+    P --> B["Builder: edit and test<br/>in a worktree on feat/task-id"]
+    B --> C["Commit on feat/task-id<br/>(lead commits for Codex)"]
+    C --> R["Reviewer from the other provider<br/>(read-only)"]
+    R --> H["Lead: write HANDOFF.md"]
+    H --> M{"You approve the merge?"}
+    M -->|yes| G["Merge"]
+    M -->|no| X["Stays on its branch"]
+    B -->|"two failures or about 2x the estimate"| S["Rescuer from the other provider, once"]
+```
+
+Who builds, and how hard it thinks (`.workflow/LEAD.md` has the full rules):
+
+```mermaid
+flowchart TD
+    T["Task"] --> C{"Critical?<br/>listed zone, hard to undo<br/>or hard to notice"}
+    C -->|yes| CS["Sol high builds<br/>Claude reviews"]
+    C -->|no| D{"How hard?"}
+    D -->|"mechanical"| T0["Sol low, or Haiku if low risk"]
+    D -->|"normal"| T1["Sol or Sonnet, medium<br/>tie: Sol"]
+    D -->|"harder"| T2["Sol high: clear spec<br/>Sonnet high: must trace code,<br/>or many command-line steps"]
+    D -->|"hardest"| T3["Astra or Opus medium<br/>ask you first"]
+```
+
+Branches:
+
+```mermaid
+flowchart LR
+    F["feature/name<br/>spec, claim, handoff"] -->|worktree| K["feat/task-id<br/>code and tests"]
+    K -->|"merge after review, you approve"| F
+    F -->|"only you decide"| M["main"]
+```
+
+Usage-based routing (the decision card and the 30% rule) is not built yet, so it is not in the charts.
+
 ## Layout
 - `agents/claude/` software-engineer, data-engineer, reviewer, rescuer, explainer (Markdown)
-- `agents/codex/` the same five roles (TOML, model IDs filled from `config/models.env`)
-- `agents/copilot/` read-only estimator and first-pass reviewer
+- `agents/codex/` the same roles except explainer (TOML, model IDs filled from `config/models.env`)
+- `agents/copilot/` read-only estimator and first-pass reviewer, and the explainer a Codex lead calls
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff), spec template
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
@@ -36,8 +96,8 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
 - One feature branch per feature; one `feat/<task-id>` branch per task. Agents never touch main.
 - Each task lists its files in `.workflow/claims.md`; the pre-commit hook enforces it.
 - Opus, Astra and real data always need your approval. Merging needs your approval.
-- Codex's default sandbox blocks writes to `.git` and blocks network, so approve commits and
-  `claude -p` calls when asked. Do not switch the sandbox off.
+- Codex's default sandbox blocks writes to `.git` and blocks network. Codex helpers do not commit;
+  the lead does. Approve `claude -p` calls when asked. Do not switch the sandbox off.
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).
 
 ## Not built yet

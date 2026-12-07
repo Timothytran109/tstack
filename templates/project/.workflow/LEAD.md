@@ -6,8 +6,9 @@ user's approval once, at the start of the session.
 ## Starting
 Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md`. They carry state between leads.
 Before delegating, write the spec, the task row and the claim.
-Commit them on the feature branch (not `feat/<task-id>`), then create each task worktree from it,
-so the hook in that worktree can see the claim.
+Commit them on the feature branch, then create each task worktree from it, so the hook in that
+worktree can see the claim. Name the feature branch `feature/<name>`, never `feat/...`: the hook
+reads any `feat/` branch as a task ID.
 
 ## What counts as critical
 A task is critical if it touches a critical zone folder listed in AGENTS.md, or, whatever the folder,
@@ -84,6 +85,17 @@ From Codex, to Claude (untested; needs network approval; run from the worktree):
 
 Use `--agent data-engineer` for data tasks. Never add `--bare` or skip permission checks.
 
+## Explanations
+A Claude lead uses the `explainer` subagent. A Codex lead calls Copilot (read-only, uses Copilot
+quota, needs network approval; untested):
+
+    copilot --agent explainer -p "<question and file paths>" --deny-tool='write' --deny-tool='shell'
+
 ## Finishing
 Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
-from the other provider, once.
+from the other provider, once, on Sonnet high or Sol high. Never start a rescue on Opus or Astra.
+Give it the instruction below, since the Codex plugin cannot load the rescuer's own file:
+"If this is beyond you at high effort, stop and write ESCALATE: Opus or ESCALATE: Astra, with why."
+If it reports ESCALATE, show the user the reason and ask. Only after a yes, run one more rescue:
+- Opus: set `model` to opus on the Agent call (from Codex: add `--model opus` to `claude -p`).
+- Astra: pass `--model <Astra model name>` to `/codex:rescue --write`.
