@@ -9,6 +9,8 @@ Before delegating, write the spec, the task row and the claim.
 Commit them on the feature branch, then create each task worktree from it, so the hook in that
 worktree can see the claim. Name the feature branch `feature/<name>`, never `feat/...`: the hook
 reads any `feat/` branch as a task ID.
+Put each worktree next to the project, as `../<project folder>-<task-id>`, never in `/tmp` or another
+temporary folder. If that needs approval, ask for it.
 
 ## What counts as critical
 A task is critical if it touches a critical zone folder listed in AGENTS.md, or, whatever the folder,
@@ -40,7 +42,8 @@ on the Agent call), within these limits, in this order:
 - You may move a task to Sonnet high or Sol high yourself; give the reason in the one-line choice.
 - Critical tasks are at least tier 2. A Copilot estimate can raise the tier, never lower it.
 - Always pass the effort when handing off:
-  - To Codex: `/codex:rescue --write --effort <level>`.
+  - To Codex: `/codex:rescue --write --model <model> --effort <level>`. Always name the model:
+    Sol is `gpt-6.2-sol`. Astra only after approval. Without `--model`, Codex uses its own default.
   - To a Claude subagent: set `effort` on the Agent call (Claude Code 2.1.292 or later). If you cannot,
     say so; do not claim it ran at high.
   - From Codex to Claude: for another level, prefix `claude -p` with `CLAUDE_CODE_EFFORT_LEVEL=<level>`.
@@ -68,13 +71,14 @@ The reviewer comes from the other provider than the builder. Reviewers never edi
 ## Calling the other side
 Run each build in the task's own worktree on `feat/<task-id>`.
 
-From Claude, to Codex (official plugin): `/codex:rescue --write` to build, `/codex:review` to review.
+From Claude, to Codex (official plugin): `/codex:rescue --write --model gpt-6.2-sol` to build, `/codex:review` to review.
 The plugin cannot target a named Codex agent, so paste the role's instructions into the task text.
 
 Codex builders and rescuers do not commit. Check their changed files against the claim, run the tests,
 then commit on `feat/<task-id>` yourself, before review.
 
-From Codex, to Claude (untested; needs network approval; run from the worktree):
+From Codex, to Claude (needs network approval; run from the worktree). The build call worked once
+on a Mac (2026-12-07); the review call is untested:
 
     claude -p "<task: spec path, task ID, claimed files>" --agent software-engineer \
       --permission-mode acceptEdits --allowedTools "Bash(git add *),Bash(git commit *),Bash(<TEST_CMD>)" \
@@ -87,7 +91,7 @@ Use `--agent data-engineer` for data tasks. Never add `--bare` or skip permissio
 
 ## Explanations
 A Claude lead uses the `explainer` subagent. A Codex lead calls Copilot (read-only, uses Copilot
-quota, needs network approval; untested):
+quota, needs network approval; worked once on a Mac, 2026-12-07):
 
     copilot --agent explainer -p "<question and file paths>" --deny-tool='write' --deny-tool='shell'
 
