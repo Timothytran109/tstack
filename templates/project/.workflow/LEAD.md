@@ -10,7 +10,8 @@ Commit them on the feature branch (not `feat/<task-id>`), then create each task 
 so the hook in that worktree can see the claim.
 
 ## Picking the builder (per task)
-You choose Sonnet or Sol, within these limits, in this order:
+You choose Sonnet or Sol (Haiku only for low-risk, tier 0 tasks outside critical zones; set `model`
+on the Agent call), within these limits, in this order:
 1. Critical zones: Sol (high effort) builds, Claude reviews.
 2. Opus, Astra, real data and merging to main need the user's approval.
 3. Judge complexity and how much the task depends on context you already hold. Ties go to Sol.
