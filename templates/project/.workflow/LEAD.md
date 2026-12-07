@@ -44,6 +44,9 @@ on the Agent call), within these limits, in this order:
 - Always pass the effort when handing off:
   - To Codex: `/codex:rescue --write --model <model> --effort <level>`. Always name the model:
     Sol is `gpt-6.2-sol`. Astra only after approval. Without `--model`, Codex uses its own default.
+  - From a Codex lead to its own builder (`software-engineer`, `data-engineer`): state the effort in
+    the spawn request, medium by default, high for tier 2. Their files set none, so if you leave it
+    out they take a default or your own effort.
   - To a Claude subagent: set `effort` on the Agent call (Claude Code 2.1.292 or later). If you cannot,
     say so; do not claim it ran at high.
   - From Codex to Claude: for another level, prefix `claude -p` with `CLAUDE_CODE_EFFORT_LEVEL=<level>`.

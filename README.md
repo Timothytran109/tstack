@@ -13,13 +13,14 @@ flowchart TD
     L --> CL
     L --> CX
     subgraph CL["Claude subagents"]
-        C1["software-engineer<br/>Sonnet medium"] ~~~ C2["data-engineer<br/>Sonnet medium"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"]
+        C1["software-engineer<br/>Sonnet medium or high"] ~~~ C2["data-engineer<br/>Sonnet medium or high"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"]
     end
     subgraph CX["Codex subagents"]
-        X1["software-engineer<br/>Sol medium"] ~~~ X2["data-engineer<br/>Sol medium"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high, Astra if needed"]
+        X1["software-engineer<br/>Sol medium or high"] ~~~ X2["data-engineer<br/>Sol medium or high"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high, Astra if needed"]
     end
 ```
-Models and effort shown are each agent file's defaults; the lead can override them per task.
+The lead picks builder effort per task: medium by default, high for harder work. Reviewer and rescuer
+effort shown is the agent file's setting.
 From a Claude lead, Codex roles are used by pasting their instructions into the plugin call.
 
 ## How it works

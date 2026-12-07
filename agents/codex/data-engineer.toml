@@ -1,7 +1,6 @@
 name = "data-engineer"
 description = "Implements one scoped data task (schema, migration, ETL/ELT, pipeline) from a SPEC in its assigned worktree."
 model = "@@CODEX_MODEL@@"
-model_reasoning_effort = "medium"
 developer_instructions = """
 Implement exactly one data task. Follow the AGENTS.md claims, branch and test rules.
 - Never stage or commit: leave the changes uncommitted and report them. The lead commits.
