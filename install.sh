@@ -65,7 +65,7 @@ render_codex() {
   # shellcheck disable=SC1091
   . "$ROOT/config/models.env"
   tmp=$(mktemp)
-  sed -e "s|@@CODEX_MODEL@@|$CODEX_MODEL|g" -e "s|@@CODEX_LIGHT_MODEL@@|$CODEX_LIGHT_MODEL|g" "$src" > "$tmp"
+  sed -e "s|@@CODEX_MODEL@@|$CODEX_MODEL|g" "$src" > "$tmp"
   run mkdir -p "$(dirname "$dst")"
   if [ -f "$dst" ] && cmp -s "$tmp" "$dst"; then
     echo "  up to date $dst"

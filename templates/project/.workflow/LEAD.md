@@ -85,6 +85,12 @@ From Codex, to Claude (untested; needs network approval; run from the worktree):
 
 Use `--agent data-engineer` for data tasks. Never add `--bare` or skip permission checks.
 
+## Explanations
+A Claude lead uses the `explainer` subagent. A Codex lead calls Copilot (read-only, uses Copilot
+quota, needs network approval; untested):
+
+    copilot --agent explainer -p "<question and file paths>" --deny-tool='write' --deny-tool='shell'
+
 ## Finishing
 Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
 from the other provider, once, on Sonnet high or Sol high. Never start a rescue on Opus or Astra.
