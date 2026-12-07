@@ -1,0 +1,12 @@
+{
+  "model": "sonnet",
+  "permissions": {
+    "deny": [
+      "Bash(*--no-verify*)",
+      "Bash(git push --force*)",
+      "Bash(git push * main*)",
+      "Read(./.env)",
+      "Read(./.env.*)"
+    ]
+  }
+}

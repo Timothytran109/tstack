@@ -1,0 +1,72 @@
+#!/bin/sh
+# Blocks commits on main/master, and commits on feat/<task-id> branches that touch
+# files outside the task's claim in .agents/claims.md.
+# Human overrides: ALLOW_MAIN=1, SKIP_CLAIMS=1. Agents must never set these.
+
+branch=$(git symbolic-ref --short -q HEAD || echo "")
+
+case "$branch" in
+  main|master)
+    if [ "$ALLOW_MAIN" != "1" ]; then
+      echo "BLOCKED: commits to $branch are not allowed. Work on a feat/<task-id> branch." >&2
+      exit 1
+    fi
+    ;;
+esac
+
+[ "$SKIP_CLAIMS" = "1" ] && exit 0
+
+case "$branch" in
+  feat/*) ;;
+  *) exit 0 ;;
+esac
+
+id=${branch#feat/}
+root=$(git rev-parse --show-toplevel)
+claims="$root/.agents/claims.md"
+
+if [ ! -f "$claims" ]; then
+  echo "warning: $claims not found, claims check skipped" >&2
+  exit 0
+fi
+
+claim_globs() {
+  awk -F'|' -v want="$1" '
+    /^[[:space:]]*#/ { next }
+    {
+      key=$1; gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)
+      if (key == want) { print $2 }
+    }' "$claims" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d'
+}
+
+task_globs=$(claim_globs "$id")
+always_globs=$(claim_globs "ALWAYS")
+
+if [ -z "$task_globs" ]; then
+  echo "BLOCKED: no claim for $id in .agents/claims.md. Add a line: $id | folder/**" >&2
+  exit 1
+fi
+
+allowed=$(printf '%s\n%s\n' "$task_globs" "$always_globs")
+bad=""
+
+for f in $(git diff --cached --name-only --diff-filter=ACMRD); do
+  ok=0
+  while IFS= read -r g; do
+    [ -z "$g" ] && continue
+    case "$g" in */) g="${g}*" ;; esac
+    # shellcheck disable=SC2254
+    case "$f" in $g) ok=1; break ;; esac
+  done <<EOF
+$allowed
+EOF
+  [ "$ok" = "0" ] && bad="$bad $f"
+done
+
+if [ -n "$bad" ]; then
+  echo "BLOCKED: files outside the claim for $id:" >&2
+  for f in $bad; do echo "  $f" >&2; done
+  echo "Report this as a blocker to the lead; do not edit the claims file yourself." >&2
+  exit 1
+fi
+exit 0

@@ -1,0 +1,3 @@
+.model-snapshots/
+*.bak.*
+.DS_Store

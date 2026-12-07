@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Usage:
+#   ./install.sh global [--copy] [--dry-run]   install agents into ~/.claude, ~/.codex, ~/.copilot
+#   ./install.sh project <dir> [--dry-run]     add templates and git hooks to a project repo
+# Claude and Copilot agent files are symlinked (use --copy on Windows). Codex files are
+# always rendered copies, because model IDs come from config/models.env.
+# Existing different files are moved to <name>.bak.<timestamp>, never overwritten silently.
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")" && pwd)
+MODE=${1:-}
+COPY=0
+DRY=0
+TARGET=""
+
+shift || true
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --copy) COPY=1 ;;
+    --dry-run) DRY=1 ;;
+    *) TARGET="$1" ;;
+  esac
+  shift
+done
+
+run() { if [ "$DRY" = "1" ]; then echo "[dry-run] $*"; else "$@"; fi; }
+stamp=$(date +%Y%m%d%H%M%S)
+
+backup_if_needed() {
+  local dst=$1 src=$2
+  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then return 1; fi
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    if [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$src" "$dst"; then return 1; fi
+    echo "  backing up existing $dst"
+    run mv "$dst" "$dst.bak.$stamp"
+  fi
+  return 0
+}
+
+place() {
+  local src=$1 dst=$2
+  run mkdir -p "$(dirname "$dst")"
+  if backup_if_needed "$dst" "$src"; then
+    if [ "$COPY" = "1" ]; then run cp "$src" "$dst"; else run ln -s "$src" "$dst"; fi
+    echo "  installed $dst"
+  else
+    echo "  up to date $dst"
+  fi
+}
+
+render_codex() {
+  local src=$1 dst=$2 tmp
+  # shellcheck disable=SC1091
+  . "$ROOT/config/models.env"
+  tmp=$(mktemp)
+  sed -e "s|@@CODEX_MODEL@@|$CODEX_MODEL|g" -e "s|@@CODEX_LIGHT_MODEL@@|$CODEX_LIGHT_MODEL|g" "$src" > "$tmp"
+  run mkdir -p "$(dirname "$dst")"
+  if [ -f "$dst" ] && cmp -s "$tmp" "$dst"; then
+    echo "  up to date $dst"
+  else
+    if [ -e "$dst" ] || [ -L "$dst" ]; then echo "  backing up existing $dst"; run mv "$dst" "$dst.bak.$stamp"; fi
+    run cp "$tmp" "$dst"
+    echo "  rendered $dst"
+  fi
+  rm -f "$tmp"
+}
+
+case "$MODE" in
+  global)
+    echo "Claude agents -> $HOME/.claude/agents"
+    for f in "$ROOT"/agents/claude/*.md; do place "$f" "$HOME/.claude/agents/$(basename "$f")"; done
+    echo "Codex agents -> $HOME/.codex/agents"
+    for f in "$ROOT"/agents/codex/*.toml; do render_codex "$f" "$HOME/.codex/agents/$(basename "$f")"; done
+    echo "Copilot agents -> $HOME/.copilot/agents"
+    for f in "$ROOT"/agents/copilot/*.md; do place "$f" "$HOME/.copilot/agents/$(basename "$f")"; done
+    echo
+    echo "Next: merge config/claude-settings-snippet.json into ~/.claude/settings.json by hand"
+    echo "(it pins the default model to sonnet and denies --no-verify and .env reads)."
+    ;;
+  project)
+    [ -n "$TARGET" ] || { echo "usage: ./install.sh project <dir>"; exit 1; }
+    [ -d "$TARGET/.git" ] || { echo "$TARGET is not a git repo (run git init first)"; exit 1; }
+    echo "Templates -> $TARGET (existing files are kept)"
+    ( cd "$ROOT/templates/project" && find . -type f ) | while IFS= read -r rel; do
+      dst="$TARGET/${rel#./}"
+      if [ -e "$dst" ]; then echo "  kept existing ${rel#./}"; else
+        run mkdir -p "$(dirname "$dst")"; run cp "$ROOT/templates/project/${rel#./}" "$dst"; echo "  added ${rel#./}"
+      fi
+    done
+    echo "Hooks -> $TARGET/.githooks"
+    run mkdir -p "$TARGET/.githooks"
+    run cp "$ROOT/hooks/pre-commit" "$TARGET/.githooks/pre-commit"
+    run cp "$ROOT/hooks/pre-push" "$TARGET/.githooks/pre-push"
+    run chmod +x "$TARGET/.githooks/pre-commit" "$TARGET/.githooks/pre-push"
+    run git -C "$TARGET" config core.hooksPath .githooks
+    echo
+    echo "Next: fill the <placeholders> in $TARGET/AGENTS.md, then copy templates/zone-AGENTS.md"
+    echo "into each critical zone folder."
+    echo "IMPORTANT: commit .githooks/, .agents/ and AGENTS.md on main BEFORE creating worktrees."
+    echo "(Hooks only run in a worktree if .githooks is committed. Use: ALLOW_MAIN=1 git commit)"
+    ;;
+  *)
+    sed -n '2,8p' "$0"
+    exit 1
+    ;;
+esac
