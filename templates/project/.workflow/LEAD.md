@@ -90,8 +90,10 @@ on a Mac (2026-12-07); the review call is untested:
 Use `--agent data-engineer` for data tasks. Never add `--bare` or skip permission checks.
 
 ## Explanations
-A Claude lead uses the `explainer` subagent. A Codex lead calls Copilot (read-only, uses Copilot
-quota, needs network approval; worked once on a Mac, 2026-12-07):
+Both leads call the Copilot explainer by default (read-only, uses Copilot quota, may ask for
+approval). Put the question and file paths in the call: Copilot does not see your conversation.
+If the call fails, say so and explain it yourself. Tried once from a Codex lead (2026-12-07);
+untested from a Claude lead.
 
     copilot --agent explainer -p "<question and file paths>" --deny-tool='write' --deny-tool='shell'
 

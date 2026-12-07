@@ -9,11 +9,11 @@ Each role exists on both the Claude and Codex side so a task can switch provider
 ```mermaid
 flowchart TD
     U["You"] --> L["Lead: Astra or Opus<br/>(Sonnet or Sol can also lead)"]
-    L -.->|"estimate, first pass,<br/>explanations for a Codex lead"| CP["Copilot estimator and explainer<br/>read-only"]
+    L -.->|"estimate, first pass,<br/>explanations"| CP["Copilot estimator and explainer<br/>read-only"]
     L --> CL
     L --> CX
     subgraph CL["Claude subagents"]
-        C1["software-engineer<br/>Sonnet medium"] ~~~ C2["data-engineer<br/>Sonnet medium"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"] ~~~ C5["explainer<br/>Haiku low"]
+        C1["software-engineer<br/>Sonnet medium"] ~~~ C2["data-engineer<br/>Sonnet medium"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"]
     end
     subgraph CX["Codex subagents"]
         X1["software-engineer<br/>Sol medium"] ~~~ X2["data-engineer<br/>Sol medium"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high, Astra if needed"]
@@ -66,9 +66,9 @@ flowchart LR
 Usage-based routing (the decision card and the 30% rule) is not built yet, so it is not in the charts.
 
 ## Layout
-- `agents/claude/` software-engineer, data-engineer, reviewer, rescuer, explainer (Markdown)
-- `agents/codex/` the same roles except explainer (TOML, model IDs filled from `config/models.env`)
-- `agents/copilot/` read-only estimator and first-pass reviewer, and the explainer a Codex lead calls
+- `agents/claude/` software-engineer, data-engineer, reviewer, rescuer (Markdown)
+- `agents/codex/` the same four roles (TOML, model IDs filled from `config/models.env`)
+- `agents/copilot/` read-only estimator and first-pass reviewer, and the explainer both leads call
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff), spec template
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
