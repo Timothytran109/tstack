@@ -17,6 +17,22 @@ You choose Sonnet or Sol, within these limits, in this order:
 4. Never guess usage. Without a reading, say "reading unavailable"; the user says if one side is low.
 5. State the choice in one line: model, effort, why. The user can override.
 
+## Effort (per task)
+| Tier | When | Sol | Claude |
+|---|---|---|---|
+| 0 | Mechanical: rename, formatting, boilerplate | low | Haiku |
+| 1 | Normal scoped change (default) | medium | Sonnet medium |
+| 2 | 3+ interacting files, concurrency, algorithms, vague spec, or an earlier failure | high (xhigh if causes interact) | Sonnet high |
+| 3 | Design-level or security-critical reasoning | Astra (ask first) | Opus medium (ask first) |
+
+- You may move a task to Sonnet high or Sol high yourself; give the reason in the one-line choice.
+- Critical zones are at least tier 2. A Copilot estimate can raise the tier, never lower it.
+- Always pass the effort when handing off:
+  - To Codex: `/codex:rescue --write --effort <level>`.
+  - To a Claude subagent: set `effort` on the Agent call (Claude Code 2.1.292 or later). If you cannot,
+    say so; do not claim it ran at high.
+  - From Codex to Claude: for another level, prefix `claude -p` with `CLAUDE_CODE_EFFORT_LEVEL=<level>`.
+
 ## Context window
 Copilot's estimator gives a rough context size (`scripts/copilot-estimate.sh` in the workflow repo).
 - small, medium or unknown: keep `auto`.
