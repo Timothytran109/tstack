@@ -37,12 +37,11 @@ If `claude` is not found on Mac: `echo 'export PATH="$HOME/.local/bin:$PATH"' >>
 On Windows run these in Git Bash, and use `python` if `python3` is not found.
 Keep the clone outside synced folders such as OneDrive, and do not move it afterwards.
 
-    git clone -b swappable-lead-windows https://github.com/Timothytran109/Multiagent-workflow.git ~/Projects/Multiagent-workflow
+    git clone https://github.com/Timothytran109/Multiagent-workflow.git ~/Projects/Multiagent-workflow
     cd ~/Projects/Multiagent-workflow
     ./install.sh global --dry-run     # prints only; "installed" lines here have not happened yet
     ./install.sh global
 
-(Once this branch is merged, drop `-b swappable-lead-windows`.)
 
 ## 4. Settings
 - Claude Code (Sonnet default, deny rules for all projects):
