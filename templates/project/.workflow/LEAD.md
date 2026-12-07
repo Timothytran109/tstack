@@ -9,10 +9,20 @@ Before delegating, write the spec, the task row and the claim.
 Commit them on the feature branch (not `feat/<task-id>`), then create each task worktree from it,
 so the hook in that worktree can see the claim.
 
+## What counts as critical
+A task is critical if it touches a critical zone folder listed in AGENTS.md, or, whatever the folder,
+if a mistake would be hard to undo or hard to notice:
+- It deletes, overwrites or backfills stored data.
+- It changes a schema or output that other code or reports depend on.
+- It changes how records are joined, deduplicated or totaled in results people rely on.
+- It handles personal data, money, logins or secrets.
+
+When unsure, ask the user. Say in the one-line choice why a task is critical.
+
 ## Picking the builder (per task)
-You choose Sonnet or Sol (Haiku only for low-risk, tier 0 tasks outside critical zones; set `model`
+You choose Sonnet or Sol (Haiku only for low-risk, tier 0 tasks, never critical ones; set `model`
 on the Agent call), within these limits, in this order:
-1. Critical zones: Sol (high effort) builds, Claude reviews.
+1. Critical tasks (see above): Sol (high effort) builds, Claude reviews.
 2. Opus, Astra, real data and merging to main need the user's approval.
 3. Judge complexity and how much the task depends on context you already hold. Ties go to Sol.
 4. Never guess usage. Without a reading, say "reading unavailable"; the user says if one side is low.
@@ -27,12 +37,20 @@ on the Agent call), within these limits, in this order:
 | 3 | Design-level or security-critical reasoning | Astra (ask first) | Opus medium (ask first) |
 
 - You may move a task to Sonnet high or Sol high yourself; give the reason in the one-line choice.
-- Critical zones are at least tier 2. A Copilot estimate can raise the tier, never lower it.
+- Critical tasks are at least tier 2. A Copilot estimate can raise the tier, never lower it.
 - Always pass the effort when handing off:
   - To Codex: `/codex:rescue --write --effort <level>`.
   - To a Claude subagent: set `effort` on the Agent call (Claude Code 2.1.292 or later). If you cannot,
     say so; do not claim it ran at high.
   - From Codex to Claude: for another level, prefix `claude -p` with `CLAUDE_CODE_EFFORT_LEVEL=<level>`.
+
+## Sonnet high or Sol high (hard, non-critical tasks)
+| Situation | Pick |
+|---|---|
+| Clear spec and tests, mostly writing the change | Sol high |
+| Must first trace how existing code or a pipeline fits together | Sonnet high |
+| Many command-line steps (run, read errors, fix, rerun) | Sonnet high if Claude has room |
+| Claude limit is tight, or a toss-up | Sol high |
 
 ## Context window
 Copilot's estimator gives a rough context size (`scripts/copilot-estimate.sh` in the workflow repo).
