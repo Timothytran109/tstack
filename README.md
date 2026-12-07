@@ -3,6 +3,8 @@
 Either Claude (Opus or Sonnet) or Codex (Astra or Sol) can lead. The lead picks the builder per task. Copilot estimates and does cheap first-pass review.
 Each role exists on both the Claude and Codex side so a task can switch providers unchanged.
 
+**New machine? Follow [SETUP.md](SETUP.md).**
+
 ## Layout
 - `agents/claude/` software-engineer, data-engineer, reviewer, rescuer, explainer (Markdown)
 - `agents/codex/` the same five roles (TOML, model IDs filled from `config/models.env`)
@@ -10,7 +12,7 @@ Each role exists on both the Claude and Codex side so a task can switch provider
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff), spec template
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
-- `scripts/` models-check, copilot-estimate (untested)
+- `scripts/` models-check, copilot-estimate, setup-claude-settings
 
 ## Use
 ```
