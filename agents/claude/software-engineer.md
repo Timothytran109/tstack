@@ -1,6 +1,6 @@
 ---
 name: software-engineer
-description: Implements one scoped build task from a SPEC in its own worktree. Use only when the lead explicitly assigns a build task to Claude (Codex does most building). Not for review, data pipelines, or failed tasks.
+description: Implements one scoped build task from a SPEC in its own worktree. Use only when the lead assigns a build task to Claude. Not for review, data pipelines, or failed tasks.
 tools: Read, Grep, Glob, Edit, Write, Bash
 model: sonnet
 effort: medium

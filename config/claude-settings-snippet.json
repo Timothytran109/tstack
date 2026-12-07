@@ -5,6 +5,9 @@
       "Bash(*--no-verify*)",
       "Bash(git push --force*)",
       "Bash(git push * main*)",
+      "PowerShell(*--no-verify*)",
+      "PowerShell(git push --force*)",
+      "PowerShell(git push * main*)",
       "Read(./.env)",
       "Read(./.env.*)"
     ]
