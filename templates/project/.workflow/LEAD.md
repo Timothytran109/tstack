@@ -81,7 +81,8 @@ Codex builders and rescuers do not commit. Check their changed files against the
 then commit on `feat/<task-id>` yourself, before review.
 
 From Codex, to Claude (needs network approval; run from the worktree). The build call worked once
-on a Mac (2026-12-07); the review call is untested:
+on a Mac (2026-12-07), but with a substitute agent passed through `--agents`, so the installed
+`software-engineer` has not been tested this way. The review call is untested:
 
     claude -p "<task: spec path, task ID, claimed files>" --agent software-engineer \
       --permission-mode acceptEdits --allowedTools "Bash(git add *),Bash(git commit *),Bash(<TEST_CMD>)" \
@@ -89,6 +90,10 @@ on a Mac (2026-12-07); the review call is untested:
 
     claude -p "<review: spec path, base...branch, test output>" --agent reviewer \
       --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *)"
+
+Use the installed agents by name with `--agent`. Never pass `--agents`: it replaces them. Do not
+search for their files first (they may be links that searches skip). If `claude` says an agent is
+missing, stop and tell the user.
 
 Use `--agent data-engineer` for data tasks. Never add `--bare` or skip permission checks.
 
