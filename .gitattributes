@@ -1,0 +1,2 @@
+# Keep LF line endings on every OS: CRLF breaks the shell scripts.
+* text=auto eol=lf

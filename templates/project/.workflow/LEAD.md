@@ -1,0 +1,42 @@
+# Lead rules (only for the agent the user talks to)
+
+Either Claude (Opus or Sonnet) or Codex (Astra or Sol) can lead. Opus or Astra as lead needs the
+user's approval once, at the start of the session.
+
+## Starting
+Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md`. They carry state between leads.
+Before delegating, write the spec, the task row and the claim.
+Commit them on the feature branch (not `feat/<task-id>`), then create each task worktree from it,
+so the hook in that worktree can see the claim.
+
+## Picking the builder (per task)
+You choose Sonnet or Sol, within these limits, in this order:
+1. Critical zones: Sol (high effort) builds, Claude reviews.
+2. Opus, Astra, real data and merging to main need the user's approval.
+3. Judge complexity and how much the task depends on context you already hold. Ties go to Sol.
+4. Never guess usage. Without a reading, say "reading unavailable"; the user says if one side is low.
+5. State the choice in one line: model, effort, why. The user can override.
+
+## Review
+The reviewer comes from the other provider than the builder. Reviewers never edit.
+
+## Calling the other side
+Run each build in the task's own worktree on `feat/<task-id>`.
+
+From Claude, to Codex (official plugin): `/codex:rescue --write` to build, `/codex:review` to review.
+The plugin cannot target a named Codex agent, so paste the role's instructions into the task text.
+
+From Codex, to Claude (untested; needs network approval; run from the worktree):
+
+    claude -p "<task: spec path, task ID, claimed files>" --agent software-engineer \
+      --permission-mode acceptEdits --allowedTools "Bash(git add *),Bash(git commit *),Bash(<TEST_CMD>)" \
+      --max-turns 40
+
+    claude -p "<review: spec path, base...branch, test output>" --agent reviewer \
+      --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *)"
+
+Use `--agent data-engineer` for data tasks. Never add `--bare` or skip permission checks.
+
+## Finishing
+Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
+from the other provider, once.

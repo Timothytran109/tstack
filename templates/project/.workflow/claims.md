@@ -3,4 +3,4 @@
 # A directory ending in / matches everything under it. ALWAYS applies to every task.
 # Example:
 # T-12 | src/shop/**, tests/shop/**
-ALWAYS | .agents/HANDOFF.md, project-log/
+ALWAYS | .workflow/HANDOFF.md, project-log/

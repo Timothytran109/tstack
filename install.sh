@@ -2,7 +2,7 @@
 # Usage:
 #   ./install.sh global [--copy] [--dry-run]   install agents into ~/.claude, ~/.codex, ~/.copilot
 #   ./install.sh project <dir> [--dry-run]     add templates and git hooks to a project repo
-# Claude and Copilot agent files are symlinked (use --copy on Windows). Codex files are
+# Claude and Copilot agent files are symlinked (copied automatically on Windows). Codex files are
 # always rendered copies, because model IDs come from config/models.env.
 # Existing different files are moved to <name>.bak.<timestamp>, never overwritten silently.
 set -euo pipefail
@@ -12,6 +12,9 @@ MODE=${1:-}
 COPY=0
 DRY=0
 TARGET=""
+
+# Git Bash symlinks are unreliable without extra Windows settings, so copy there.
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*) COPY=1 ;; esac
 
 shift || true
 while [ $# -gt 0 ]; do
@@ -46,6 +49,15 @@ place() {
   else
     echo "  up to date $dst"
   fi
+}
+
+ensure_line() {
+  local file=$1 line=$2
+  if [ -f "$file" ] && tr -d '\r' < "$file" | grep -qxF -- "$line"; then return 0; fi
+  if [ "$DRY" = "1" ]; then echo "[dry-run] add '$line' to $file"; return 0; fi
+  if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then echo >> "$file"; fi
+  printf '%s\n' "$line" >> "$file"
+  echo "  added '$line' to $file"
 }
 
 render_codex() {
@@ -93,10 +105,14 @@ case "$MODE" in
     run cp "$ROOT/hooks/pre-push" "$TARGET/.githooks/pre-push"
     run chmod +x "$TARGET/.githooks/pre-commit" "$TARGET/.githooks/pre-push"
     run git -C "$TARGET" config core.hooksPath .githooks
+    # Keep hooks working across Mac and Windows: LF line endings, executable bit stored in git.
+    ensure_line "$TARGET/.gitattributes" ".githooks/* text eol=lf"
+    run git -C "$TARGET" add .gitattributes
+    run git -C "$TARGET" add --chmod=+x .githooks/pre-commit .githooks/pre-push
     echo
     echo "Next: fill the <placeholders> in $TARGET/AGENTS.md, then copy templates/zone-AGENTS.md"
     echo "into each critical zone folder."
-    echo "IMPORTANT: commit .githooks/, .agents/ and AGENTS.md on main BEFORE creating worktrees."
+    echo "IMPORTANT: commit .gitattributes, .githooks/, .workflow/, AGENTS.md and CLAUDE.md on main BEFORE creating worktrees."
     echo "(Hooks only run in a worktree if .githooks is committed. Use: ALLOW_MAIN=1 git commit)"
     ;;
   *)

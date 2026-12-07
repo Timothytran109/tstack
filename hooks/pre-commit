@@ -1,6 +1,6 @@
 #!/bin/sh
 # Blocks commits on main/master, and commits on feat/<task-id> branches that touch
-# files outside the task's claim in .agents/claims.md.
+# files outside the task's claim in .workflow/claims.md.
 # Human overrides: ALLOW_MAIN=1, SKIP_CLAIMS=1. Agents must never set these.
 
 branch=$(git symbolic-ref --short -q HEAD || echo "")
@@ -23,7 +23,7 @@ esac
 
 id=${branch#feat/}
 root=$(git rev-parse --show-toplevel)
-claims="$root/.agents/claims.md"
+claims="$root/.workflow/claims.md"
 
 if [ ! -f "$claims" ]; then
   echo "warning: $claims not found, claims check skipped" >&2
@@ -43,7 +43,7 @@ task_globs=$(claim_globs "$id")
 always_globs=$(claim_globs "ALWAYS")
 
 if [ -z "$task_globs" ]; then
-  echo "BLOCKED: no claim for $id in .agents/claims.md. Add a line: $id | folder/**" >&2
+  echo "BLOCKED: no claim for $id in .workflow/claims.md. Add a line: $id | folder/**" >&2
   exit 1
 fi
 
