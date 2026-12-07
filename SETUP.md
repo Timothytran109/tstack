@@ -1,0 +1,89 @@
+# Setup guide
+
+For a person, or for Claude or Codex setting up a machine. Done once per machine.
+Status: run on one Mac (2026-12-07). Windows steps are untested.
+
+## If you are an agent following this
+- Run the checks first and install only what is missing.
+- The user does every sign-in. Never ask for, type or print passwords, tokens or one-time codes.
+- Ask before installing software or changing anything outside this repo.
+- Stop at the first unexpected error and report it.
+
+## 1. Install the tools
+Check: `git --version; gh --version; node --version; python3 --version; claude --version; codex --version; copilot --version`
+
+| Tool | Mac | Windows (PowerShell) |
+|---|---|---|
+| Git | `xcode-select --install` | `winget install Git.Git` |
+| GitHub CLI | `brew install gh` | `winget install GitHub.cli` |
+| Node.js (for the Codex plugin) | `brew install node` | `winget install OpenJS.NodeJS` |
+| Python 3 | included with the command line tools | `winget install Python.Python.3.13` |
+| Claude Code | `curl -fsSL https://claude.ai/install.sh \| bash` | `irm https://claude.ai/install.ps1 \| iex` |
+| Codex | `brew install --cask codex` | `npm install -g @openai/codex` |
+| Copilot CLI | `brew install --cask copilot-cli` | `winget install GitHub.Copilot` |
+
+Homebrew (`brew`) comes from https://brew.sh. Open a new terminal after installing.
+A desktop app does not necessarily add these terminal commands.
+If `claude` is not found on Mac: `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc`, then open a new terminal.
+
+## 2. Sign in (the user does this)
+- GitHub: `gh auth login --hostname github.com --git-protocol https --web`, then `gh auth setup-git`.
+  GitHub does not accept account passwords for git.
+- Claude Code: run `claude`, follow the browser prompts.
+- Codex: `codex login` with the ChatGPT account, then `codex login status`.
+- Copilot: run `copilot`, type `/login`, then `/exit`.
+
+## 3. Get this repo and install the agents
+On Windows run these in Git Bash, and use `python` if `python3` is not found.
+Keep the clone outside synced folders such as OneDrive, and do not move it afterwards.
+
+    git clone -b swappable-lead-windows https://github.com/Timothytran109/Multiagent-workflow.git ~/Projects/Multiagent-workflow
+    cd ~/Projects/Multiagent-workflow
+    ./install.sh global --dry-run     # prints only; "installed" lines here have not happened yet
+    ./install.sh global
+
+(Once this branch is merged, drop `-b swappable-lead-windows`.)
+
+## 4. Settings
+- Claude Code (Sonnet default, deny rules for all projects):
+  `python3 scripts/setup-claude-settings.py --auto-context`
+  Leave out `--auto-context` to keep your own auto-compact sizes.
+- Codex plugin for Claude Code:
+
+      claude plugin marketplace add openai/codex-plugin-cc
+      claude plugin install codex@openai-codex
+
+- Codex default model: run `codex`, `/model`, choose Sol with medium effort. Astra is by approval only.
+  Check: `grep '^model' ~/.codex/config.toml`
+- Review gate off, once per project folder: inside `claude`, run `/codex:setup --disable-review-gate`.
+
+## 5. Check the connections
+Each uses a little of that allowance.
+
+    claude -p "Reply with only the word OK"
+    codex exec "Reply with only the word OK"
+    copilot -p "Reply with only the word OK"
+
+A `codex exec` warning about approvals is expected: it cannot stop to ask.
+
+## 6. Add the workflow to a project
+    cd <project>                       # new project: git init -b main <project> first
+    ~/Projects/Multiagent-workflow/install.sh project "$PWD"
+
+Then fill the `<TEST_CMD>`, `<LINT_CMD>`, `<BUILD_CMD>` and zone placeholders in `AGENTS.md`
+(and `<TEST_CMD>` in `.workflow/LEAD.md`), review the changes, and commit on main with
+`ALLOW_MAIN=1 git commit`. That override is for the user, not for agents.
+Existing files are never overwritten, so after an update, compare your project's copies with
+`templates/project/`.
+
+## 7. Use it
+Open Claude Code (terminal, or the desktop Code tab: Local, project folder, worktree off) or Codex
+in the project, and start with: "You are the lead. Follow .workflow/LEAD.md." Then give the task.
+
+Estimate a task by hand:
+
+    copilot --agent estimator -p "Estimate: <task>" --deny-tool='write' --deny-tool='shell'
+
+## Updating
+    git -C ~/Projects/Multiagent-workflow pull
+    ~/Projects/Multiagent-workflow/install.sh global   # needed for Codex agents, and for everything on Windows

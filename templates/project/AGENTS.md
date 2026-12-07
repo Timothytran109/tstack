@@ -3,17 +3,20 @@
 Commands: test `<TEST_CMD>` · lint `<LINT_CMD>` · build `<BUILD_CMD>`
 
 ## Multi-agent rules
-- Lead: if the user is talking to you directly (you were not delegated a task), read `.workflow/LEAD.md`
-  before planning or delegating. Delegated agents skip it.
+- Lead: only the lead reads `.workflow/LEAD.md`. You are the lead if the user asks you to lead, or opens a
+  Claude Code or Codex session to plan and hand out work. Helpers (builder, reviewer, rescuer, explainer,
+  estimator), including any helper the user runs directly, never read it. Helpers start from the files
+  they are given.
 - Claims: before editing, read `.workflow/claims.md`. Edit only files listed for your task ID.
   Need another file? Stop and report it as a blocker.
 - Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after `<TEST_CMD>` passes.
+  Codex helpers never stage or commit (the sandbox blocks writes to `.git`); the lead does it.
 - Critical zones (lead writes the spec, Sol builds, Claude reviews before merge): `<src/payments/**>`, `<src/auth/**>`
 - Escalation: same failure twice, or about 2x the estimate: stop and report. The lead calls the rescuer.
 - Never touch real data or credentials. Fixtures and sample data only.
 - Specs live in `docs/specs/`. Read the spec path you are given, not the whole repo.
 
-## Task Report (end every task with exactly this)
+## Task Report (builders and rescuer: end every task with exactly this)
 Status: done | partial | blocked
 Branch / commit:
 Files touched:
