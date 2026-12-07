@@ -17,6 +17,15 @@ You choose Sonnet or Sol, within these limits, in this order:
 4. Never guess usage. Without a reading, say "reading unavailable"; the user says if one side is low.
 5. State the choice in one line: model, effort, why. The user can override.
 
+## Context window
+Copilot's estimator gives a rough context size (`scripts/copilot-estimate.sh` in the workflow repo).
+- small, medium or unknown: keep `auto`.
+- large: first try splitting the task. If it cannot be split, ask the user about a bigger window.
+- The user changes their own session (`/autocompact`). For a `claude -p` run you may pass
+  `--autocompact` after the user agrees. Never edit settings files to change it.
+- When a task is finished and written to HANDOFF.md, suggest `/clear`.
+Without an estimate, keep `auto` and say the estimate is unavailable.
+
 ## Review
 The reviewer comes from the other provider than the builder. Reviewers never edit.
 
