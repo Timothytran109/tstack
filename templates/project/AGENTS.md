@@ -10,6 +10,7 @@ Commands: test `<TEST_CMD>` · lint `<LINT_CMD>` · build `<BUILD_CMD>`
 - Claims: before editing, read `.workflow/claims.md`. Edit only files listed for your task ID.
   Need another file? Stop and report it as a blocker.
 - Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after `<TEST_CMD>` passes.
+  Codex helpers never stage or commit (the sandbox blocks writes to `.git`); the lead does it.
 - Critical zones (lead writes the spec, Sol builds, Claude reviews before merge): `<src/payments/**>`, `<src/auth/**>`
 - Escalation: same failure twice, or about 2x the estimate: stop and report. The lead calls the rescuer.
 - Never touch real data or credentials. Fixtures and sample data only.

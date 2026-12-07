@@ -35,6 +35,9 @@ Run each build in the task's own worktree on `feat/<task-id>`.
 From Claude, to Codex (official plugin): `/codex:rescue --write` to build, `/codex:review` to review.
 The plugin cannot target a named Codex agent, so paste the role's instructions into the task text.
 
+Codex builders and rescuers do not commit. Check their changed files against the claim, run the tests,
+then commit on `feat/<task-id>` yourself, before review.
+
 From Codex, to Claude (untested; needs network approval; run from the worktree):
 
     claude -p "<task: spec path, task ID, claimed files>" --agent software-engineer \
