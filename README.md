@@ -5,6 +5,23 @@ Each role exists on both the Claude and Codex side so a task can switch provider
 
 **New machine? Follow [SETUP.md](SETUP.md).**
 
+## Architecture
+```mermaid
+flowchart TD
+    U["You"] --> L["Lead: Astra or Opus<br/>(Sonnet or Sol can also lead)"]
+    L -.->|estimate, first pass| CP["Copilot estimator<br/>read-only"]
+    L --> CL
+    L --> CX
+    subgraph CL["Claude subagents"]
+        C1["software-engineer<br/>Sonnet medium"] ~~~ C2["data-engineer<br/>Sonnet medium"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Opus high"] ~~~ C5["explainer<br/>Haiku low"]
+    end
+    subgraph CX["Codex subagents"]
+        X1["software-engineer<br/>Sol medium"] ~~~ X2["data-engineer<br/>Sol medium"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high"] ~~~ X5["explainer<br/>Luna high"]
+    end
+```
+Models and effort shown are each agent file's defaults; the lead can override them per task.
+From a Claude lead, Codex roles are used by pasting their instructions into the plugin call.
+
 ## How it works
 One task, start to finish:
 
