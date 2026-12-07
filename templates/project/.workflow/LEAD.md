@@ -87,4 +87,9 @@ Use `--agent data-engineer` for data tasks. Never add `--bare` or skip permissio
 
 ## Finishing
 Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
-from the other provider, once.
+from the other provider, once, on Sonnet high or Sol high. Never start a rescue on Opus or Astra.
+Give it the instruction below, since the Codex plugin cannot load the rescuer's own file:
+"If this is beyond you at high effort, stop and write ESCALATE: Opus or ESCALATE: Astra, with why."
+If it reports ESCALATE, show the user the reason and ask. Only after a yes, run one more rescue:
+- Opus: set `model` to opus on the Agent call (from Codex: add `--model opus` to `claude -p`).
+- Astra: pass `--model <Astra model name>` to `/codex:rescue --write`.

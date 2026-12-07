@@ -13,10 +13,10 @@ flowchart TD
     L --> CL
     L --> CX
     subgraph CL["Claude subagents"]
-        C1["software-engineer<br/>Sonnet medium"] ~~~ C2["data-engineer<br/>Sonnet medium"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Opus high"] ~~~ C5["explainer<br/>Haiku low"]
+        C1["software-engineer<br/>Sonnet medium"] ~~~ C2["data-engineer<br/>Sonnet medium"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"] ~~~ C5["explainer<br/>Haiku low"]
     end
     subgraph CX["Codex subagents"]
-        X1["software-engineer<br/>Sol medium"] ~~~ X2["data-engineer<br/>Sol medium"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high"] ~~~ X5["explainer<br/>Luna high"]
+        X1["software-engineer<br/>Sol medium"] ~~~ X2["data-engineer<br/>Sol medium"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high, Astra if needed"] ~~~ X5["explainer<br/>Luna high"]
     end
 ```
 Models and effort shown are each agent file's defaults; the lead can override them per task.
