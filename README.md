@@ -5,6 +5,49 @@ Each role exists on both the Claude and Codex side so a task can switch provider
 
 **New machine? Follow [SETUP.md](SETUP.md).**
 
+## How it works
+One task, start to finish:
+
+```mermaid
+flowchart TD
+    U["You: describe the task"] --> L["Lead: spec, task row, claim<br/>on feature/name"]
+    L -.->|optional| E["Copilot: size and tier estimate"]
+    E -.-> P
+    L --> P["Lead: pick builder and effort"]
+    P --> B["Builder: edit and test<br/>in a worktree on feat/task-id"]
+    B --> C["Commit on feat/task-id<br/>(lead commits for Codex)"]
+    C --> R["Reviewer from the other provider<br/>(read-only)"]
+    R --> H["Lead: write HANDOFF.md"]
+    H --> M{"You approve the merge?"}
+    M -->|yes| G["Merge"]
+    M -->|no| X["Stays on its branch"]
+    B -->|"two failures or about 2x the estimate"| S["Rescuer from the other provider, once"]
+```
+
+Who builds, and how hard it thinks (`.workflow/LEAD.md` has the full rules):
+
+```mermaid
+flowchart TD
+    T["Task"] --> C{"Critical?<br/>listed zone, hard to undo<br/>or hard to notice"}
+    C -->|yes| CS["Sol high builds<br/>Claude reviews"]
+    C -->|no| D{"How hard?"}
+    D -->|"mechanical"| T0["Sol low, or Haiku if low risk"]
+    D -->|"normal"| T1["Sol or Sonnet, medium<br/>tie: Sol"]
+    D -->|"harder"| T2["Sol high: clear spec<br/>Sonnet high: must trace code,<br/>or many command-line steps"]
+    D -->|"hardest"| T3["Astra or Opus medium<br/>ask you first"]
+```
+
+Branches:
+
+```mermaid
+flowchart LR
+    F["feature/name<br/>spec, claim, handoff"] -->|worktree| K["feat/task-id<br/>code and tests"]
+    K -->|"merge after review, you approve"| F
+    F -->|"only you decide"| M["main"]
+```
+
+Usage-based routing (the decision card and the 30% rule) is not built yet, so it is not in the charts.
+
 ## Layout
 - `agents/claude/` software-engineer, data-engineer, reviewer, rescuer, explainer (Markdown)
 - `agents/codex/` the same five roles (TOML, model IDs filled from `config/models.env`)
@@ -36,8 +79,8 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
 - One feature branch per feature; one `feat/<task-id>` branch per task. Agents never touch main.
 - Each task lists its files in `.workflow/claims.md`; the pre-commit hook enforces it.
 - Opus, Astra and real data always need your approval. Merging needs your approval.
-- Codex's default sandbox blocks writes to `.git` and blocks network, so approve commits and
-  `claude -p` calls when asked. Do not switch the sandbox off.
+- Codex's default sandbox blocks writes to `.git` and blocks network. Codex helpers do not commit;
+  the lead does. Approve `claude -p` calls when asked. Do not switch the sandbox off.
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).
 
 ## Not built yet

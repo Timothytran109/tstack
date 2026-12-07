@@ -6,8 +6,9 @@ user's approval once, at the start of the session.
 ## Starting
 Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md`. They carry state between leads.
 Before delegating, write the spec, the task row and the claim.
-Commit them on the feature branch (not `feat/<task-id>`), then create each task worktree from it,
-so the hook in that worktree can see the claim.
+Commit them on the feature branch, then create each task worktree from it, so the hook in that
+worktree can see the claim. Name the feature branch `feature/<name>`, never `feat/...`: the hook
+reads any `feat/` branch as a task ID.
 
 ## What counts as critical
 A task is critical if it touches a critical zone folder listed in AGENTS.md, or, whatever the folder,
