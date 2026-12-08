@@ -1,0 +1,14 @@
+#!/bin/sh
+# Blocks pushes to main/master. Human override: ALLOW_MAIN=1. Agents must never set it.
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      if [ "$ALLOW_MAIN" != "1" ]; then
+        echo "BLOCKED: pushing to $remote_ref is not allowed. Push a feature branch and merge with approval." >&2
+        exit 1
+      fi
+      ;;
+  esac
+done
+exit 0
