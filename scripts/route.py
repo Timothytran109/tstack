@@ -87,7 +87,7 @@ def cost_samples(path, tier):
                     continue
                 for window in usage.WINDOWS:
                     value = (row.get(f"{provider}_{window}_pct") or "").strip()
-                    if value.isascii() and value.isdecimal():
+                    if value.isascii() and value.isdecimal() and int(value) <= 100:
                         samples[provider, window].append(int(value))
     except (OSError, ValueError, csv.Error):
         return {}
@@ -142,13 +142,15 @@ def auto_reason(option, five_hour, min_samples):
     return None
 
 
-def weekly_warning(option, weekly):
+def weekly_warning(option, weekly, min_samples):
     if option is None:
         return None
     if not weekly["current"]:
         return f"weekly reading unavailable ({weekly['unavailable']})"
+    if option["cost"]["weekly"] is None:
+        return f"weekly cost unavailable ({option['cost_samples']['weekly']} of {min_samples} tasks logged)"
     left = option["left_after"]["weekly"]
-    if left is not None and left <= THRESHOLD:
+    if left <= THRESHOLD:
         return f"weekly after the task: {left}% left ({THRESHOLD}% or less)"
     return None
 
@@ -221,7 +223,7 @@ def main():
     picked = next((option for option in options if option["provider"] == args.pick), None)
     five_hour = by_window[args.pick, "5h"]
     reason = auto_reason(picked, five_hour, args.min_samples)
-    warning = weekly_warning(picked, by_window[args.pick, "weekly"])
+    warning = weekly_warning(picked, by_window[args.pick, "weekly"], args.min_samples)
     result = {"result": "auto" if reason is None else "card", "reason": reason,
               "pick": pick, "options": options, "readings": readings,
               "warnings": [warning] if warning else []}

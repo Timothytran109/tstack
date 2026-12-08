@@ -230,6 +230,15 @@ class DecisionCard(unittest.TestCase):
                 self.assertEqual(len(lines), 1)
                 self.assertIn(f" WARNING: {message}", lines[0])
 
+    def test_weekly_cost_unavailable_warns_and_large_costs_are_ignored(self):
+        self.codex()
+        self.log_rows(*[(1, "codex sol medium", "", "", cost, weekly)
+                        for cost, weekly in ((5, ""), (2, 999), (4, ""))])
+        result = self.decision()
+        self.assertEqual(result["result"], "auto")
+        self.assertEqual(result["options"][1]["cost"], {"5h": 4, "weekly": None})
+        self.assertEqual(result["warnings"], ["weekly cost unavailable (0 of 3 tasks logged)"])
+
     def test_missing_log(self):
         self.codex()
         result = self.decision(tier=0)

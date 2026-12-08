@@ -108,8 +108,11 @@ Before assigning a task, run `python3 scripts/route.py --tier 1 --pick codex` wi
 preferred provider. The route is automatic when the option needs no approval and a current
 5-hour reading and logged median cost leave more than 30%. Weekly limits can trigger a warning.
 Otherwise the card shows the options, known costs and readings, and reset times. Use `--critical`
-for critical tasks, `--json` for structured output, or `--claude-5h-left` and
-`--claude-weekly-left` to supply Claude percentages when future reset times are available.
+for critical tasks and `--json` for structured output. Readings older than 15 minutes
+(`--max-age`) are not used. In the desktop app, type your Claude figures from `/usage` with
+`--claude-5h-left` and `--claude-weekly-left` (percent left); they count as current, and their
+reset time shows only while the saved reading is still valid. Task costs come only from
+`.workflow/log.csv`; with fewer than 3 logged tasks per tier and provider they are unavailable.
 
 ## Mac and Windows
 Same commands on both. On Windows, install Git for Windows and run them in Git Bash; the installer
