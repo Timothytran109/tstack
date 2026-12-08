@@ -7,3 +7,4 @@
 | T-3 | Fix HANDOFF.md and the test commands claude -p may run in LEAD.md | claude opus 5.5 (lead; own task) | .workflow/ templates/project/.workflow/ | none | handoff current; builder and reviewer lines list the three test commands |
 | T-4 | Honest dry-run output in install.sh (docs/specs/install-dry-run.md) | codex gpt-6.2-sol high; claude reviewer | install.sh SETUP.md | critical (install.sh) | spec Done when |
 | T-5 | Decision card and 30% rule (docs/specs/decision-card.md) | codex gpt-6.2-sol high; claude reviewer | scripts/ README.md | not critical | spec Done when |
+| T-6 | LEAD.md: read live Claude usage from the desktop app | claude opus 5.5 (lead; own task) | .workflow/ templates/project/.workflow/ | none | both LEAD.md files say how to read and log it |

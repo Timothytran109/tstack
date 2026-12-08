@@ -36,8 +36,11 @@ on the Agent call), within these limits, in this order:
 4. Never guess usage. Without a reading, say "reading unavailable"; the user says if one side is low.
 5. State the choice in one line: model, effort, why. The user can override.
 6. Before delegating, run `python3 scripts/route.py --tier <n> --pick <claude|codex>` (add
-   `--critical` for critical tasks; in the desktop app pass the user's typed Claude figures with
-   `--claude-5h-left` and `--claude-weekly-left`). On `AUTO:` go ahead and quote the line. On a
+   `--critical` for critical tasks). When usage.py's Claude readings are stale, pass current Claude
+   figures with `--claude-5h-left` and `--claude-weekly-left`: from the usage tool if you lead in the
+   Claude desktop app (see Logging), otherwise from the user's `/usage`. route.py labels both
+   "typed by user" and takes reset times only from usage.py, so say in the one-line choice where
+   the figures came from and when they reset. On `AUTO:` go ahead and quote the line. On a
    `DECISION CARD`, show it to the user and wait for their choice.
 
 ## Effort (per task)
@@ -131,6 +134,13 @@ Measure what each task costs. When you start a task, and again just before you l
 - Write `unavailable` unless both readings are available, have the same `resets_at`, and the end
   reading has a newer `captured_at` than the start one. Also if you no longer have the start reading.
 The figures include any other use of that allowance during the task.
+
+Claude in the Claude desktop app: usage.py's Claude figures go stale there, because only the status
+line of a terminal Claude Code session refreshes them. Read the app's usage tool instead
+(`mcp__ccd_session_mgmt__get_usage`): percent left is 100 minus `percentUsed`, and its `resetsAt` is
+the reset time for the same-window check. A 5-hour window with no `resetsAt` has not started yet, so
+a start reading taken then cannot be compared. If the tool reports unavailable, ask the user for
+their `/usage` figures and note in the report that the user typed them.
 
 ## Finishing
 Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
