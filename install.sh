@@ -27,6 +27,7 @@ while [ $# -gt 0 ]; do
 done
 
 run() { if [ "$DRY" = "1" ]; then echo "[dry-run] $*"; else "$@"; fi; }
+status() { if [ "$DRY" = "1" ]; then echo "  would $2 $3"; else echo "  $1 $3"; fi; }
 stamp=$(date +%Y%m%d%H%M%S)
 
 backup_if_needed() {
@@ -34,7 +35,7 @@ backup_if_needed() {
   if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then return 1; fi
   if [ -e "$dst" ] || [ -L "$dst" ]; then
     if [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$src" "$dst"; then return 1; fi
-    echo "  backing up existing $dst"
+    status "backing up existing" "back up existing" "$dst"
     run mv "$dst" "$dst.bak.$stamp"
   fi
   return 0
@@ -45,7 +46,7 @@ place() {
   run mkdir -p "$(dirname "$dst")"
   if backup_if_needed "$dst" "$src"; then
     if [ "$COPY" = "1" ]; then run cp "$src" "$dst"; else run ln -s "$src" "$dst"; fi
-    echo "  installed $dst"
+    status installed install "$dst"
   else
     echo "  up to date $dst"
   fi
@@ -54,27 +55,45 @@ place() {
 ensure_line() {
   local file=$1 line=$2
   if [ -f "$file" ] && tr -d '\r' < "$file" | grep -qxF -- "$line"; then return 0; fi
-  if [ "$DRY" = "1" ]; then echo "[dry-run] add '$line' to $file"; return 0; fi
-  if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then echo >> "$file"; fi
-  printf '%s\n' "$line" >> "$file"
-  echo "  added '$line' to $file"
+  if [ "$DRY" = "1" ]; then
+    echo "[dry-run] add '$line' to $file"
+  else
+    if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then echo >> "$file"; fi
+    printf '%s\n' "$line" >> "$file"
+  fi
+  status added add "'$line' to $file"
 }
 
 render_codex() {
   local src=$1 dst=$2 tmp
   # shellcheck disable=SC1091
   . "$ROOT/config/models.env"
-  tmp=$(mktemp)
-  sed -e "s|@@CODEX_MODEL@@|$CODEX_MODEL|g" "$src" > "$tmp"
+  if [ "$DRY" = "1" ]; then
+    # Use a template path for the printed cp command without creating a file.
+    tmp=${TMPDIR:-/tmp}
+    tmp=${tmp%/}/tmp.XXXXXXXXXX
+  else
+    tmp=$(mktemp)
+    sed -e "s|@@CODEX_MODEL@@|$CODEX_MODEL|g" "$src" > "$tmp"
+  fi
   run mkdir -p "$(dirname "$dst")"
-  if [ -f "$dst" ] && cmp -s "$tmp" "$dst"; then
+  if [ -f "$dst" ] && {
+    if [ "$DRY" = "1" ]; then
+      sed -e "s|@@CODEX_MODEL@@|$CODEX_MODEL|g" "$src" | cmp -s - "$dst"
+    else
+      cmp -s "$tmp" "$dst"
+    fi
+  }; then
     echo "  up to date $dst"
   else
-    if [ -e "$dst" ] || [ -L "$dst" ]; then echo "  backing up existing $dst"; run mv "$dst" "$dst.bak.$stamp"; fi
+    if [ -e "$dst" ] || [ -L "$dst" ]; then
+      status "backing up existing" "back up existing" "$dst"
+      run mv "$dst" "$dst.bak.$stamp"
+    fi
     run cp "$tmp" "$dst"
-    echo "  rendered $dst"
+    status rendered render "$dst"
   fi
-  rm -f "$tmp"
+  if [ "$DRY" = "0" ]; then rm -f "$tmp"; fi
 }
 
 case "$MODE" in
@@ -86,6 +105,7 @@ case "$MODE" in
     echo "Copilot agents -> $HOME/.copilot/agents"
     for f in "$ROOT"/agents/copilot/*.md; do place "$f" "$HOME/.copilot/agents/$(basename "$f")"; done
     echo
+    if [ "$DRY" = "1" ]; then echo "Dry run: nothing was changed."; fi
     echo "Next: merge config/claude-settings-snippet.json into ~/.claude/settings.json by hand"
     echo "(it pins the default model to sonnet and denies --no-verify and .env reads)."
     ;;
@@ -96,7 +116,7 @@ case "$MODE" in
     ( cd "$ROOT/templates/project" && find . -type f ) | while IFS= read -r rel; do
       dst="$TARGET/${rel#./}"
       if [ -e "$dst" ]; then echo "  kept existing ${rel#./}"; else
-        run mkdir -p "$(dirname "$dst")"; run cp "$ROOT/templates/project/${rel#./}" "$dst"; echo "  added ${rel#./}"
+        run mkdir -p "$(dirname "$dst")"; run cp "$ROOT/templates/project/${rel#./}" "$dst"; status added add "${rel#./}"
       fi
     done
     echo "Hooks -> $TARGET/.githooks"
@@ -110,6 +130,7 @@ case "$MODE" in
     run git -C "$TARGET" add .gitattributes
     run git -C "$TARGET" add --chmod=+x .githooks/pre-commit .githooks/pre-push
     echo
+    if [ "$DRY" = "1" ]; then echo "Dry run: nothing was changed."; fi
     echo "Next: fill the <placeholders> in $TARGET/AGENTS.md, then copy templates/zone-AGENTS.md"
     echo "into each critical zone folder."
     echo "IMPORTANT: commit .gitattributes, .githooks/, .workflow/, AGENTS.md and CLAUDE.md on main BEFORE creating worktrees."

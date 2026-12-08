@@ -1,6 +1,6 @@
 # Project context: Multi-agent workflow
 
-Last updated: 2026-12-08 (usage reader merged; task cost now logged). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
+Last updated: 2026-12-08 (decision card built; install.sh dry run fixed). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
 
 ## Goal
 Build a multi-agent coding workflow that spreads three allowances sensibly: Claude Pro ($20) and ChatGPT Edu (Codex, about $20 capacity), either of which can lead or build, and free GitHub Copilot as a read-only estimator and cheap first-pass reviewer. Token efficiency matters throughout. The user hits the Claude limit a few times a week. Target machines: a desktop and a Mac; the setup must work on Mac or Windows.
@@ -60,7 +60,8 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - README Mermaid charts (including architecture): not render-tested. The approval pause in T-2 came from the prompt; `LEAD.md` does not require approval before building.
 - Mac: Copilot CLI 1.0.123, Codex CLI 0.174.0, review gate off, Codex default Sol medium (user confirmed). Estimator passed one small test.
 - Usage (ccusage, 2026-12-07 14:39): the largest Claude session was about 95% cache reads. Review cost alone is not measured.
-- Not built: the rest of Phase 2 (decision card), automatic logging scripts, Phase 4 calibration. An earlier router sketch is not in the repo and does not match the design.
+- Decision card and 30% rule built (T-5, 2026-12-08): `python3 scripts/route.py`, spec `docs/specs/decision-card.md`. Costs come only from the log (median of at least 3 tasks per tier and provider), so it shows a card until enough tasks are logged. Readings older than 15 minutes are not used; typed Claude figures count as current.
+- Not built: automatic logging scripts, Phase 4 calibration. An earlier router sketch is not in the repo and does not match the design.
 - Not tested: real Windows, desktop setup, rescuer and escalation, Codex helper at high effort, `--model` in a real handoff, Claude lead calling the Copilot explainer, `claude -p` review call, installed Claude agents called from Codex, PowerShell deny rules, per-call subagent effort (needs Claude Code 2.1.292+).
 - This file lives in the repo at `docs/project-context.md`; that copy is the master.
 - User's access: Claude Pro with Opus 5.5 but not Fable; ChatGPT Edu with GPT-6.2 Sol and Astra (and 6.1 Terra); Copilot Free.
@@ -80,7 +81,7 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - First real project, each project's definition of done, and permission settings: deferred by the user.
 
 ## Next steps
-1. Run 4 to 6 logged tasks, then build the decision card and 30% rule from those costs. Fix the misleading dry-run wording in `install.sh`.
+1. Keep logging tasks until each tier and provider has 3 rows, so route.py can estimate costs.
 2. Set up the desktop with `SETUP.md`. For projects installed earlier, copy the new `LEAD.md` rules.
 3. Check the README charts; move the T-3 "allow" rules in `~/.codex/rules/default.rules` aside if not done (both unverified).
 4. Start a usage-tracking project with a ccusage chart (ccusage shows usage, not allowance left).
@@ -91,6 +92,7 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `docs/project-context.md`: this file, the central summary. Keep it short; move a section to its own file when it grows long.
 - `docs/specs/usage-reader.md`: spec for the Phase 2 usage reader.
+- `docs/specs/decision-card.md`: spec for the decision card and 30% rule. `docs/specs/install-dry-run.md`: spec for honest dry-run output.
 - `docs/workflow-audit.md`: audit of 2026-12-08 with evidence and a proposed experiment.
 - `README.md`: how-it-works charts, layout, install commands, rules in short, not built yet, unverified. Overlaps this file's Requirements; keep it short.
 - `install.sh`: installs agents globally, adds templates and hooks to a project.
@@ -105,6 +107,7 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `scripts/test-hooks.sh`: tests both git hooks.
 - `scripts/claude-statusline.py`, `scripts/test-statusline.py`: save Claude usage limits, and their tests.
 - `scripts/usage.py`, `scripts/test-usage.py`: report Claude and Codex allowance left, and their tests.
+- `scripts/route.py`, `scripts/test-route.py`: decision card and 30% rule, and their tests.
 - `project-log/`: finished tasks.
 - `SETUP.md`: per-machine setup for a person or an agent.
 - `scripts/setup-claude-settings.py`: merges our Claude settings; `--auto-context` resets window sizes.

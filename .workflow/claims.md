@@ -4,3 +4,7 @@
 # Example:
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
+T-2 | scripts/test-usage.py
+T-3 | .workflow/LEAD.md, templates/project/.workflow/LEAD.md
+T-4 | install.sh, SETUP.md
+T-5 | scripts/route.py, scripts/test-route.py, README.md
