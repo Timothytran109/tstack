@@ -2,6 +2,7 @@
 """Pick a builder or print a decision card from local usage readings and task history."""
 import argparse
 import csv
+import datetime
 import json
 import os
 import pathlib
@@ -46,19 +47,42 @@ def positive_integer(value):
     return number
 
 
+def reset_time(value):
+    try:
+        try:
+            epoch = float(value)
+        except ValueError:
+            if value.endswith("Z"):
+                value = value[:-1] + "+00:00"
+            timestamp = datetime.datetime.fromisoformat(value)
+            if timestamp.tzinfo is None:
+                raise ValueError
+            epoch = timestamp.timestamp()
+        usage.local_time(epoch)
+    except (OverflowError, OSError, ValueError):
+        raise argparse.ArgumentTypeError("must be an ISO 8601 time with a UTC offset or epoch seconds")
+    return int(epoch) if epoch.is_integer() else epoch
+
+
 def route_readings(args, now):
     usage_dir = pathlib.Path(os.environ.get("USAGE_DIR") or pathlib.Path.home() / ".claude" / "usage")
     sessions_dir = pathlib.Path(
         os.environ.get("CODEX_SESSIONS_DIR") or pathlib.Path.home() / ".codex" / "sessions")
-    typed = {"5h": args.claude_5h_left, "weekly": args.claude_weekly_left}
+    claude_left = {"5h": args.claude_5h_left, "weekly": args.claude_weekly_left}
+    claude_resets = {"5h": args.claude_5h_resets, "weekly": args.claude_weekly_resets}
+    source = "desktop app usage tool" if args.claude_source == "app" else "typed by user"
     readings = [*usage.claude_readings(usage_dir, now), *usage.codex_readings(sessions_dir, now)]
     for reading in readings:
         reading["source"] = "usage.py"
-        if reading["tool"] == "claude" and typed[reading["window"]] is not None:
-            # Typed just now, so it is current even when the file's window has passed or is
-            # missing; its reset time is known only from a current file reading.
-            reading.update(left_percent=typed[reading["window"]], captured_at=now,
-                           source="typed by user", unavailable=None)
+        window = reading["window"]
+        if reading["tool"] == "claude" and claude_left[window] is not None:
+            reading.update(left_percent=claude_left[window], captured_at=now,
+                           source=source, unavailable=None)
+            reset = claude_resets[window]
+            if reset is not None:
+                reading["resets_at"] = reset
+                if reset <= now:
+                    reading["unavailable"] = "reset time has passed"
 
         if reading["unavailable"] is None:
             age = (now - reading["captured_at"]) / 60
@@ -210,11 +234,18 @@ def main():
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--claude-5h-left", type=percent)
     parser.add_argument("--claude-weekly-left", type=percent)
+    parser.add_argument("--claude-source", choices=("typed", "app"), default="typed")
+    parser.add_argument("--claude-5h-resets", type=reset_time)
+    parser.add_argument("--claude-weekly-resets", type=reset_time)
     parser.add_argument("--max-age", type=nonnegative_number, default=15, help="maximum age in minutes")
     parser.add_argument("--min-samples", type=positive_integer, default=3)
     parser.add_argument("--log", type=pathlib.Path, default=DEFAULT_LOG)
     parser.add_argument("--critical", action="store_true")
     args = parser.parse_args()
+    for window, reset, left in (("5h", args.claude_5h_resets, args.claude_5h_left),
+                                ("weekly", args.claude_weekly_resets, args.claude_weekly_left)):
+        if reset is not None and left is None:
+            parser.error(f"--claude-{window}-resets requires --claude-{window}-left")
 
     now = time.time()
     readings = route_readings(args, now)
