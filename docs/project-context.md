@@ -71,7 +71,6 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - Review gate for `/Users/timothytran/Projects`: an earlier report said enabled; unverified whether disabled (it is per folder).
 - Startup token cost per handoff (Codex 21.5k, Copilot 17.3k for a one-word reply; how it was measured is not recorded): re-measure from the log.
 - Can a script read Copilot usage without extra dependencies? `/usage` shows it interactively.
-- Flags in `scripts/copilot-estimate.sh` against the user's Copilot CLI version: untested.
 - How much does the Claude-to-Codex handoff cost per task in Claude usage? Measure on the first project.
 - Can claims be enforced on the Codex side as well as the Claude side (hooks)? Unverified.
 - Codex ships built-in `worker` and `explorer` agents; are custom builder agents even needed? Unverified.
@@ -103,7 +102,7 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `templates/zone-AGENTS.md`: rules for a critical zone folder (payments, auth).
 - `hooks/pre-commit`, `hooks/pre-push`: block commits and pushes to main; enforce claims.
 - `config/models.env`: Codex model IDs. `config/claude-settings-snippet.json`: pins Sonnet and deny rules (untested syntax).
-- `scripts/models-check.sh`: biweekly model catalog check. `scripts/copilot-estimate.sh`: Copilot estimator wrapper (untested).
+- `scripts/models-check.sh`: biweekly model catalog check. `scripts/copilot-estimate.sh`: Copilot estimator wrapper (flags checked against CLI 1.0.123; one end-to-end run, 0.37 AI credits, 2026-12-08).
 - `scripts/test-hooks.sh`: tests both git hooks.
 - `scripts/claude-statusline.py`, `scripts/test-statusline.py`: save Claude usage limits, and their tests.
 - `scripts/usage.py`, `scripts/test-usage.py`: report Claude and Codex allowance left, and their tests.

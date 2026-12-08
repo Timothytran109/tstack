@@ -1,7 +1,7 @@
 # Handoff (overwrite after each task, do not append)
 
-Task: T-9 dry run reports the .gitattributes line once (docs/specs/install-dry-run-once.md, critical zone)
-State: done. Codex Sol high built; lead compared real and dry runs in temp folders (real runs identical); Claude reviewer PASS (new test fails on the old install.sh). Merged into feature/dry-run-once.
-Branch / last commit: feature/dry-run-once (stacked on feature/install-dry-run-test).
-Next step: T-10 check copilot-estimate.sh against Copilot CLI 1.0.123.
-Gotchas: Claude figures from the desktop app usage tool. Codex's sandbox cannot run the full install test; the lead runs it.
+Task: T-10 check copilot-estimate.sh against Copilot CLI 1.0.123 (docs/specs/copilot-estimate-check.md)
+State: done. All flags exist in CLI 1.0.123; the script now fails early on a missing spec or missing copilot. One end-to-end run: estimate returned, no files changed, 0.37 AI credits. Claude reviewer PASS-WITH-NOTES. Merged into feature/copilot-estimate-check.
+Branch / last commit: feature/copilot-estimate-check (stacked on feature/dry-run-once).
+Next step: user merges PRs 16 to 19 in order. Log more tasks: route.py needs 3 per tier and provider.
+Gotchas: the end-to-end run covered one spec only. Claude figures from the desktop app usage tool.
