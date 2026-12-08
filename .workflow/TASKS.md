@@ -2,4 +2,3 @@
 
 | ID | What | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|-------------------------------|---------|------|-----------|
-| T-1 |  |  |  |  |  |

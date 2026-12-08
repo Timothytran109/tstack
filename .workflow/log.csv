@@ -1,1 +1,2 @@
 date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,minutes,retries,verdict,defects_later,user_interventions
+2026-12-08,T-1,1,codex gpt-6.2-sol medium,claude reviewer high,unavailable,unavailable,unavailable,unavailable,0,PASS-WITH-NOTES,,unavailable
