@@ -38,9 +38,8 @@ on the Agent call), within these limits, in this order:
 6. Before delegating, run `python3 scripts/route.py --tier <n> --pick <claude|codex>` (add
    `--critical` for critical tasks). When usage.py's Claude readings are stale, pass current Claude
    figures with `--claude-5h-left` and `--claude-weekly-left`: from the usage tool if you lead in the
-   Claude desktop app (see Logging), otherwise from the user's `/usage`. route.py labels both
-   "typed by user" and takes reset times only from usage.py, so say in the one-line choice where
-   the figures came from and when they reset. On `AUTO:` go ahead and quote the line. On a
+   Claude desktop app (see Logging; add `--claude-source app` and the reset times with
+   `--claude-5h-resets` and `--claude-weekly-resets`), otherwise from the user's `/usage`. On `AUTO:` go ahead and quote the line. On a
    `DECISION CARD`, show it to the user and wait for their choice.
 
 ## Effort (per task)

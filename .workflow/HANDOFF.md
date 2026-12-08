@@ -1,7 +1,7 @@
 # Handoff (overwrite after each task, do not append)
 
-Task: T-6 LEAD.md: read live Claude usage from the desktop app
-State: done. Codex Sol review: two notes (keep the /usage fallback; route.py labels app figures "typed by user" and drops their reset time), both handled in the wording. Merged into feature/desktop-usage; PR to main for the user.
-Branch / last commit: feature/desktop-usage (see git log); feat/T-6 kept, worktree removed.
-Next step: user merges the PR. Possible follow-up: a route.py option to label app readings and take their reset time.
-Gotchas: T-6 Claude figures come from the desktop app usage tool, not typed. Claude 5h is unavailable because the window reset at 3:40 PM, just before the start reading. Worktree ../Multiagent-workflow-T-1 and branch feat/T-1 still exist.
+Task: T-7 route.py labels desktop-app usage figures and takes their reset time (decision-card.md rules 9-11)
+State: done. Codex Sol medium built (its sandbox could not run the tests; the lead ran them: all pass). Claude reviewer PASS. Merged into feature/route-app-usage; LEAD.md step 6 updated to use the new flags.
+Branch / last commit: feature/route-app-usage (see git log).
+Next step: T-8 automated test for the install.sh dry run.
+Gotchas: Claude figures from the desktop app usage tool. Codex exec's workspace-write sandbox blocks mktemp in /var/folders, so Codex builders cannot run test-hooks.sh; the lead runs the tests.
