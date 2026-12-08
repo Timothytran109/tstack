@@ -56,11 +56,10 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - Trial T-1 (`~/Projects/workflow-trial`): Codex Sol low built, 2 tests pass, Claude review PASS (per handoff). Found that Codex cannot commit in a worktree; fixed in dc213f5.
 - Trial T-2 (`~/Projects/workflow-test`, new rules): lead called it critical, chose Sol high, waited for approval as asked; 10 tests pass (rerun in a VM). Sol high and review PASS are from the lead's records only. Merged into `feature/customer-dedup` (c9f9a94); its `main` is 8d8be23.
 - Trial T-3 (Codex Sol lead, `feature/codex-lead`): Claude Sonnet built via `claude -p` (with a substitute agent passed through `--agents`, which outranks the installed `software-engineer`, so that agent was not tested), Codex reviewed, Copilot explainer ran (per Codex's report); 17 tests pass (rerun in a VM). Code on `feat/T-3` (66caa63), not merged. Phase 1 counted as done; rescuer, escalation, Claude review via `claude -p` and desktop setup remain untested.
-- Codex weekly limit was 4% at 15:30 on 2026-12-07, reset shown as 11:56 PM (no date shown).
 - README Mermaid charts (including architecture): not render-tested. The approval pause in T-2 came from the prompt; `LEAD.md` does not require approval before building.
-- Mac: Copilot CLI 1.0.122, Codex CLI 0.174.0, review gate off, Codex default Sol medium (user confirmed). Estimator passed one small test.
+- Mac: Copilot CLI 1.0.123, Codex CLI 0.174.0, review gate off, Codex default Sol medium (user confirmed). Estimator passed one small test.
 - Usage (ccusage, 2026-12-07 14:39): the largest Claude session was about 95% cache reads. Review cost alone is not measured.
-- Not built: Phase 2 (usage readers, decision card), automatic logging scripts, Phase 4 calibration. An earlier router sketch is not in the repo and does not match the design.
+- Not built: the rest of Phase 2 (usage reader command, decision card), automatic logging scripts, Phase 4 calibration. An earlier router sketch is not in the repo and does not match the design.
 - Not tested: real Windows, desktop setup, rescuer and escalation, Codex helper at high effort, `--model` in a real handoff, Claude lead calling the Copilot explainer, `claude -p` review call, installed Claude agents called from Codex, PowerShell deny rules, per-call subagent effort (needs Claude Code 2.1.292+).
 - This file lives in the repo at `docs/project-context.md`; that copy is the master.
 - User's access: Claude Pro with Opus 5.5 but not Fable; ChatGPT Edu with GPT-6.2 Sol and Astra (and 6.1 Terra); Copilot Free.
