@@ -55,9 +55,7 @@ place() {
 ensure_line() {
   local file=$1 line=$2
   if [ -f "$file" ] && tr -d '\r' < "$file" | grep -qxF -- "$line"; then return 0; fi
-  if [ "$DRY" = "1" ]; then
-    echo "[dry-run] add '$line' to $file"
-  else
+  if [ "$DRY" = "0" ]; then
     if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then echo >> "$file"; fi
     printf '%s\n' "$line" >> "$file"
   fi
