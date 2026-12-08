@@ -97,7 +97,9 @@ on a Mac (2026-12-07), but with a substitute agent passed through `--agents`, so
       --max-turns 40
 
     claude -p "<review: spec path, base...branch, test output>" --agent reviewer \
-      --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *)"
+      --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(<TEST_CMD>)"
+
+Both lines list the AGENTS.md test command. Update them when that command changes.
 
 Use the installed agents by name with `--agent`. Never pass `--agents`: it replaces them. Do not
 search for their files first (they may be links that searches skip). If `claude` says an agent is
