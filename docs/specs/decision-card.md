@@ -18,8 +18,9 @@ cost: anything it cannot back with data says "unavailable".
    `resets_at` is in the future, and it was captured at most `--max-age` minutes ago (default 15).
    Otherwise the window shows `reading unavailable (<reason>)`, for example
    `reading unavailable (stale: taken 13:50, 95 min ago)`. A stale reading is never used in any
-   calculation. For a typed reading, the reset time comes from the file reading for that window if
-   that file reading's `resets_at` is in the future, else it is unavailable.
+   calculation. A typed reading is current when given, even if the file reading for that window is
+   missing or its reset has passed. Its reset time comes from the file reading for that window if
+   that file reading is available, else it is unavailable.
 4. Task cost estimates come only from `.workflow/log.csv` (path override: `--log`). For an option on
    provider P (claude or codex), take the rows with the same tier whose `builder` column starts with
    P, and whose `P_5h_pct` (or `P_weekly_pct`) is a whole number. With at least `--min-samples`
