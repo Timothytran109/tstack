@@ -1,7 +1,7 @@
 # Handoff (overwrite after each task, do not append)
 
-Task: T-3 test commands for the claude -p builder and reviewer in LEAD.md
-State: done. Merged into feature/workflow-fixes (not pushed; not on main). Codex Sol review: one finding (template wrapped a chained test command in one Bash entry), fixed before merge.
-Branch / last commit: feature/workflow-fixes (see git log); feat/T-2 and feat/T-3 kept, worktrees removed.
-Next step: T-4 (dry-run wording in install.sh, critical zone).
-Gotchas: Claude usage columns come from figures the user typed from /usage. Projects installed earlier still have the old LEAD.md lines. Worktree ../Multiagent-workflow-T-1 and branch feat/T-1 still exist.
+Task: T-4 honest dry-run output in install.sh (docs/specs/install-dry-run.md, critical zone)
+State: done. Codex Sol high built; lead checked real and dry runs in temp folders; Claude reviewer PASS. Merged into feature/workflow-fixes (not pushed; not on main).
+Branch / last commit: feature/workflow-fixes (see git log); feat/T-2, feat/T-3, feat/T-4 kept, worktrees removed.
+Next step: T-5 decision card and 30% rule, on its own feature branch.
+Gotchas: dry run prints the .gitattributes line twice ([dry-run] add ... and would add ...); no automated dry-run test yet. Claude usage columns come from figures the user typed. Worktree ../Multiagent-workflow-T-1 and branch feat/T-1 still exist.

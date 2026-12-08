@@ -5,3 +5,4 @@
 | T-1 | Usage reader (docs/specs/usage-reader.md) | Codex / gpt-6.2-sol / medium | scripts/usage.py, scripts/test-usage.py, README.md | not critical | Spec "Done when" |
 | T-2 | Test that usage.py ignores non-token_count events | claude opus 5.5 (lead; own task) | scripts/ | none | test-usage.py has the case and the full test command passes |
 | T-3 | Fix HANDOFF.md and the test commands claude -p may run in LEAD.md | claude opus 5.5 (lead; own task) | .workflow/ templates/project/.workflow/ | none | handoff current; builder and reviewer lines list the three test commands |
+| T-4 | Honest dry-run output in install.sh (docs/specs/install-dry-run.md) | codex gpt-6.2-sol high; claude reviewer | install.sh SETUP.md | critical (install.sh) | spec Done when |
