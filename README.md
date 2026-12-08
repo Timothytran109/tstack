@@ -86,7 +86,11 @@ sh scripts/test-hooks.sh       # after changing a hook
 After `project`, commit `.gitattributes`, `.githooks/`, `.workflow/`, `AGENTS.md` and `CLAUDE.md` on main (`ALLOW_MAIN=1 git commit`)
 before creating worktrees. Hooks only run in a worktree if they are committed.
 
-## Claude usage reading (Phase 2, first piece)
+## Usage readings
+Run `python3 scripts/usage.py` to see the 5-hour and weekly limits for Claude and Codex.
+Add `--json` for machine-readable output. The readings come from local activity on this machine.
+For Copilot, use `/usage` in the Copilot CLI.
+
 `scripts/claude-statusline.py` shows what is left and saves it to `~/.claude/usage/claude-limits.json`.
 To switch it on, add this to `~/.claude/settings.json`. It replaces any status line you already have.
 
@@ -116,7 +120,7 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).
 
 ## Not built yet
-Phase 2: usage readers (Claude statusline, Codex session logs), the decision card, the 30% rule.
+Phase 2: the decision card and the 30% rule.
 Phase 4: Copilot estimator calibration from the per-task log.
 
 ## Unverified
