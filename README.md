@@ -73,7 +73,7 @@ Usage-based routing (the decision card and the 30% rule) is not built yet, so it
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
-- `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks
+- `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits)
 - `docs/` workflow audit
 
 ## Use
@@ -85,6 +85,18 @@ sh scripts/test-hooks.sh       # after changing a hook
 ```
 After `project`, commit `.gitattributes`, `.githooks/`, `.workflow/`, `AGENTS.md` and `CLAUDE.md` on main (`ALLOW_MAIN=1 git commit`)
 before creating worktrees. Hooks only run in a worktree if they are committed.
+
+## Claude usage reading (Phase 2, first piece)
+`scripts/claude-statusline.py` shows what is left and saves it to `~/.claude/usage/claude-limits.json`.
+To switch it on, add this to `~/.claude/settings.json`. It replaces any status line you already have.
+
+    "statusLine": {
+      "type": "command",
+      "command": "python3 ~/Projects/Multiagent-workflow/scripts/claude-statusline.py"
+    }
+
+Then send one message in Claude Code in a terminal. Limits appear only after the first reply.
+Test with `python3 scripts/test-statusline.py`. Not yet run inside Claude Code; untested on Windows.
 
 ## Mac and Windows
 Same commands on both. On Windows, install Git for Windows and run them in Git Bash; the installer
