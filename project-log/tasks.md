@@ -11,3 +11,4 @@
 | T-7 | route.py: label desktop-app usage figures and take their reset time (decision-card.md rules 9-11) | codex gpt-6.2-sol medium; claude reviewer | scripts/ README.md | not critical | spec rule 11 |
 | T-8 | Automated test for the install.sh dry run (docs/specs/install-dry-run-test.md) | codex gpt-6.2-sol medium; claude reviewer | scripts/ | not critical | spec Done when |
 | T-9 | Dry run reports the .gitattributes line once (docs/specs/install-dry-run-once.md) | codex gpt-6.2-sol high; claude reviewer | install.sh scripts/ | critical (install.sh) | spec Done when |
+| T-10 | Check copilot-estimate.sh against Copilot CLI 1.0.123 (docs/specs/copilot-estimate-check.md) | codex gpt-6.2-sol medium; claude reviewer | scripts/ | not critical | spec Done when |
