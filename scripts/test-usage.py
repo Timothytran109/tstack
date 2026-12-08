@@ -137,6 +137,27 @@ class UsageReader(unittest.TestCase):
         self.assertEqual(codex["captured_at"], 1767315600.125)
         self.assertTrue(codex_weekly["unavailable"])
 
+    def test_non_token_count_events_are_ignored(self):
+        newer = self.event(NEWER, primary=self.codex_window(300, 20),
+                           secondary=self.codex_window(10080, 30))
+        untyped = json.loads(json.dumps(newer))
+        newer["payload"]["type"] = "event_msg"
+        del untyped["payload"]["type"]
+        self.session("session.jsonl", self.event(primary=self.codex_window(300, 80),
+                                                 secondary=self.codex_window(10080, 70)),
+                     newer, untyped)
+        codex, codex_weekly = self.readings()[2:]
+        self.assertEqual((codex["left_percent"], codex_weekly["left_percent"]), (20, 30))
+        self.assertEqual(codex["captured_at"],
+                         datetime.datetime.fromisoformat("2026-01-01T23:59:59+00:00").timestamp())
+
+    def test_only_non_token_count_events(self):
+        other = self.event(primary=self.codex_window(300, 5))
+        other["payload"]["type"] = "event_msg"
+        self.session("session.jsonl", other)
+        self.assertEqual([entry["unavailable"] for entry in self.readings()[2:]],
+                         ["no valid Codex rate limit event"] * 2)
+
     def test_passed_resets_and_invalid_values(self):
         past = self.now - 1
         self.claude_file.write_text(json.dumps({
