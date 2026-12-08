@@ -108,6 +108,7 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `scripts/claude-statusline.py`, `scripts/test-statusline.py`: save Claude usage limits, and their tests.
 - `scripts/usage.py`, `scripts/test-usage.py`: report Claude and Codex allowance left, and their tests.
 - `scripts/route.py`, `scripts/test-route.py`: decision card and 30% rule, and their tests.
+- `scripts/test-install.sh`: checks that `install.sh --dry-run` changes nothing and reports nothing as done.
 - `project-log/`: finished tasks.
 - `SETUP.md`: per-machine setup for a person or an agent.
 - `scripts/setup-claude-settings.py`: merges our Claude settings; `--auto-context` resets window sizes.
