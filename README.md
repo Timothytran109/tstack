@@ -102,6 +102,15 @@ To switch it on, add this to `~/.claude/settings.json`. It replaces any status l
 Then send one message in Claude Code in a terminal. Limits appear only after the first reply.
 Test with `python3 scripts/test-statusline.py`. Not yet run inside Claude Code; untested on Windows.
 
+### Decision card
+
+Before assigning a task, run `python3 scripts/route.py --tier 1 --pick codex` with its tier and
+preferred provider. The route is automatic when the option needs no approval and a current
+5-hour reading and logged median cost leave more than 30%. Weekly limits can trigger a warning.
+Otherwise the card shows the options, known costs and readings, and reset times. Use `--critical`
+for critical tasks, `--json` for structured output, or `--claude-5h-left` and
+`--claude-weekly-left` to supply Claude percentages when future reset times are available.
+
 ## Mac and Windows
 Same commands on both. On Windows, install Git for Windows and run them in Git Bash; the installer
 copies instead of symlinking, so rerun it after pulling changes. Not yet tested on real Windows.
@@ -120,7 +129,6 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).
 
 ## Not built yet
-Phase 2: the decision card and the 30% rule.
 Phase 4: Copilot estimator calibration from the per-task log.
 
 ## Unverified

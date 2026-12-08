@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Pick a builder or print a decision card from local usage readings and task history."""
+import argparse
+import csv
+import json
+import os
+import pathlib
+import sys
+import time
+
+# Import the reader without creating a bytecode cache on a read-only run.
+sys.dont_write_bytecode = True
+import usage
+
+
+DEFAULT_LOG = pathlib.Path(__file__).resolve().parents[1] / ".workflow" / "log.csv"
+MODELS = (
+    (("claude", "Haiku", None), ("codex", "Sol", "low")),
+    (("claude", "Sonnet", "medium"), ("codex", "Sol", "medium")),
+    (("claude", "Sonnet", "high"), ("codex", "Sol", "high")),
+    (("claude", "Opus", "medium"), ("codex", "Astra", None)),
+)
+PROVIDERS = {"claude": "Claude", "codex": "Codex"}
+WINDOW_LABELS = {"5h": "5-hour", "weekly": "weekly"}
+THRESHOLD = 30
+
+
+def nonnegative_number(value):
+    number = float(value)
+    if not usage.number(number) or number < 0:
+        raise argparse.ArgumentTypeError("must be a finite number at least 0")
+    return int(number) if number.is_integer() else number
+
+
+def percent(value):
+    number = nonnegative_number(value)
+    if number > 100:
+        raise argparse.ArgumentTypeError("must be a percent from 0 to 100")
+    return number
+
+
+def positive_integer(value):
+    number = int(value)
+    if number < 1:
+        raise argparse.ArgumentTypeError("must be a positive integer")
+    return number
+
+
+def route_readings(args, now):
+    usage_dir = pathlib.Path(os.environ.get("USAGE_DIR") or pathlib.Path.home() / ".claude" / "usage")
+    sessions_dir = pathlib.Path(
+        os.environ.get("CODEX_SESSIONS_DIR") or pathlib.Path.home() / ".codex" / "sessions")
+    typed = {"5h": args.claude_5h_left, "weekly": args.claude_weekly_left}
+    readings = [*usage.claude_readings(usage_dir, now), *usage.codex_readings(sessions_dir, now)]
+    for reading in readings:
+        reading["source"] = "usage.py"
+        if reading["tool"] == "claude" and typed[reading["window"]] is not None:
+            # Typed just now, so it is current even when the file's window has passed or is
+            # missing; its reset time is known only from a current file reading.
+            reading.update(left_percent=typed[reading["window"]], captured_at=now,
+                           source="typed by user", unavailable=None)
+
+        if reading["unavailable"] is None:
+            age = (now - reading["captured_at"]) / 60
+            if age < 0:
+                reading["unavailable"] = "capture time is in the future"
+            elif age > args.max_age:
+                taken = usage.local_time(reading["captured_at"])[11:16]
+                reading["unavailable"] = f"stale: taken {taken}, {int(age)} min ago"
+
+        reading["current"] = reading["unavailable"] is None
+        if not reading["current"]:
+            reading["left_percent"] = None
+    return readings
+
+
+def cost_samples(path, tier):
+    samples = {(provider, window): [] for provider in PROVIDERS for window in usage.WINDOWS}
+    try:
+        with path.open(encoding="utf-8", newline="") as stream:
+            for row in csv.DictReader(stream):
+                if (row.get("tier") or "").strip() != str(tier):
+                    continue
+                builder = row.get("builder") or ""
+                provider = next((name for name in PROVIDERS if builder.startswith(name)), None)
+                if provider is None:
+                    continue
+                for window in usage.WINDOWS:
+                    value = (row.get(f"{provider}_{window}_pct") or "").strip()
+                    if value.isascii() and value.isdecimal():
+                        samples[provider, window].append(int(value))
+    except (OSError, ValueError, csv.Error):
+        return {}
+    return samples
+
+
+def estimated_cost(samples, min_samples):
+    if len(samples) < min_samples:
+        return None
+    ordered = sorted(samples)
+    # Use both middle positions to round an even sample's median up with integer arithmetic.
+    return (ordered[(len(ordered) - 1) // 2] + ordered[len(ordered) // 2] + 1) // 2
+
+
+def build_options(args, readings):
+    tier = max(args.tier, 2) if args.critical else args.tier
+    models = (MODELS[2][1],) if args.critical else MODELS[tier]
+    samples = cost_samples(args.log, tier)
+    picks, options = {}, []
+    for provider, model, effort in models:
+        pick = {"provider": provider, "model": model, "effort": effort,
+                "needs_approval": model in ("Opus", "Astra")}
+        picks[provider] = pick
+        option = dict(pick, cost={}, cost_samples={}, left_after={})
+        for window in usage.WINDOWS:
+            logged = samples.get((provider, window), [])
+            cost = estimated_cost(logged, args.min_samples)
+            left = readings[provider, window]["left_percent"]
+            option["cost"][window] = cost
+            option["cost_samples"][window] = len(logged)
+            option["left_after"][window] = left - cost if left is not None and cost is not None else None
+        options.append(option)
+    return picks.get(args.pick), options
+
+
+def missing_cost(count, min_samples):
+    return f"cost unavailable ({count} of {min_samples} tasks logged)"
+
+
+def auto_reason(option, five_hour, min_samples):
+    if option is None:
+        return "picked provider has no build option for a critical task"
+    if option["needs_approval"]:
+        return f"{option_label(option)} needs your approval"
+    if option["cost"]["5h"] is None:
+        return f"5-hour {missing_cost(option['cost_samples']['5h'], min_samples)}"
+    if not five_hour["current"]:
+        return f"5-hour reading unavailable ({five_hour['unavailable']})"
+    left = option["left_after"]["5h"]
+    if left <= THRESHOLD:
+        return f"5-hour after the task: {left}% left ({THRESHOLD}% or less)"
+    return None
+
+
+def weekly_warning(option, weekly):
+    if option is None:
+        return None
+    if not weekly["current"]:
+        return f"weekly reading unavailable ({weekly['unavailable']})"
+    left = option["left_after"]["weekly"]
+    if left is not None and left <= THRESHOLD:
+        return f"weekly after the task: {left}% left ({THRESHOLD}% or less)"
+    return None
+
+
+def option_label(option):
+    effort = f" {option['effort']}" if option["effort"] is not None else ""
+    return f"{option['provider']} {option['model']}{effort}"
+
+
+def window_label(reading):
+    return f"{PROVIDERS[reading['tool']]} {WINDOW_LABELS[reading['window']]}"
+
+
+def reading_text(reading, now):
+    if reading["current"]:
+        status = f"{reading['left_percent']}% left now"
+    else:
+        status = f"reading unavailable ({reading['unavailable']})"
+    age = "age unavailable"
+    if reading["captured_at"] is not None and reading["captured_at"] <= now:
+        age = f"{int((now - reading['captured_at']) / 60)} min ago"
+    return f"{window_label(reading)}: {status}, source: {reading['source']}, {age}"
+
+
+def print_card(result, min_samples, now):
+    print("DECISION CARD")
+    print(f"Reason: {result['reason']}")
+    for warning in result["warnings"]:
+        print(f"WARNING: {warning}")
+    for option in result["options"]:
+        approval = " (needs your approval)" if option["needs_approval"] else ""
+        print(f"- {option_label(option)}{approval}")
+        for window in usage.WINDOWS:
+            cost, count = option["cost"][window], option["cost_samples"][window]
+            estimate = (missing_cost(count, min_samples) if cost is None
+                        else f"est. cost {cost}% (median of {count})")
+            print(f"  {WINDOW_LABELS[window]}: {estimate}")
+        for reading in result["readings"]:
+            line = reading_text(reading, now)
+            if reading["tool"] == option["provider"]:
+                left = option["left_after"][reading["window"]]
+                if left is not None:
+                    line += f", {left}% left after the task"
+            print(f"  {line}")
+    print("Copilot month: reading unavailable (check /usage in the copilot CLI)")
+    print("- Wait for reset")
+    for reading in result["readings"]:
+        reset = reading["resets_at"]
+        when = usage.local_time(reset) if reset is not None else "unavailable"
+        print(f"  {window_label(reading)}: {when}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--tier", type=int, choices=range(4), required=True)
+    parser.add_argument("--pick", choices=PROVIDERS, required=True)
+    parser.add_argument("--json", action="store_true")
+    parser.add_argument("--claude-5h-left", type=percent)
+    parser.add_argument("--claude-weekly-left", type=percent)
+    parser.add_argument("--max-age", type=nonnegative_number, default=15, help="maximum age in minutes")
+    parser.add_argument("--min-samples", type=positive_integer, default=3)
+    parser.add_argument("--log", type=pathlib.Path, default=DEFAULT_LOG)
+    parser.add_argument("--critical", action="store_true")
+    args = parser.parse_args()
+
+    now = time.time()
+    readings = route_readings(args, now)
+    by_window = {(reading["tool"], reading["window"]): reading for reading in readings}
+    pick, options = build_options(args, by_window)
+    picked = next((option for option in options if option["provider"] == args.pick), None)
+    five_hour = by_window[args.pick, "5h"]
+    reason = auto_reason(picked, five_hour, args.min_samples)
+    warning = weekly_warning(picked, by_window[args.pick, "weekly"])
+    result = {"result": "auto" if reason is None else "card", "reason": reason,
+              "pick": pick, "options": options, "readings": readings,
+              "warnings": [warning] if warning else []}
+    if args.json:
+        print(json.dumps(result))
+    elif reason is not None:
+        print_card(result, args.min_samples, now)
+    else:
+        provider = PROVIDERS[args.pick]
+        line = (f"AUTO: {option_label(picked)}, est. cost 5h {picked['cost']['5h']}% "
+                f"(median of {picked['cost_samples']['5h']}), {provider} 5h "
+                f"{five_hour['left_percent']}% -> {picked['left_after']['5h']}% left")
+        if warning:
+            line += f" WARNING: {warning}"
+        print(line)
+
+
+if __name__ == "__main__":
+    main()
