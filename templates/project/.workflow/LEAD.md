@@ -93,13 +93,14 @@ on a Mac (2026-12-07), but with a substitute agent passed through `--agents`, so
 `software-engineer` has not been tested this way. The review call is untested:
 
     claude -p "<task: spec path, task ID, claimed files>" --agent software-engineer \
-      --permission-mode acceptEdits --allowedTools "Bash(git add *),Bash(git commit *),Bash(<TEST_CMD>)" \
+      --permission-mode acceptEdits --allowedTools "Bash(git add *),Bash(git commit *),Bash(<TEST_CMD part>)" \
       --max-turns 40
 
     claude -p "<review: spec path, base...branch, test output>" --agent reviewer \
-      --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(<TEST_CMD>)"
+      --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(<TEST_CMD part>)"
 
-Both lines list the AGENTS.md test command. Update them when that command changes.
+In both lines, give each command of the AGENTS.md test command its own `Bash(...)` entry: Claude Code
+checks each part of a chain such as `a && b` on its own. Update them when that command changes.
 
 Use the installed agents by name with `--agent`. Never pass `--agents`: it replaces them. Do not
 search for their files first (they may be links that searches skip). If `claude` says an agent is
