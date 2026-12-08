@@ -9,3 +9,4 @@
 | T-5 | Decision card and 30% rule (docs/specs/decision-card.md) | codex gpt-6.2-sol high; claude reviewer | scripts/ README.md | not critical | spec Done when |
 | T-6 | LEAD.md: read live Claude usage from the desktop app | claude opus 5.5 (lead; own task) | .workflow/ templates/project/.workflow/ | none | both LEAD.md files say how to read and log it |
 | T-7 | route.py: label desktop-app usage figures and take their reset time (decision-card.md rules 9-11) | codex gpt-6.2-sol medium; claude reviewer | scripts/ README.md | not critical | spec rule 11 |
+| T-8 | Automated test for the install.sh dry run (docs/specs/install-dry-run-test.md) | codex gpt-6.2-sol medium; claude reviewer | scripts/ | not critical | spec Done when |

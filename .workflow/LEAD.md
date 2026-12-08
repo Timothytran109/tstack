@@ -99,11 +99,11 @@ on a Mac (2026-12-07), but with a substitute agent passed through `--agents`, so
 `software-engineer` has not been tested this way. The review call is untested:
 
     claude -p "<task: spec path, task ID, claimed files>" --agent software-engineer \
-      --permission-mode acceptEdits --allowedTools "Bash(git add *),Bash(git commit *),Bash(sh scripts/test-hooks.sh),Bash(python3 scripts/test-statusline.py),Bash(python3 scripts/test-usage.py),Bash(python3 scripts/test-route.py)" \
+      --permission-mode acceptEdits --allowedTools "Bash(git add *),Bash(git commit *),Bash(sh scripts/test-hooks.sh),Bash(python3 scripts/test-statusline.py),Bash(python3 scripts/test-usage.py),Bash(python3 scripts/test-route.py),Bash(sh scripts/test-install.sh)" \
       --max-turns 40
 
     claude -p "<review: spec path, base...branch, test output>" --agent reviewer \
-      --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(sh scripts/test-hooks.sh),Bash(python3 scripts/test-statusline.py),Bash(python3 scripts/test-usage.py),Bash(python3 scripts/test-route.py)"
+      --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *),Bash(sh scripts/test-hooks.sh),Bash(python3 scripts/test-statusline.py),Bash(python3 scripts/test-usage.py),Bash(python3 scripts/test-route.py),Bash(sh scripts/test-install.sh)"
 
 Both lines list each part of the AGENTS.md test command. Update them when that command changes.
 

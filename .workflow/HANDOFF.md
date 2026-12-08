@@ -1,7 +1,7 @@
 # Handoff (overwrite after each task, do not append)
 
-Task: T-7 route.py labels desktop-app usage figures and takes their reset time (decision-card.md rules 9-11)
-State: done. Codex Sol medium built (its sandbox could not run the tests; the lead ran them: all pass). Claude reviewer PASS. Merged into feature/route-app-usage; LEAD.md step 6 updated to use the new flags.
-Branch / last commit: feature/route-app-usage (see git log).
-Next step: T-8 automated test for the install.sh dry run.
-Gotchas: Claude figures from the desktop app usage tool. Codex exec's workspace-write sandbox blocks mktemp in /var/folders, so Codex builders cannot run test-hooks.sh; the lead runs the tests.
+Task: T-8 automated test for the install.sh dry run (docs/specs/install-dry-run-test.md)
+State: done. Codex Sol medium built; lead ran it and a mutation check (fails when the dry run prints the done form); Claude reviewer PASS. Added to the AGENTS.md test command and the LEAD.md allowed tools. Merged into feature/install-dry-run-test.
+Branch / last commit: feature/install-dry-run-test (stacked on feature/route-app-usage).
+Next step: T-9 dry run prints the .gitattributes line once (critical zone).
+Gotchas: the project dry-run case does not check that "would" lines appear (reviewer note). Claude figures from the desktop app usage tool.
