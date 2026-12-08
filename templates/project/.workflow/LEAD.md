@@ -118,6 +118,14 @@ Add one row to `.workflow/log.csv` on the feature branch. Write `unavailable` fo
 cannot read; never estimate it. Fill `defects_later` when one is found. No secrets or real data, and
 no commas inside a field.
 
+Measure what each task costs. When you start a task, and again just before you log it, run
+`date +%s` and `python3 ~/Projects/Multiagent-workflow/scripts/usage.py --json`.
+- `minutes`: the difference between the two times, in whole minutes.
+- `*_pct` columns: `left_percent` at the start minus at the end, for that tool and window.
+- Write `unavailable` unless both readings are available, have the same `resets_at`, and the end
+  reading has a newer `captured_at` than the start one. Also if you no longer have the start reading.
+The figures include any other use of that allowance during the task.
+
 ## Finishing
 Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
 from the other provider, once, on Sonnet high or Sol high. Never start a rescue on Opus or Astra.

@@ -1,1 +1,1 @@
-date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,minutes,retries,verdict,defects_later,user_interventions
+date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,minutes,retries,verdict,defects_later,user_interventions,claude_5h_pct,claude_weekly_pct,codex_5h_pct,codex_weekly_pct
