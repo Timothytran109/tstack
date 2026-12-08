@@ -1,0 +1,1 @@
+date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,minutes,retries,verdict,defects_later,user_interventions
