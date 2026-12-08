@@ -1,6 +1,6 @@
 # Project rules (all agents)
 
-Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py` · lint none · build none
+Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py && python3 scripts/test-usage.py` · lint none · build none
 
 ## Multi-agent rules
 - Lead: only the lead reads `.workflow/LEAD.md`. You are the lead if the user asks you to lead, or opens a
@@ -9,7 +9,7 @@ Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py` 
   they are given.
 - Claims: before editing, read `.workflow/claims.md`. Edit only files listed for your task ID.
   Need another file? Stop and report it as a blocker.
-- Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py` passes.
+- Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py && python3 scripts/test-usage.py` passes.
   Codex helpers never stage or commit (the sandbox blocks writes to `.git`); the lead does it.
 - Critical zones (lead writes the spec, Sol builds, Claude reviews before merge): `hooks/**`, `.githooks/**`, `install.sh`, `scripts/setup-claude-settings.py`,
   `config/claude-settings-snippet.json`
