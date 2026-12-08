@@ -79,3 +79,14 @@ The lead updates `AGENTS.md` and `.workflow/LEAD.md` (test command, routing step
   AUTO; missing log; rows of another tier or provider are not used.
 - On the Mac, `python3 scripts/route.py --tier 1 --pick codex` with today's real log prints a card
   that says cost unavailable, because fewer than 3 tasks are logged per tier and provider.
+
+## Amendment (T-7): figures from the desktop app's usage tool
+9. `--claude-source typed|app` (default `typed`) sets the source of `--claude-5h-left` and
+   `--claude-weekly-left`: `typed by user` or `desktop app usage tool`.
+10. `--claude-5h-resets` and `--claude-weekly-resets` give the reset time for those figures, as an
+    ISO 8601 time with a UTC offset or `Z` (for example `2026-12-09T04:39:59Z`) or epoch seconds.
+    The given reset time replaces the one from usage.py. If it has already passed, that window is
+    `reading unavailable (reset time has passed)`. A reset time without the matching `-left` figure
+    is a bad argument (exit 2), and so is a time that cannot be read.
+11. Done when: tests cover both sources, a given reset time shown on the card and in JSON, a passed
+    given reset time, and the bad-argument cases. The full test command passes.

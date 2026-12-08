@@ -192,6 +192,52 @@ class DecisionCard(unittest.TestCase):
         self.assertEqual(result["warnings"], [
             "weekly reading unavailable (Claude usage file missing)"])
 
+    def test_app_readings_override_reset_times_on_card_and_in_json(self):
+        self.claude()
+        five_hour = self.reset + 3600
+        weekly = self.reset + 7 * 86400
+        utc = datetime.datetime.fromtimestamp(five_hour, datetime.timezone.utc)
+        offset = datetime.timezone(datetime.timedelta(hours=-8))
+        for timestamp in (utc.isoformat().replace("+00:00", "Z"), utc.astimezone(offset).isoformat()):
+            with self.subTest(timestamp=timestamp):
+                args = ("--claude-source", "app", "--claude-5h-left", "65", "--claude-5h-resets", timestamp,
+                        "--claude-weekly-left", "80", "--claude-weekly-resets", str(weekly))
+                readings = self.decision(*args)["readings"]
+                for reading, left, reset in zip(readings[:2], (65, 80), (five_hour, weekly)):
+                    self.assertTrue(reading["current"])
+                    self.assertEqual(reading["source"], "desktop app usage tool")
+                    self.assertEqual(reading["left_percent"], left)
+                    self.assertEqual(reading["resets_at"], reset)
+                lines = self.run_script(*args).stdout.splitlines()
+                self.assertIn("source: desktop app usage tool", "\n".join(lines))
+                weekly_local = datetime.datetime.fromtimestamp(weekly, datetime.timezone.utc).astimezone()
+                self.assertEqual(lines[-4:-2], [
+                    f"  Claude 5-hour: {utc.astimezone().isoformat()}",
+                    f"  Claude weekly: {weekly_local.isoformat()}",
+                ])
+
+    def test_passed_given_reset_makes_only_its_window_unavailable(self):
+        self.claude()
+        self.log_rows(*[(1, "claude sonnet", 3, 1)] * 3)
+        for window, index, expected in (("5h", 0, "card"), ("weekly", 1, "auto")):
+            with self.subTest(window=window):
+                args = ("--claude-source", "typed", f"--claude-{window}-left", "80",
+                        f"--claude-{window}-resets", "0")
+                result = self.decision(*args, pick="claude")
+                reading = result["readings"][index]
+                self.assertEqual(result["result"], expected)
+                self.assertEqual(reading["source"], "typed by user")
+                self.assertFalse(reading["current"])
+                self.assertEqual(reading["unavailable"], "reset time has passed")
+                self.assertIsNone(reading["left_percent"])
+                self.assertEqual(reading["resets_at"], 0)
+                self.assertIsNone(result["options"][0]["left_after"][window])
+                other = result["readings"][1 - index]
+                self.assertTrue(other["current"])
+                self.assertEqual(other["source"], "usage.py")
+                self.assertIn("reading unavailable (reset time has passed)",
+                              self.run_script(*args, pick="claude").stdout)
+
     def test_critical_raises_tier_and_limits_the_options(self):
         self.codex()
         self.codex_cost(tier=2)
@@ -252,6 +298,12 @@ class DecisionCard(unittest.TestCase):
 
     def test_bad_arguments_exit_with_status_two(self):
         for args in (("--claude-5h-left", "101"), ("--claude-weekly-left", "nan"),
+                     ("--claude-source", "other"), ("--claude-5h-resets", str(self.reset)),
+                     ("--claude-weekly-resets", str(self.reset), "--claude-5h-left", "80"),
+                     ("--claude-5h-left", "80", "--claude-5h-resets", "not-a-time"),
+                     ("--claude-weekly-left", "80", "--claude-weekly-resets", "2026-12-09T04:39:59"),
+                     ("--claude-5h-left", "80", "--claude-5h-resets", "nan"),
+                     ("--claude-5h-left", "80", "--claude-5h-resets", "1e20"),
                      ("--max-age", "-1"), ("--min-samples", "0"), ("--tier", "4"), ("--pick", "copilot")):
             with self.subTest(args=args):
                 result = self.run_script(*args, status=2)
