@@ -1,6 +1,6 @@
 # Project context: Multi-agent workflow
 
-Last updated: 2026-12-08 (audit fixes merged; this file moved into the repo). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
+Last updated: 2026-12-08 (Phase 2 step 1 done: usage can be seen for all three tools). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
 
 ## Goal
 Build a multi-agent coding workflow that spreads three allowances sensibly: Claude Pro ($20) and ChatGPT Edu (Codex, about $20 capacity), either of which can lead or build, and free GitHub Copilot as a read-only estimator and cheap first-pass reviewer. Token efficiency matters throughout. The user hits the Claude limit a few times a week. Target machines: a desktop and a Mac; the setup must work on Mac or Windows.
@@ -44,10 +44,13 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - Audit items deferred until the log has data: cutting roles, shrinking `LEAD.md`, changing review direction. The single-agent experiment waits for real tasks; start with 4 to 6.
 - The push deny rule also matches branches like `maintenance`; left as is because it errs on the safe side.
 - Plan in the claude.ai project, build in a local Claude Code session, hand off with the lead prompt. Claude Code Projects not used for now (uses the plan faster; cloud threads lack the Mac's setup).
+- Copilot usage is not automated for now: `/usage` shows it, and the SDK route would add a dependency for the smallest role. Revisit if credits often run out.
 - Build in phases: 1 basics, 2 usage readers and the card, 3 first real project (logged, static rules), 4 Copilot estimator and calibration.
 
 ## Current state
-- Repo: github.com/Timothytran109/Multiagent-workflow (private). `main` includes the audit (PR #5) and the audit fixes (PR #6).
+- Repo: github.com/Timothytran109/Multiagent-workflow (private). `main` includes the audit (PR #5), the audit fixes (PR #6), this file (PR #7) and the Claude status line (PR #8).
+- Phase 2 step 1 done (2026-12-08, user's Mac). Claude: `scripts/claude-statusline.py` is switched on and saved both windows to `~/.claude/usage/claude-limits.json`. Codex: all 7 session logs held 5-hour and weekly `rate_limits` (CLI 0.174.0, `edu_plus`; undocumented format); readings go stale until Codex runs again. Copilot: `/usage` (CLI 1.0.123) showed 59 of 200 AI credits used, reset in 23 days.
+- Spec for step 2: `docs/specs/usage-reader.md` (not built).
 - Audit: `docs/workflow-audit.md` (2026-12-08). Fixes in PR #6: pre-commit handles names with spaces or non-ASCII characters and checks the old path of moved files; `scripts/test-hooks.sh` (13 of 13 passed on the Mac checkout, run in a Linux VM); log template; new lead rules. The new lead rules are untested with a real agent. Existing projects keep old copies until updated.
 - Phase 1 is done: role agents, Copilot estimator and explainer, project templates, git hooks, `install.sh`, models-check, Claude settings snippet. Both lead directions completed a trial.
 - Trial T-1 (`~/Projects/workflow-trial`): Codex Sol low built, 2 tests pass, Claude review PASS (per handoff). Found that Codex cannot commit in a worktree; fixed in dc213f5.
@@ -66,8 +69,7 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - What OS is the desktop? Unconfirmed; the setup now targets both.
 - Review gate for `/Users/timothytran/Projects`: an earlier report said enabled; unverified whether disabled (it is per folder).
 - Startup token cost per handoff (Codex 21.5k, Copilot 17.3k for a one-word reply; how it was measured is not recorded): re-measure from the log.
-- Do the Codex session logs show rate limits for the Edu plan (`plan_type`, window minutes)? Unverified.
-- Can Copilot Free usage be read at all, and what is its chat allowance? GitHub's pages disagree. Unverified.
+- Can a script read Copilot usage without extra dependencies? `/usage` shows it interactively.
 - Flags in `scripts/copilot-estimate.sh` against the user's Copilot CLI version: untested.
 - How much does the Claude-to-Codex handoff cost per task in Claude usage? Measure on the first project.
 - Can claims be enforced on the Codex side as well as the Claude side (hooks)? Unverified.
@@ -78,10 +80,10 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - First real project, each project's definition of done, and permission settings: deferred by the user.
 
 ## Next steps
-1. Merge the branch that adds this file, then delete the old local copy outside the repo.
-2. Phase 2: usage readers (Claude statusline JSON, Codex session logs, Copilot as spent-this-month only), the decision card, the 30% rule. Fix the misleading dry-run wording in `install.sh`.
-3. Before using the workflow on a project (including this repo, which has no top-level `.workflow/`), run `install.sh project`; for projects installed earlier, also copy the new `LEAD.md` rules.
-4. Set up the desktop with `SETUP.md`.
+1. Run `install.sh project` on this repo, fill the placeholders, commit.
+2. Build `docs/specs/usage-reader.md` as the first real workflow task: Claude leads, Codex builds, logged.
+3. Decision card and 30% rule (needs task cost estimates first). Fix the misleading dry-run wording in `install.sh`.
+4. Set up the desktop with `SETUP.md`. For projects installed earlier, copy the new `LEAD.md` rules.
 5. Check the README charts; move the T-3 "allow" rules in `~/.codex/rules/default.rules` aside if not done (both unverified).
 6. Start a usage-tracking project with a ccusage chart (ccusage shows usage, not allowance left).
 7. Choose the first real project, define its "done", write its risk zones, then run it logged (Phase 3).
@@ -90,6 +92,7 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 ## File index
 Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `docs/project-context.md`: this file, the central summary. Keep it short; move a section to its own file when it grows long.
+- `docs/specs/usage-reader.md`: spec for the Phase 2 usage reader.
 - `docs/workflow-audit.md`: audit of 2026-12-08 with evidence and a proposed experiment.
 - `README.md`: how-it-works charts, layout, install commands, rules in short, not built yet, unverified. Overlaps this file's Requirements; keep it short.
 - `install.sh`: installs agents globally, adds templates and hooks to a project.
@@ -102,6 +105,7 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `config/models.env`: Codex model IDs. `config/claude-settings-snippet.json`: pins Sonnet and deny rules (untested syntax).
 - `scripts/models-check.sh`: biweekly model catalog check. `scripts/copilot-estimate.sh`: Copilot estimator wrapper (untested).
 - `scripts/test-hooks.sh`: tests both git hooks.
+- `scripts/claude-statusline.py`, `scripts/test-statusline.py`: save Claude usage limits, and their tests.
 - `SETUP.md`: per-machine setup for a person or an agent.
 - `scripts/setup-claude-settings.py`: merges our Claude settings; `--auto-context` resets window sizes.
 - `.gitattributes`: keeps LF line endings.
