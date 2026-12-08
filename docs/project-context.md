@@ -1,6 +1,6 @@
 # Project context: Multi-agent workflow
 
-Last updated: 2026-12-08 (usage reader built and checked live). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
+Last updated: 2026-12-08 (usage reader merged; task cost now logged). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
 
 ## Goal
 Build a multi-agent coding workflow that spreads three allowances sensibly: Claude Pro ($20) and ChatGPT Edu (Codex, about $20 capacity), either of which can lead or build, and free GitHub Copilot as a read-only estimator and cheap first-pass reviewer. Token efficiency matters throughout. The user hits the Claude limit a few times a week. Target machines: a desktop and a Mac; the setup must work on Mac or Windows.
@@ -45,10 +45,11 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - The push deny rule also matches branches like `maintenance`; left as is because it errs on the safe side.
 - Plan in the claude.ai project, build in a local Claude Code session, hand off with the lead prompt. Claude Code Projects not used for now (uses the plan faster; cloud threads lack the Mac's setup).
 - Copilot usage is not automated for now: `/usage` shows it, and the SDK route would add a dependency for the smallest role. Revisit if credits often run out.
+- Log what each task costs (time, and change in percent left per window, from `scripts/usage.py`) before building the decision card. Gather 4 to 6 tasks first. T-1 has no figures. The logging rule is untested.
 - Build in phases: 1 basics, 2 usage readers and the card, 3 first real project (logged, static rules), 4 Copilot estimator and calibration.
 
 ## Current state
-- Repo: github.com/Timothytran109/Multiagent-workflow (private). `main` includes the audit (PR #5), the audit fixes (PR #6), this file (PR #7) and the Claude status line (PR #8).
+- Repo: github.com/Timothytran109/Multiagent-workflow (private). `main` includes the audit (PR #5), the audit fixes (PR #6), this file (PR #7), the Claude status line (PR #8), the workflow installed in this repo (PR #10) and the usage reader (PR #11).
 - Phase 2 step 1 done (2026-12-08, user's Mac). Claude: `scripts/claude-statusline.py` is switched on and saved both windows to `~/.claude/usage/claude-limits.json`. Codex: all 7 session logs held 5-hour and weekly `rate_limits` (CLI 0.174.0, `edu_plus`; undocumented format); readings go stale until Codex runs again. Copilot: `/usage` (CLI 1.0.123) showed 59 of 200 AI credits used, reset in 23 days.
 - Usage reader built (T-1, 2026-12-08): `python3 scripts/usage.py`, spec `docs/specs/usage-reader.md`. First real workflow task: Claude led, Codex Sol medium built, Claude reviewed (PASS-WITH-NOTES). The user ran it and confirmed the numbers match Claude `/usage` and Codex `/status` (2026-12-08). Open follow-up: no test that a non-`token_count` event is ignored.
 - Audit: `docs/workflow-audit.md` (2026-12-08). Fixes in PR #6: pre-commit handles names with spaces or non-ASCII characters and checks the old path of moved files; `scripts/test-hooks.sh` (13 of 13 passed on the Mac checkout, run in a Linux VM); log template; new lead rules. The new lead rules are untested with a real agent. Existing projects keep old copies until updated.
@@ -79,7 +80,7 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - First real project, each project's definition of done, and permission settings: deferred by the user.
 
 ## Next steps
-1. Decision card and 30% rule (needs task cost estimates first). Fix the misleading dry-run wording in `install.sh`.
+1. Run 4 to 6 logged tasks, then build the decision card and 30% rule from those costs. Fix the misleading dry-run wording in `install.sh`.
 2. Set up the desktop with `SETUP.md`. For projects installed earlier, copy the new `LEAD.md` rules.
 3. Check the README charts; move the T-3 "allow" rules in `~/.codex/rules/default.rules` aside if not done (both unverified).
 4. Start a usage-tracking project with a ccusage chart (ccusage shows usage, not allowance left).
