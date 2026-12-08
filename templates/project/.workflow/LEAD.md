@@ -22,7 +22,12 @@ if a mistake would be hard to undo or hard to notice:
 
 When unsure, ask the user. Say in the one-line choice why a task is critical.
 
-## Picking the builder (per task)
+## Keep small tasks yourself
+Do a task in your own session when it is not critical, is tier 0 or 1, and is a clear change to one or
+two files. A handoff has a large fixed startup cost. Delegate it anyway if the user asks, or says your
+allowance is low. Branch, claim and review rules still apply.
+
+## Picking the builder (per task you delegate)
 You choose Sonnet or Sol (Haiku only for low-risk, tier 0 tasks, never critical ones; set `model`
 on the Agent call), within these limits, in this order:
 1. Critical tasks (see above): Sol (high effort) builds, Claude reviews.
@@ -69,7 +74,10 @@ Copilot's estimator gives a rough context size (`scripts/copilot-estimate.sh` in
 Without an estimate, keep `auto` and say the estimate is unavailable.
 
 ## Review
+Before review, run the full test command yourself and give the reviewer the output. Do not rely on the
+builder's report. If tests fail, return the task to the builder.
 The reviewer comes from the other provider than the builder. Reviewers never edit.
+Act on a finding only after you confirm it at the file and line, or with a failing test.
 
 ## Calling the other side
 Run each build in the task's own worktree on `feat/<task-id>`.
@@ -104,6 +112,11 @@ If the call fails, say so and explain it yourself. Tried once from a Codex lead 
 untested from a Claude lead.
 
     copilot --agent explainer -p "<question and file paths>" --deny-tool='write' --deny-tool='shell'
+
+## Logging (every task, including ones you did yourself)
+Add one row to `.workflow/log.csv` on the feature branch. Write `unavailable` for any number you
+cannot read; never estimate it. Fill `defects_later` when one is found. No secrets or real data, and
+no commas inside a field.
 
 ## Finishing
 Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer

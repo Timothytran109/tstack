@@ -31,7 +31,7 @@ flowchart TD
     U["You: describe the task"] --> L["Lead: spec, task row, claim<br/>on feature/name"]
     L -.->|optional| E["Copilot: size and tier estimate"]
     E -.-> P
-    L --> P["Lead: pick builder and effort"]
+    L --> P["Lead: pick builder and effort<br/>(small tasks: lead does them itself)"]
     P --> B["Builder: edit and test<br/>in a worktree on feat/task-id"]
     B --> C["Commit on feat/task-id<br/>(lead commits for Codex)"]
     C --> R["Reviewer from the other provider<br/>(read-only)"]
@@ -70,16 +70,18 @@ Usage-based routing (the decision card and the 30% rule) is not built yet, so it
 - `agents/claude/` software-engineer, data-engineer, reviewer, rescuer (Markdown)
 - `agents/codex/` the same four roles (TOML, model IDs filled from `config/models.env`)
 - `agents/copilot/` read-only estimator and first-pass reviewer, and the explainer both leads call
-- `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff), spec template
+- `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
-- `scripts/` models-check, copilot-estimate, setup-claude-settings
+- `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks
+- `docs/` workflow audit
 
 ## Use
 ```
 ./install.sh global            # agents into ~/.claude, ~/.codex, ~/.copilot
 ./install.sh project ~/code/x  # templates and hooks into a project (needs git init)
 ./scripts/models-check.sh      # every ~2 weeks
+sh scripts/test-hooks.sh       # after changing a hook
 ```
 After `project`, commit `.gitattributes`, `.githooks/`, `.workflow/`, `AGENTS.md` and `CLAUDE.md` on main (`ALLOW_MAIN=1 git commit`)
 before creating worktrees. Hooks only run in a worktree if they are committed.
