@@ -129,6 +129,13 @@ Measure what each task costs. When you start a task, and again just before you l
   reading has a newer `captured_at` than the start one. Also if you no longer have the start reading.
 The figures include any other use of that allowance during the task.
 
+Claude in the Claude desktop app: usage.py's Claude figures go stale there, because only the status
+line of a terminal Claude Code session refreshes them. Read the app's usage tool instead
+(`mcp__ccd_session_mgmt__get_usage`): percent left is 100 minus `percentUsed`, and its `resetsAt` is
+the reset time for the same-window check. A 5-hour window with no `resetsAt` has not started yet, so
+a start reading taken then cannot be compared. If the tool reports unavailable, ask the user for
+their `/usage` figures and note in the report that the user typed them.
+
 ## Finishing
 Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
 from the other provider, once, on Sonnet high or Sol high. Never start a rescue on Opus or Astra.
