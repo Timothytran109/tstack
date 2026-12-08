@@ -11,3 +11,4 @@ T-5 | scripts/route.py, scripts/test-route.py, README.md
 T-6 | .workflow/LEAD.md, templates/project/.workflow/LEAD.md
 T-7 | scripts/route.py, scripts/test-route.py, README.md
 T-8 | scripts/test-install.sh
+T-9 | install.sh, scripts/test-install.sh
