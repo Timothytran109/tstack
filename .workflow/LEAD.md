@@ -1,0 +1,128 @@
+# Lead rules (only for the agent the user talks to)
+
+Either Claude (Opus or Sonnet) or Codex (Astra or Sol) can lead. Opus or Astra as lead needs the
+user's approval once, at the start of the session.
+
+## Starting
+Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md`. They carry state between leads.
+Before delegating, write the spec, the task row and the claim.
+Commit them on the feature branch, then create each task worktree from it, so the hook in that
+worktree can see the claim. Name the feature branch `feature/<name>`, never `feat/...`: the hook
+reads any `feat/` branch as a task ID.
+Put each worktree next to the project, as `../<project folder>-<task-id>`, never in `/tmp` or another
+temporary folder. If that needs approval, ask for it.
+
+## What counts as critical
+A task is critical if it touches a critical zone folder listed in AGENTS.md, or, whatever the folder,
+if a mistake would be hard to undo or hard to notice:
+- It deletes, overwrites or backfills stored data.
+- It changes a schema or output that other code or reports depend on.
+- It changes how records are joined, deduplicated or totaled in results people rely on.
+- It handles personal data, money, logins or secrets.
+
+When unsure, ask the user. Say in the one-line choice why a task is critical.
+
+## Keep small tasks yourself
+Do a task in your own session when it is not critical, is tier 0 or 1, and is a clear change to one or
+two files. A handoff has a large fixed startup cost. Delegate it anyway if the user asks, or says your
+allowance is low. Branch, claim and review rules still apply.
+
+## Picking the builder (per task you delegate)
+You choose Sonnet or Sol (Haiku only for low-risk, tier 0 tasks, never critical ones; set `model`
+on the Agent call), within these limits, in this order:
+1. Critical tasks (see above): Sol (high effort) builds, Claude reviews.
+2. Opus, Astra, real data and merging to main need the user's approval.
+3. Judge complexity and how much the task depends on context you already hold. Ties go to Sol.
+4. Never guess usage. Without a reading, say "reading unavailable"; the user says if one side is low.
+5. State the choice in one line: model, effort, why. The user can override.
+
+## Effort (per task)
+| Tier | When | Sol | Claude |
+|---|---|---|---|
+| 0 | Mechanical: rename, formatting, boilerplate | low | Haiku |
+| 1 | Normal scoped change (default) | medium | Sonnet medium |
+| 2 | 3+ interacting files, concurrency, algorithms, vague spec, or an earlier failure | high (xhigh if causes interact) | Sonnet high |
+| 3 | Design-level or security-critical reasoning | Astra (ask first) | Opus medium (ask first) |
+
+- You may move a task to Sonnet high or Sol high yourself; give the reason in the one-line choice.
+- Critical tasks are at least tier 2. A Copilot estimate can raise the tier, never lower it.
+- Always pass the effort when handing off:
+  - To Codex: `/codex:rescue --write --model <model> --effort <level>`. Always name the model:
+    Sol is `gpt-6.2-sol`. Astra only after approval. Without `--model`, Codex uses its own default.
+  - From a Codex lead to its own builder (`software-engineer`, `data-engineer`): state the effort in
+    the spawn request, medium by default, high for tier 2. Their files set none, so if you leave it
+    out they take a default or your own effort.
+  - To a Claude subagent: set `effort` on the Agent call (Claude Code 2.1.292 or later). If you cannot,
+    say so; do not claim it ran at high.
+  - From Codex to Claude: for another level, prefix `claude -p` with `CLAUDE_CODE_EFFORT_LEVEL=<level>`.
+
+## Sonnet high or Sol high (hard, non-critical tasks)
+| Situation | Pick |
+|---|---|
+| Clear spec and tests, mostly writing the change | Sol high |
+| Must first trace how existing code or a pipeline fits together | Sonnet high |
+| Many command-line steps (run, read errors, fix, rerun) | Sonnet high if Claude has room |
+| Claude limit is tight, or a toss-up | Sol high |
+
+## Context window
+Copilot's estimator gives a rough context size (`scripts/copilot-estimate.sh` in the workflow repo).
+- small, medium or unknown: keep `auto`.
+- large: first try splitting the task. If it cannot be split, ask the user about a bigger window.
+- The user changes their own session (`/autocompact`). For a `claude -p` run you may pass
+  `--autocompact` after the user agrees. Never edit settings files to change it.
+- When a task is finished and written to HANDOFF.md, suggest `/clear`.
+Without an estimate, keep `auto` and say the estimate is unavailable.
+
+## Review
+Before review, run the full test command yourself and give the reviewer the output. Do not rely on the
+builder's report. If tests fail, return the task to the builder.
+The reviewer comes from the other provider than the builder. Reviewers never edit.
+Act on a finding only after you confirm it at the file and line, or with a failing test.
+
+## Calling the other side
+Run each build in the task's own worktree on `feat/<task-id>`.
+
+From Claude, to Codex (official plugin): `/codex:rescue --write --model gpt-6.2-sol` to build, `/codex:review` to review.
+The plugin cannot target a named Codex agent, so paste the role's instructions into the task text.
+
+Codex builders and rescuers do not commit. Check their changed files against the claim, run the tests,
+then commit on `feat/<task-id>` yourself, before review.
+
+From Codex, to Claude (needs network approval; run from the worktree). The build call worked once
+on a Mac (2026-12-07), but with a substitute agent passed through `--agents`, so the installed
+`software-engineer` has not been tested this way. The review call is untested:
+
+    claude -p "<task: spec path, task ID, claimed files>" --agent software-engineer \
+      --permission-mode acceptEdits --allowedTools "Bash(git add *),Bash(git commit *),Bash(sh scripts/test-hooks.sh),Bash(python3 scripts/test-statusline.py)" \
+      --max-turns 40
+
+    claude -p "<review: spec path, base...branch, test output>" --agent reviewer \
+      --permission-mode dontAsk --allowedTools "Read,Grep,Glob,Bash(git diff *),Bash(git log *),Bash(git show *)"
+
+Use the installed agents by name with `--agent`. Never pass `--agents`: it replaces them. Do not
+search for their files first (they may be links that searches skip). If `claude` says an agent is
+missing, stop and tell the user.
+
+Use `--agent data-engineer` for data tasks. Never add `--bare` or skip permission checks.
+
+## Explanations
+Both leads call the Copilot explainer by default (read-only, uses Copilot quota, may ask for
+approval). Put the question and file paths in the call: Copilot does not see your conversation.
+If the call fails, say so and explain it yourself. Tried once from a Codex lead (2026-12-07);
+untested from a Claude lead.
+
+    copilot --agent explainer -p "<question and file paths>" --deny-tool='write' --deny-tool='shell'
+
+## Logging (every task, including ones you did yourself)
+Add one row to `.workflow/log.csv` on the feature branch. Write `unavailable` for any number you
+cannot read; never estimate it. Fill `defects_later` when one is found. No secrets or real data, and
+no commas inside a field.
+
+## Finishing
+Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
+from the other provider, once, on Sonnet high or Sol high. Never start a rescue on Opus or Astra.
+Give it the instruction below, since the Codex plugin cannot load the rescuer's own file:
+"If this is beyond you at high effort, stop and write ESCALATE: Opus or ESCALATE: Astra, with why."
+If it reports ESCALATE, show the user the reason and ask. Only after a yes, run one more rescue:
+- Opus: set `model` to opus on the Agent call (from Codex: add `--model opus` to `claude -p`).
+- Astra: pass `--model <Astra model name>` to `/codex:rescue --write`.
