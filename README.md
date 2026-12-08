@@ -109,9 +109,10 @@ preferred provider. The route is automatic when the option needs no approval and
 5-hour reading and logged median cost leave more than 30%. Weekly limits can trigger a warning.
 Otherwise the card shows the options, known costs and readings, and reset times. Use `--critical`
 for critical tasks and `--json` for structured output. Readings older than 15 minutes
-(`--max-age`) are not used. In the desktop app, type your Claude figures from `/usage` with
-`--claude-5h-left` and `--claude-weekly-left` (percent left); they count as current, and their
-reset time shows only while the saved reading is still valid. Task costs come only from
+(`--max-age`) are not used. Enter Claude figures with `--claude-5h-left` and `--claude-weekly-left`
+(percent left), and use `--claude-source app` when they come from the desktop app's usage tool.
+To override a saved reset time, use `--claude-5h-resets` or `--claude-weekly-resets` with the matching
+percent left and a time in epoch seconds or ISO 8601 with a UTC offset or `Z`. Task costs come only from
 `.workflow/log.csv`; with fewer than 3 logged tasks per tier and provider they are unavailable.
 
 ## Mac and Windows
