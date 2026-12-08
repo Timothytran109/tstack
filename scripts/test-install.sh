@@ -47,6 +47,12 @@ project_dry_run() {
     diff before.status after.status
 }
 
+project_dry_run_reports_attributes_once() {
+  dry_run project repo &&
+    [ "$(grep -cFx "  would add '.githooks/* text eol=lf' to repo/.gitattributes" dry.out)" -eq 1 ] &&
+    ! grep -qF "[dry-run] add '" dry.out
+}
+
 repeat_global() {
   "$install" global >install.out 2>&1 && dry_run global &&
     grep -q '^  up to date ' dry.out && ! grep -q '^  would ' dry.out
@@ -54,6 +60,7 @@ repeat_global() {
 
 check 'global dry run leaves HOME empty' global_dry_run
 check 'project dry run leaves repo unchanged' project_dry_run
+check 'project dry run reports the .gitattributes addition once' project_dry_run_reports_attributes_once
 check 'global dry run reports installed files up to date' repeat_global
 echo "$fails failed"
 [ "$fails" -eq 0 ] || exit 1
