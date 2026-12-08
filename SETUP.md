@@ -39,7 +39,7 @@ Keep the clone outside synced folders such as OneDrive, and do not move it after
 
     git clone https://github.com/Timothytran109/Multiagent-workflow.git ~/Projects/Multiagent-workflow
     cd ~/Projects/Multiagent-workflow
-    ./install.sh global --dry-run     # prints only; "installed" lines here have not happened yet
+    ./install.sh global --dry-run     # prints only; changes nothing
     ./install.sh global
 
 
