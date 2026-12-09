@@ -130,6 +130,15 @@ lead_scripts_exist() {
     while IFS= read -r f; do [ -f "$root/$f" ] || { echo "missing $f"; exit 1; }; done <lead.scripts
 }
 
+update_adds_new_template_files() {
+  old_project && rm old/.workflow/runs.csv old/project-log/handoffs.md && quiet_commit "older install" &&
+    echo 'kept,row' >>old/.workflow/TASKS.md && quiet_commit tasks && cp old/.workflow/TASKS.md tasks.before &&
+    "$install" update old >update.out 2>&1 &&
+    same old/.workflow/runs.csv "$root/templates/project/.workflow/runs.csv" &&
+    same old/project-log/handoffs.md "$root/templates/project/project-log/handoffs.md" &&
+    same old/.workflow/TASKS.md tasks.before
+}
+
 check 'global dry run leaves HOME empty' global_dry_run
 check 'project dry run leaves repo unchanged' project_dry_run
 check 'project dry run reports the .gitattributes addition once' project_dry_run_reports_attributes_once
@@ -142,5 +151,6 @@ check 'update dry run leaves the project unchanged' update_dry_run
 check 'second update reports everything up to date' update_twice
 check 'update refuses uncommitted changes to managed files' update_refuses_uncommitted
 check 'update adds new log columns and keeps rows' update_migrates_log
+check 'update adds new template files and keeps existing ones' update_adds_new_template_files
 echo "$fails failed"
 [ "$fails" -eq 0 ] || exit 1

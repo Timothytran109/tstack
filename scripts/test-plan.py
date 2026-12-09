@@ -136,6 +136,92 @@ class Plan(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("T-1: Tier must be 0 to 3", result.stderr)
 
+    def project(self):
+        """A git project with AGENTS.md, a spec, and a built dependency branch feat/T-1."""
+        root = self.root / "project"
+        (root / "docs" / "specs").mkdir(parents=True)
+        git = ["git", "-C", str(root), "-c", "user.email=t@example.com", "-c", "user.name=t",
+               "-c", "core.hooksPath=/dev/null"]
+        subprocess.run(["git", "init", "-q", str(root)], check=True)
+        (root / "AGENTS.md").write_text("# Rules\n\nCommands: test `make test` · lint none\n", encoding="utf-8")
+        (root / "docs" / "specs" / "cart.md").write_text(
+            "# Spec: cart\n\n## Acceptance criteria\n1. Totals add up.\n\n## Relevant files\nsrc/money.py\n\n"
+            "## Tests\ntests/test_cart.py\n", encoding="utf-8")
+        subprocess.run([*git, "add", "-A"], check=True)
+        subprocess.run([*git, "commit", "-qm", "init"], check=True)
+        subprocess.run([*git, "branch", "feat/T-1"], check=True)
+        commit = subprocess.run([*git, "rev-parse", "--short", "feat/T-1"], capture_output=True,
+                                text=True, check=True).stdout.strip()
+        return root, commit
+
+    def test_brief_has_every_field(self):
+        root, commit = self.project()
+        self.tasks.write_text("# Tasks\n\n" + HEADER +
+                              "| T-1 | money | | 2 | no | | | | |\n"
+                              "| T-2 | cart, see docs/specs/cart.md | T-1 | 2 | no | | | | |\n", encoding="utf-8")
+        self.claims.write_text("ALWAYS | project-log/\nT-1 | src/money.py, x.py, y.py\nT-2 | src/cart/**\n",
+                               encoding="utf-8")
+        text = self.run_plan("--root", str(root), "--brief", "T-2").stdout
+        self.assertEqual(text.splitlines(), [
+            "Task: T-2 (Dependency-aware builders, wave 2)",
+            "Spec: docs/specs/cart.md",
+            "Claimed files: src/cart/**",
+            "Always allowed: project-log/",
+            "Relevant files (read these first): src/money.py",
+            f"Depends on: T-1 (feat/T-1 at {commit})",
+            "Acceptance criteria:",
+            "1. Totals add up.",
+            "Tests: run `make test` before you report.",
+            "Spec tests: tests/test_cart.py",
+            "Retries: If the same failure happens twice, or the task takes about 2x its estimate, stop and "
+            "report with the Task Report. The lead then calls the rescuer once.",
+        ])
+
+    def test_brief_says_missing_instead_of_guessing(self):
+        root, _ = self.project()
+        self.write([("T-1", "", 2, "no"), ("T-3", "T-1", 2, "no")], {"T-1": "a/**", "T-3": "b/**"})
+        lines = self.run_plan("--root", str(root), "--brief", "T-3").stdout.splitlines()
+        self.assertIn("Spec: missing (put the spec path in the What column)", lines)
+        self.assertIn("Relevant files (read these first): missing", lines)
+        self.assertIn("Spec tests: missing", lines)
+        self.assertEqual(lines[lines.index("Acceptance criteria:") + 1], "missing")
+        (root / "AGENTS.md").unlink()
+        self.assertIn("Tests: run `missing (no AGENTS.md)` before you report.",
+                      self.run_plan("--root", str(root), "--brief", "T-3").stdout.splitlines())
+        self.assertIn("T-9: not in TASKS.md", self.run_plan("--root", str(root), "--brief", "T-9", status=2).stderr)
+
+    def test_brief_names_an_unbuilt_dependency(self):
+        root, _ = self.project()
+        self.write([("T-5", "", 2, "no"), ("T-6", "T-5", 2, "no")], {"T-5": "a/**", "T-6": "b/**"})
+        self.assertIn("Depends on: T-5 (feat/T-5: branch not found)",
+                      self.run_plan("--root", str(root), "--brief", "T-6").stdout.splitlines())
+
+
+class Templates(unittest.TestCase):
+    ROOT = SCRIPT.parents[1] / "templates" / "project"
+
+    def test_lead_names_the_new_steps_and_keeps_retry_rules(self):
+        lead = (self.ROOT / ".workflow" / "LEAD.md").read_text(encoding="utf-8")
+        for needle in ("scripts/plan.py", "plan.py --brief", "--check-range", "runs.csv",
+                       "project-log/handoffs.md", "`tests`", "`verdict` is the AI review only",
+                       "After two failures or about 2x the estimate, call the rescuer",
+                       "once, on Sonnet high or Sol high", "Only after a yes, run one more rescue"):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, lead)
+
+    def test_log_and_runs_headers(self):
+        log = (self.ROOT / ".workflow" / "log.csv").read_text(encoding="utf-8").splitlines()[0].split(",")
+        self.assertEqual(log[-3:], ["path", "path_reason", "tests"])
+        self.assertIn("verdict", log)
+        runs = (self.ROOT / ".workflow" / "runs.csv").read_text(encoding="utf-8").splitlines()[0]
+        self.assertEqual(runs, "date,task_id,role,agent,attempt,minutes,tokens,result")
+        self.assertTrue((self.ROOT / "project-log" / "handoffs.md").is_file())
+
+    def test_spec_template_has_brief_sections(self):
+        spec = (self.ROOT / "docs" / "specs" / "SPEC-TEMPLATE.md").read_text(encoding="utf-8")
+        for heading in ("## Acceptance criteria", "## Relevant files", "## Depends on", "## Tests"):
+            self.assertIn(heading, spec)
+
 
 if __name__ == "__main__":
     unittest.main()

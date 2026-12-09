@@ -3,6 +3,7 @@
 
 Paths: direct (the lead does it), single builder, parallel builders, dependency-aware builders.
 The choice is deterministic: it reads TASKS.md and claims.md and makes no model calls.
+--brief <task-id> prints the context a builder needs: spec, criteria, files, dependencies, tests, retry rule.
 """
 import argparse
 import json
@@ -19,6 +20,11 @@ PATHS = {
 }
 WILDCARD = re.compile(r"[*?\[]")
 CLAIMS_FILE = ".workflow/claims.md"
+SPEC_PATH = re.compile(r"docs/specs/[\w./-]+\.md")
+TEST_COMMAND = re.compile(r"^Commands: test `([^`]+)`", re.M)
+RETRY_RULE = ("If the same failure happens twice, or the task takes about 2x its estimate, stop and "
+              "report with the Task Report. The lead then calls the rescuer once.")
+MISSING = "missing"
 
 
 class PlanError(Exception):
@@ -209,6 +215,69 @@ def plan(rows, claims):
     return {"tasks": results, "waves": waves}
 
 
+def spec_sections(text):
+    sections, name = {}, None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            name = line[3:].strip().lower()
+            sections[name] = []
+        elif name is not None:
+            sections[name].append(line)
+    return {key: "\n".join(lines).strip() for key, lines in sections.items()}
+
+
+def git_commit(root, branch):
+    try:
+        return subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "--verify", "-q",
+                               f"refs/heads/{branch}"], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def brief(task_id, rows, claims, result, root):
+    row = next((r for r in rows if r["id"] == task_id), None)
+    if row is None:
+        raise PlanError(f"{task_id}: not in TASKS.md")
+    task = next(t for t in result["tasks"] if t["id"] == task_id)
+    match = SPEC_PATH.search(row.get("what", ""))
+    spec_path = match.group(0) if match else None
+    sections = {}
+    if spec_path:
+        try:
+            sections = spec_sections((root / spec_path).read_text(encoding="utf-8"))
+        except OSError:
+            spec_path += f" ({MISSING}: file not found)"
+    try:
+        agents = (root / "AGENTS.md").read_text(encoding="utf-8")
+        found = TEST_COMMAND.search(agents)
+        test_command = found.group(1) if found else MISSING
+    except OSError:
+        test_command = f"{MISSING} (no AGENTS.md)"
+    deps = []
+    for dep in task["depends"]:
+        commit = git_commit(root, f"feat/{dep}")
+        deps.append(f"{dep} (feat/{dep} at {commit})" if commit else f"{dep} (feat/{dep}: branch not found)")
+
+    def section(name):
+        return sections.get(name) or MISSING
+
+    lines = [
+        f"Task: {task_id} ({task['label']}, wave {task['wave']})",
+        f"Spec: {spec_path or MISSING + ' (put the spec path in the What column)'}",
+        f"Claimed files: {', '.join(claims[task_id])}",
+        f"Always allowed: {', '.join(claims.get('ALWAYS', [])) or 'none'}",
+        f"Relevant files (read these first): {section('relevant files')}",
+        f"Depends on: {', '.join(deps) or 'none'}",
+        "Acceptance criteria:",
+        section("acceptance criteria"),
+        f"Tests: run `{test_command}` before you report.",
+        f"Spec tests: {section('tests')}",
+        f"Retries: {RETRY_RULE}",
+    ]
+    return "\n".join(lines)
+
+
 def print_plan(result):
     for task in result["tasks"]:
         print(f"{task['id']}: {task['label']}. {task['reason']}")
@@ -222,20 +291,23 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tasks", type=pathlib.Path, help="default: .workflow/TASKS.md of this git project")
     parser.add_argument("--claims", type=pathlib.Path, help="default: .workflow/claims.md of this git project")
+    parser.add_argument("--root", type=pathlib.Path, help="project folder for specs, AGENTS.md and branches")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--brief", metavar="TASK_ID", help="print the builder brief for one task")
     args = parser.parse_args()
-    root = project_root()
+    root = args.root or project_root()
     tasks_path = args.tasks or root / ".workflow" / "TASKS.md"
     claims_path = args.claims or root / CLAIMS_FILE
     try:
-        result = plan(read_tasks(tasks_path), read_claims(claims_path))
-    except (OSError, UnicodeDecodeError) as error:
+        rows, claims = read_tasks(tasks_path), read_claims(claims_path)
+        result = plan(rows, claims)
+        text = brief(args.brief, rows, claims, result, root) if args.brief else None
+    except (OSError, UnicodeDecodeError, PlanError) as error:
         print(f"plan.py: {error}", file=sys.stderr)
         sys.exit(2)
-    except PlanError as error:
-        print(f"plan.py: {error}", file=sys.stderr)
-        sys.exit(2)
-    if args.json:
+    if text is not None:
+        print(text)
+    elif args.json:
         print(json.dumps(result))
     else:
         print_plan(result)
