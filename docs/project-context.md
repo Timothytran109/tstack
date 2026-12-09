@@ -1,6 +1,6 @@
 # Project context: Multi-agent workflow
 
-Last updated: 2026-12-08 (decision card built; install.sh dry run fixed). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
+Last updated: 2026-12-09 (Phase 3 run 2, marshmallow). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
 
 ## Goal
 Build a multi-agent coding workflow that spreads three allowances sensibly: Claude Pro ($20) and ChatGPT Edu (Codex, about $20 capacity), either of which can lead or build, and free GitHub Copilot as a read-only estimator and cheap first-pass reviewer. Token efficiency matters throughout. The user hits the Claude limit a few times a week. Target machines: a desktop and a Mac; the setup must work on Mac or Windows.
@@ -62,6 +62,7 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - Usage (ccusage, 2026-12-07 14:39): the largest Claude session was about 95% cache reads. Review cost alone is not measured.
 - Decision card and 30% rule built (T-5, 2026-12-08): `python3 scripts/route.py`, spec `docs/specs/decision-card.md`. Costs come only from the log (median of at least 3 tasks per tier and provider), so it shows a card until enough tasks are logged. Readings older than 15 minutes are not used; typed Claude figures count as current.
 - Phase 3 first run done (2026-12-08): Commit0 tinydb built by one Sonnet agent and by the workflow; both 201/201. The single agent used 4 points of the Claude 5-hour window in 2 minutes; the workflow used 11 Claude points and 14 Codex points in 13 minutes. Details: `docs/phase3-results.md`.
+- Phase 3 second run done (2026-12-09): Commit0 marshmallow (1229 tests, max score 1227), Sonnet lead. Both arms scored the maximum. Single agent: 7 min, +7 Claude 5-hour points. Workflow: 29 min, +15 Claude points, +4 Codex weekly points. Tier 2 review found one real defect again; tier 0 to 1 reviews found one low defect in 8 reviews over two runs. Library and lead model both changed, so the lead's effect is not isolated. Details: `docs/phase3-results-marshmallow.md`.
 - Not built: automatic logging scripts, Phase 4 calibration. An earlier router sketch is not in the repo and does not match the design.
 - Not tested: real Windows, desktop setup, rescuer and escalation, Codex helper at high effort, `--model` in a real handoff, Claude lead calling the Copilot explainer, `claude -p` review call, installed Claude agents called from Codex, PowerShell deny rules, per-call subagent effort (needs Claude Code 2.1.292+).
 - This file lives in the repo at `docs/project-context.md`; that copy is the master.
@@ -75,7 +76,7 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - How much does the Claude-to-Codex handoff cost per task in Claude usage? Measure on the first project.
 - Can claims be enforced on the Codex side as well as the Claude side (hooks)? Unverified.
 - Codex ships built-in `worker` and `explorer` agents; are custom builder agents even needed? Unverified.
-- Should small, low-risk tasks skip review? Proposed, not decided; measure review cost first.
+- Should tier 0 to 1 tasks skip review? Weak support from two runs (10 reviews); not decided. Next test: no tier 1 reviews, tier 2 reviews kept.
 - Does `/codex:rescue` receive `--model` and `--effort` as written? Documented by the plugin, not confirmed from a real run. Does `/codex:review` need a model named too?
 - Why did Codex start on Luna while `config.toml` said Sol? Unexplained.
 - First real project, each project's definition of done, and permission settings: deferred by the user.
@@ -85,7 +86,7 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 2. Set up the desktop with `SETUP.md`. For projects installed earlier, copy the new `LEAD.md` rules.
 3. Check the README charts; move the T-3 "allow" rules in `~/.codex/rules/default.rules` aside if not done (both unverified).
 4. Start a usage-tracking project with a ccusage chart (ccusage shows usage, not allowance left).
-5. Choose the first real project, define its "done", write its risk zones, then run it logged (Phase 3).
+5. Phase 3 so far: the workflow cost about 2 to 3 times a single agent for the same score on two libraries a single agent finishes in minutes. Next: a bigger or less known library, or a repeat to see the spread. Or use the workflow only for critical and hard tasks.
 6. Phase 4: check the Copilot estimator's labels against the log.
 
 ## File index
@@ -94,6 +95,7 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `docs/specs/usage-reader.md`: spec for the Phase 2 usage reader.
 - `docs/specs/decision-card.md`: spec for the decision card and 30% rule. `docs/specs/install-dry-run.md`: spec for honest dry-run output.
 - `docs/phase3-results.md`: Phase 3 run 1 (tinydb), single agent vs workflow.
+- `docs/phase3-results-marshmallow.md`: Phase 3 run 2 (marshmallow, Sonnet lead), same comparison.
 - `docs/workflow-audit.md`: audit of 2026-12-08 with evidence and a proposed experiment.
 - `README.md`: how-it-works charts, layout, install commands, rules in short, not built yet, unverified. Overlaps this file's Requirements; keep it short.
 - `install.sh`: installs agents globally, adds templates and hooks to a project.
