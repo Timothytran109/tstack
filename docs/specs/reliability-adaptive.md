@@ -71,8 +71,10 @@ Acceptance (new cases in `scripts/test-hooks.sh`, all 13 old cases still pass):
 
 Acceptance:
 1. New test: every `scripts/*` path named in template `LEAD.md` exists in this repo.
-2. New test: `hooks/*` and this repo's `.githooks/*` are identical.
-3. On a scratch clone of this repo, `./install.sh update .` leaves `.workflow/LEAD.md` identical to the template.
+2. On a scratch clone of this repo, `./install.sh update .` updates `.githooks/*` to match `hooks/*`.
+   This repo's own `.workflow/LEAD.md` was edited by hand (test commands filled in), so the update keeps it
+   and writes `LEAD.md.new`; one manual merge brings it in step. (A test that `.githooks` equals `hooks`
+   was dropped: it would need this PR to change the live hooks, which assumption 1 rules out.)
 
 ### 1c. Safe update (`install.sh`, critical zone)
 New command `./install.sh update <dir> [--dry-run]`. Files fall in three classes:
@@ -97,14 +99,15 @@ Acceptance (new cases in `scripts/test-install.sh`, all 4 old cases still pass):
 ### 1d. Cost log selection (`scripts/route.py`)
 - Default log: `<git top level of the current folder>/.workflow/log.csv`. Never this repo's own log
   unless you run it from this repo. Outside a git repo, or with no log: costs "unavailable (no project log at <path>)".
-- Card, AUTO line and JSON name the log path and how many rows matched.
+- The card (`Log:` line) and JSON (`log` field) name the log path and how many rows matched. The AUTO
+  line keeps its current one-line format.
 - `--log` still wins.
 
 Acceptance (new cases in `scripts/test-route.py`, all 15 old cases still pass):
 1. Run from a fixture project folder: uses the fixture's log, not the workflow repo's.
 2. Run outside a git repo: cost unavailable with that reason.
 3. `--log` overrides the default.
-4. Output names the log path.
+4. Card and JSON name the log path.
 
 ## Phase 2: adaptive execution
 

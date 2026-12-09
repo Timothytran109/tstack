@@ -35,6 +35,14 @@ on the Agent call), within these limits, in this order:
 3. Judge complexity and how much the task depends on context you already hold. Ties go to Sol.
 4. Never guess usage. Without a reading, say "reading unavailable"; the user says if one side is low.
 5. State the choice in one line: model, effort, why. The user can override.
+6. Before delegating, run `python3 ~/Projects/Multiagent-workflow/scripts/route.py --tier <n> --pick <claude|codex>`
+   from the project folder (add `--critical` for critical tasks). It reads this project's
+   `.workflow/log.csv`; the card's `Log:` line names the file it used. When usage.py's Claude readings
+   are stale, pass current Claude figures with `--claude-5h-left` and `--claude-weekly-left`: from the
+   usage tool if you lead in the Claude desktop app (see Logging; add `--claude-source app` and the
+   reset times with `--claude-5h-resets` and `--claude-weekly-resets`), otherwise from the user's
+   `/usage`. On `AUTO:` go ahead and quote the line. On a `DECISION CARD`, show it to the user and wait
+   for their choice.
 
 ## Effort (per task)
 | Tier | When | Sol | Claude |

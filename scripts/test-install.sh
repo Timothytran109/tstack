@@ -1,6 +1,7 @@
 #!/bin/sh
 # Tests install.sh in a throwaway HOME and repo. Usage: sh scripts/test-install.sh
-install=$(cd "$(dirname "$0")/.." && pwd)/install.sh || exit 1
+root=$(cd "$(dirname "$0")/.." && pwd) || exit 1
+install=$root/install.sh
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/test-install.XXXXXXXXXX") || exit 1
 case $tmp in /*) ;; *) tmp=$PWD/$tmp ;; esac
 trap 'cd / && rm -rf "$tmp"' 0
@@ -58,9 +59,88 @@ repeat_global() {
     grep -q '^  up to date ' dry.out && ! grep -q '^  would ' dry.out
 }
 
+# Safe update. A fixture project gets the current install, then the oldest committed version of
+# each workflow-owned file, as if it had been installed long ago.
+oldest() { git -C "$root" show "$(git -C "$root" log --format=%H -- "$1" | tail -n 1):$1"; }
+quiet_commit() { git -C old add -A && git -C old -c core.hooksPath=/dev/null commit -qm "$1"; }
+owned='AGENTS.md CLAUDE.md .workflow/claims.md .workflow/TASKS.md .workflow/HANDOFF.md docs/decisions.md'
+old_project() {
+  rm -rf old && git init -q --template= old &&
+    git -C old config user.email test@example.com && git -C old config user.name test &&
+    "$install" project old >/dev/null 2>&1 &&
+    oldest templates/project/.workflow/LEAD.md >old/.workflow/LEAD.md &&
+    oldest hooks/pre-commit >old/.githooks/pre-commit &&
+    oldest hooks/pre-push >old/.githooks/pre-push &&
+    echo 'T-7 | src/**' >>old/.workflow/claims.md && echo 'project note' >>old/AGENTS.md &&
+    quiet_commit init &&
+    (cd old && cksum $owned) >owned.before
+}
+owned_unchanged() { (cd old && cksum $owned) >owned.after && diff owned.before owned.after; }
+same() { cmp -s "$1" "$2"; }
+
+update_replaces_old_files() {
+  old_project && ! same old/.workflow/LEAD.md "$root/templates/project/.workflow/LEAD.md" &&
+    "$install" update old >update.out 2>&1 &&
+    same old/.workflow/LEAD.md "$root/templates/project/.workflow/LEAD.md" &&
+    same old/.githooks/pre-commit "$root/hooks/pre-commit" &&
+    same old/.githooks/pre-push "$root/hooks/pre-push" && owned_unchanged
+}
+
+update_keeps_edited() { # file in the project, template it comes from
+  old_project && echo '# my local rule' >>"old/$1" && quiet_commit edit && cp "old/$1" edited &&
+    { "$install" update old >update.out 2>&1; [ $? -eq 3 ]; } &&
+    same "old/$1" edited && same "old/$1.new" "$root/$2" && grep -qF "$1" update.out
+}
+
+update_dry_run() {
+  old_project && snapshot before && "$install" update old --dry-run >dry.out 2>&1 &&
+    grep -qxF 'Dry run: nothing was changed.' dry.out && snapshot after &&
+    diff before.files after.files && diff before.config after.config && diff before.status after.status
+}
+
+update_twice() {
+  old_project && "$install" update old >/dev/null 2>&1 && quiet_commit update &&
+    "$install" update old >update.out 2>&1 && grep -q 'up to date' update.out &&
+    ! grep -qE '^  (replaced|added|would|backing up)' update.out && [ -z "$(git -C old status --porcelain)" ]
+}
+
+update_refuses_uncommitted() {
+  old_project && echo '# draft' >>old/.workflow/LEAD.md && cp old/.workflow/LEAD.md draft &&
+    { "$install" update old >update.out 2>&1; [ $? -eq 2 ]; } &&
+    same old/.workflow/LEAD.md draft && ! same old/.githooks/pre-commit "$root/hooks/pre-commit"
+}
+
+update_migrates_log() {
+  header=$(head -n 1 "$root/templates/project/.workflow/log.csv") && short=${header%,*} &&
+    n=$(echo "$short" | awk -F, '{print NF}') &&
+    old_project && { echo "$short"; for v in a b c; do
+      awk -v n="$n" -v v="$v" 'BEGIN { for (i = 1; i <= n; i++) printf "%s%s%d", (i > 1 ? "," : ""), v, i; print "" }'
+    done; } >old/.workflow/log.csv &&
+    cp old/.workflow/log.csv log.before && quiet_commit log &&
+    "$install" update old >update.out 2>&1 &&
+    [ "$(head -n 1 old/.workflow/log.csv)" = "$header" ] &&
+    tail -n +2 log.before | sed 's/$/,/' >rows.expected && tail -n +2 old/.workflow/log.csv >rows.after &&
+    diff rows.expected rows.after && ls old/.workflow/log.csv.bak.* >/dev/null 2>&1
+}
+
+# Templates stay in step with the workflow.
+lead_scripts_exist() {
+  grep -o 'Multiagent-workflow/scripts/[A-Za-z0-9_.-]*' "$root/templates/project/.workflow/LEAD.md" |
+    sed 's|^Multiagent-workflow/||' | sort -u >lead.scripts && [ -s lead.scripts ] &&
+    while IFS= read -r f; do [ -f "$root/$f" ] || { echo "missing $f"; exit 1; }; done <lead.scripts
+}
+
 check 'global dry run leaves HOME empty' global_dry_run
 check 'project dry run leaves repo unchanged' project_dry_run
 check 'project dry run reports the .gitattributes addition once' project_dry_run_reports_attributes_once
 check 'global dry run reports installed files up to date' repeat_global
+check 'every workflow script named in template LEAD.md exists' lead_scripts_exist
+check 'update replaces unedited old files and keeps project files' update_replaces_old_files
+check 'update keeps an edited LEAD.md and writes LEAD.md.new' update_keeps_edited .workflow/LEAD.md templates/project/.workflow/LEAD.md
+check 'update keeps an edited hook and writes .new' update_keeps_edited .githooks/pre-commit hooks/pre-commit
+check 'update dry run leaves the project unchanged' update_dry_run
+check 'second update reports everything up to date' update_twice
+check 'update refuses uncommitted changes to managed files' update_refuses_uncommitted
+check 'update adds new log columns and keeps rows' update_migrates_log
 echo "$fails failed"
 [ "$fails" -eq 0 ] || exit 1

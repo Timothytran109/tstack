@@ -6,6 +6,7 @@ import datetime
 import json
 import os
 import pathlib
+import subprocess
 import sys
 import time
 
@@ -14,7 +15,6 @@ sys.dont_write_bytecode = True
 import usage
 
 
-DEFAULT_LOG = pathlib.Path(__file__).resolve().parents[1] / ".workflow" / "log.csv"
 MODELS = (
     (("claude", "Haiku", None), ("codex", "Sol", "low")),
     (("claude", "Sonnet", "medium"), ("codex", "Sol", "medium")),
@@ -98,8 +98,33 @@ def route_readings(args, now):
     return readings
 
 
+def project_log():
+    """The log of the git project that holds the current folder, or None outside a git project."""
+    try:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
+                             text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return pathlib.Path(top) / ".workflow" / "log.csv" if top else None
+
+
+def log_info(path, tier):
+    if path is None:
+        return {"path": None, "rows": None, "unavailable": "not in a git project, pass --log"}
+    if not path.is_file():
+        return {"path": str(path), "rows": None, "unavailable": f"no project log at {path}"}
+    try:
+        with path.open(encoding="utf-8", newline="") as stream:
+            rows = sum((row.get("tier") or "").strip() == str(tier) for row in csv.DictReader(stream))
+    except (OSError, ValueError, csv.Error):
+        return {"path": str(path), "rows": None, "unavailable": f"log unreadable at {path}"}
+    return {"path": str(path), "rows": rows, "unavailable": None}
+
+
 def cost_samples(path, tier):
     samples = {(provider, window): [] for provider in PROVIDERS for window in usage.WINDOWS}
+    if path is None:
+        return samples
     try:
         with path.open(encoding="utf-8", newline="") as stream:
             for row in csv.DictReader(stream):
@@ -204,6 +229,11 @@ def print_card(result, min_samples, now):
     print(f"Reason: {result['reason']}")
     for warning in result["warnings"]:
         print(f"WARNING: {warning}")
+    log = result["log"]
+    if log["unavailable"]:
+        print(f"Log: unavailable ({log['unavailable']})")
+    else:
+        print(f"Log: {log['path']}, {log['rows']} rows for this tier")
     for option in result["options"]:
         approval = " (needs your approval)" if option["needs_approval"] else ""
         print(f"- {option_label(option)}{approval}")
@@ -239,7 +269,8 @@ def main():
     parser.add_argument("--claude-weekly-resets", type=reset_time)
     parser.add_argument("--max-age", type=nonnegative_number, default=15, help="maximum age in minutes")
     parser.add_argument("--min-samples", type=positive_integer, default=3)
-    parser.add_argument("--log", type=pathlib.Path, default=DEFAULT_LOG)
+    parser.add_argument("--log", type=pathlib.Path,
+                        help="task log (default: .workflow/log.csv of the git project you run it from)")
     parser.add_argument("--critical", action="store_true")
     args = parser.parse_args()
     for window, reset, left in (("5h", args.claude_5h_resets, args.claude_5h_left),
@@ -247,6 +278,8 @@ def main():
         if reset is not None and left is None:
             parser.error(f"--claude-{window}-resets requires --claude-{window}-left")
 
+    if args.log is None:
+        args.log = project_log()
     now = time.time()
     readings = route_readings(args, now)
     by_window = {(reading["tool"], reading["window"]): reading for reading in readings}
@@ -257,7 +290,8 @@ def main():
     warning = weekly_warning(picked, by_window[args.pick, "weekly"], args.min_samples)
     result = {"result": "auto" if reason is None else "card", "reason": reason,
               "pick": pick, "options": options, "readings": readings,
-              "warnings": [warning] if warning else []}
+              "warnings": [warning] if warning else [],
+              "log": log_info(args.log, max(args.tier, 2) if args.critical else args.tier)}
     if args.json:
         print(json.dumps(result))
     elif reason is not None:
