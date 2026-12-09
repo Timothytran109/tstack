@@ -14,3 +14,4 @@ T-8 | scripts/test-install.sh
 T-9 | install.sh, scripts/test-install.sh
 T-10 | scripts/copilot-estimate.sh
 T-13 | .workflow/TASKS.md, .workflow/LEAD.md, .workflow/log.csv, .workflow/runs.csv, .githooks/pre-commit, docs/specs/SPEC-TEMPLATE.md, AGENTS.md
+T-14 | scripts/plan.py, scripts/test-plan.py, scripts/test-install.sh, templates/project/.workflow/TASKS.md, templates/project/project-log/tasks.md, SETUP.md, .workflow/log.csv, .workflow/runs.csv

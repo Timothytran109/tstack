@@ -131,12 +131,32 @@ lead_scripts_exist() {
 }
 
 update_adds_new_template_files() {
-  old_project && rm old/.workflow/runs.csv old/project-log/handoffs.md && quiet_commit "older install" &&
+  old_project && rm old/.workflow/runs.csv old/project-log/handoffs.md old/project-log/tasks.md &&
+    quiet_commit "older install" &&
     echo 'kept,row' >>old/.workflow/TASKS.md && quiet_commit tasks && cp old/.workflow/TASKS.md tasks.before &&
     "$install" update old >update.out 2>&1 &&
     same old/.workflow/runs.csv "$root/templates/project/.workflow/runs.csv" &&
     same old/project-log/handoffs.md "$root/templates/project/project-log/handoffs.md" &&
+    same old/project-log/tasks.md "$root/templates/project/project-log/tasks.md" &&
     same old/.workflow/TASKS.md tasks.before
+}
+
+update_keeps_legacy_tasks_for_manual_migration() {
+  old_project && cat >old/.workflow/TASKS.md <<'EOF' &&
+| ID | What | Owner | Folders | Zone | Done when |
+|----|------|-------|---------|------|-----------|
+| T-7 | Add a source file | lead | src/ | none | Tests pass |
+EOF
+    quiet_commit 'legacy task table' && cp old/.workflow/TASKS.md legacy.tasks &&
+    "$install" update old >update.out 2>&1 && same old/.workflow/TASKS.md legacy.tasks &&
+    { (cd old && python3 "$root/scripts/plan.py" --json) >plan.out 2>plan.err; [ $? -eq 2 ]; } &&
+    grep -qF 'TASKS.md has no Depends column' plan.err &&
+    sed -e 's/| What |/| What | Depends | Tier | Critical |/' \
+        -e 's/|------|-------|/|------|---------|------|----------|-------|/' \
+        -e 's/| Add a source file |/| Add a source file | | 2 | no |/' \
+        legacy.tasks >old/.workflow/TASKS.md &&
+    (cd old && python3 "$root/scripts/plan.py" --json) >plan.out &&
+    grep -qF '"waves": [["T-7"]]' plan.out
 }
 
 check 'global dry run leaves HOME empty' global_dry_run
@@ -152,5 +172,6 @@ check 'second update reports everything up to date' update_twice
 check 'update refuses uncommitted changes to managed files' update_refuses_uncommitted
 check 'update adds new log columns and keeps rows' update_migrates_log
 check 'update adds new template files and keeps existing ones' update_adds_new_template_files
+check 'update keeps legacy task rows for manual planner migration' update_keeps_legacy_tasks_for_manual_migration
 echo "$fails failed"
 [ "$fails" -eq 0 ] || exit 1
