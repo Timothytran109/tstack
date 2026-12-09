@@ -83,6 +83,7 @@ stderr, unedited.
 | likely_files_hit | how many `est_likely_files` appear in that diff |
 | scope_change | none, grew: <why>, or shrank: <why> |
 | limitations | what was not measured or is distorted |
+| elapsed_seconds | lead clock from builder start to the lead's test run (seconds; `log.csv` minutes are too coarse for short tasks) |
 | benchmark_result | hidden benchmark check run by the lead: `resolved` or `unresolved` with FAIL_TO_PASS and PASS_TO_PASS counts, or `none` outside a benchmark |
 
 Time, retries, tests, verdict, tokens, and window deltas are not copied here. The analysis joins
