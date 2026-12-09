@@ -22,10 +22,18 @@ if a mistake would be hard to undo or hard to notice:
 
 When unsure, ask the user. Say in the one-line choice why a task is critical.
 
-## Keep small tasks yourself
-Do a task in your own session when it is not critical, is tier 0 or 1, and is a clear change to one or
-two files. A handoff has a large fixed startup cost. Delegate it anyway if the user asks, or says your
-allowance is low. Branch, claim and review rules still apply.
+## Choose the execution path
+Fill `Depends`, `Tier` and `Critical` in `TASKS.md` and commit the claims, then run
+`python3 ~/Projects/Multiagent-workflow/scripts/plan.py` from the project folder. Quote each task's line
+and log its path and reason. The paths:
+- Direct: not critical, tier 0 or 1, a claim of one or two named files. Do it in your own session; a
+  handoff has a large fixed startup cost. Delegate it anyway if the user asks, or says your allowance is low.
+- Single builder: one delegated task. One worktree.
+- Parallel builders: delegated tasks with no dependencies and no shared files. One worktree each, run together.
+- Dependency-aware builders: run wave by wave. Merge every task of a wave into the feature branch,
+  then create the next wave's worktrees from it. Tasks in one wave run together.
+`plan.py` puts tasks with overlapping claims in different waves even without a stated dependency.
+It does not pick models: `route.py` and the rules below still do. Branch, claim and review rules still apply.
 
 ## Picking the builder (per task you delegate)
 You choose Sonnet or Sol (Haiku only for low-risk, tier 0 tasks, never critical ones; set `model`
@@ -81,9 +89,19 @@ Copilot's estimator gives a rough context size (`scripts/copilot-estimate.sh` in
 - When a task is finished and written to HANDOFF.md, suggest `/clear`.
 Without an estimate, keep `auto` and say the estimate is unavailable.
 
+## Handing off
+Give each builder the output of `python3 ~/Projects/Multiagent-workflow/scripts/plan.py --brief <task-id>`:
+spec, acceptance criteria, claimed and relevant files, dependencies with their branch and commit, the
+test command and the retry rule. Fix any line that says `missing` before you hand off.
+
 ## Review
-Before review, run the full test command yourself and give the reviewer the output. Do not rely on the
-builder's report. If tests fail, return the task to the builder.
+Automated tests and AI review are separate steps, logged in separate columns.
+1. Tests: run the full test command yourself and keep the output. Do not rely on the builder's report.
+   If tests fail, return the task to the builder. Log the result in `tests` (`pass 23`, `fail 2 of 23`).
+2. Claims: run `sh .githooks/pre-commit --check-range <feature branch>` in the task worktree. It checks
+   every commit on the branch, including ones that skipped the hook. On a failure, stop and report it.
+3. AI review, when required: give the reviewer the test output. Log its verdict in `verdict`, or `none`
+   if there was no review.
 The reviewer comes from the other provider than the builder. Reviewers never edit.
 Act on a finding only after you confirm it at the file and line, or with a failing test.
 
@@ -127,7 +145,12 @@ untested from a Claude lead.
 ## Logging (every task, including ones you did yourself)
 Add one row to `.workflow/log.csv` on the feature branch. Write `unavailable` for any number you
 cannot read; never estimate it. Fill `defects_later` when one is found. No secrets or real data, and
-no commas inside a field.
+no commas inside a field. `path` and `path_reason` come from `plan.py` (direct, single, parallel or
+dependency, and its reason). `tests` is your own test run; `verdict` is the AI review only.
+
+Also add one row to `.workflow/runs.csv` per agent run (lead, builder, reviewer, rescuer; a retry is a
+new row with the next `attempt`): `agent` is provider model effort, `minutes` and `tokens` as the tool
+reports them, otherwise `unavailable`. `result` is the agent's own status or verdict.
 
 Measure what each task costs. When you start a task, and again just before you log it, run
 `date +%s` and `python3 ~/Projects/Multiagent-workflow/scripts/usage.py --json`.
@@ -145,7 +168,7 @@ a start reading taken then cannot be compared. If the tool reports unavailable, 
 their `/usage` figures and note in the report that the user typed them.
 
 ## Finishing
-Overwrite `.workflow/HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
+Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md`, then overwrite `HANDOFF.md`. After two failures or about 2x the estimate, call the rescuer
 from the other provider, once, on Sonnet high or Sol high. Never start a rescue on Opus or Astra.
 Give it the instruction below, since the Codex plugin cannot load the rescuer's own file:
 "If this is beyond you at high effort, stop and write ESCALATE: Opus or ESCALATE: Astra, with why."

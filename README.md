@@ -113,7 +113,15 @@ for critical tasks and `--json` for structured output. Readings older than 15 mi
 (percent left), and use `--claude-source app` when they come from the desktop app's usage tool.
 To override a saved reset time, use `--claude-5h-resets` or `--claude-weekly-resets` with the matching
 percent left and a time in epoch seconds or ISO 8601 with a UTC offset or `Z`. Task costs come only from
-`.workflow/log.csv`; with fewer than 3 logged tasks per tier and provider they are unavailable.
+the `.workflow/log.csv` of the git project you run it from (or `--log`); the card's `Log:` line names
+it. With fewer than 3 logged tasks per tier and provider they are unavailable.
+
+### Execution path
+
+`python3 scripts/plan.py` reads `.workflow/TASKS.md` (columns `Depends`, `Tier`, `Critical`) and
+`.workflow/claims.md`, and prints each task's path (direct, single builder, parallel builders,
+dependency-aware builders) with a one-line reason, then the waves. Tasks with overlapping claims go to
+different waves. `--json` for structured output. Test with `python3 scripts/test-plan.py`.
 
 ## Mac and Windows
 Same commands on both. On Windows, install Git for Windows and run them in Git Bash; the installer

@@ -7,6 +7,15 @@ One or two sentences.
 1. Testable statement.
 2. Testable statement.
 
+## Relevant files
+Files the builder should read first, beyond the claimed ones (interfaces, callers, fixtures).
+
+## Depends on
+Task IDs whose work this builds on, and what it uses from them. Mirror the Depends column in TASKS.md.
+
+## Tests
+Test files or cases that prove the criteria, new or existing.
+
 ## Out of scope
 
 ## Interfaces and contracts

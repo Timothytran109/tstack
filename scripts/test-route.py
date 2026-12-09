@@ -347,6 +347,18 @@ class DecisionCard(unittest.TestCase):
         self.assertIn(f"Log: {other}, 1 rows for this tier", self.run_script(cwd=project).stdout.splitlines())
         self.assertTrue(kept.exists())
 
+    def test_log_with_phase_three_columns_routes_the_same(self):
+        self.codex()
+        self.codex_cost()
+        before = self.decision()
+        rows = self.log.read_text(encoding="utf-8").splitlines()
+        self.log.write_text("\n".join([rows[0] + ",path,path_reason,tests"] +
+                                      [row + ",single,tier 2; the only delegated task,pass 12" for row in rows[1:]])
+                            + "\n", encoding="utf-8")
+        after = self.decision()
+        for key in ("result", "reason", "pick", "options", "warnings"):
+            self.assertEqual(before[key], after[key])
+
     def test_bad_arguments_exit_with_status_two(self):
         for args in (("--claude-5h-left", "101"), ("--claude-weekly-left", "nan"),
                      ("--claude-source", "other"), ("--claude-5h-resets", str(self.reset)),

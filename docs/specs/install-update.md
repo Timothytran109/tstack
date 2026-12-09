@@ -7,7 +7,7 @@ Parent plan: `docs/specs/reliability-adaptive.md`, section 1c. Critical zone: So
 project's own edits or data.
 
 ## Acceptance criteria
-`sh scripts/test-install.sh` prints `0 failed` (4 old cases, 1 sync case, 7 update cases written by the
+`sh scripts/test-install.sh` prints `0 failed` (4 old cases, 1 sync case and the update cases written by the
 lead; do not edit the test file). Behavior:
 1. Needs `<dir>/.git` and `<dir>/.workflow/`; otherwise exit 1 with "run ./install.sh project first".
 2. Managed files: `.workflow/LEAD.md`, `docs/specs/SPEC-TEMPLATE.md`, `.githooks/pre-commit`,
