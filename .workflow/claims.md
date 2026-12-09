@@ -13,3 +13,4 @@ T-7 | scripts/route.py, scripts/test-route.py, README.md
 T-8 | scripts/test-install.sh
 T-9 | install.sh, scripts/test-install.sh
 T-10 | scripts/copilot-estimate.sh
+T-13 | .workflow/TASKS.md, .workflow/LEAD.md, .workflow/log.csv, .workflow/runs.csv, .githooks/pre-commit, docs/specs/SPEC-TEMPLATE.md, AGENTS.md

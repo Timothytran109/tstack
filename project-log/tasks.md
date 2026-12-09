@@ -12,3 +12,4 @@
 | T-8 | Automated test for the install.sh dry run (docs/specs/install-dry-run-test.md) | codex gpt-6.2-sol medium; claude reviewer | scripts/ | not critical | spec Done when |
 | T-9 | Dry run reports the .gitattributes line once (docs/specs/install-dry-run-once.md) | codex gpt-6.2-sol high; claude reviewer | install.sh scripts/ | critical (install.sh) | spec Done when |
 | T-10 | Check copilot-estimate.sh against Copilot CLI 1.0.123 (docs/specs/copilot-estimate-check.md) | codex gpt-6.2-sol medium; claude reviewer | scripts/ | not critical | spec Done when |
+| T-13 | Adopt PR #24 in this repository | Codex (lead) | .workflow/ .githooks/ docs/specs/ project-log/ AGENTS.md | critical (.githooks/) | The installed hook matches its source, the live task table works with the planner, and all six suites pass |
