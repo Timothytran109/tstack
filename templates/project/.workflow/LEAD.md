@@ -22,10 +22,18 @@ if a mistake would be hard to undo or hard to notice:
 
 When unsure, ask the user. Say in the one-line choice why a task is critical.
 
-## Keep small tasks yourself
-Do a task in your own session when it is not critical, is tier 0 or 1, and is a clear change to one or
-two files. A handoff has a large fixed startup cost. Delegate it anyway if the user asks, or says your
-allowance is low. Branch, claim and review rules still apply.
+## Choose the execution path
+Fill `Depends`, `Tier` and `Critical` in `TASKS.md` and commit the claims, then run
+`python3 ~/Projects/Multiagent-workflow/scripts/plan.py` from the project folder. Quote each task's line
+and log its path and reason. The paths:
+- Direct: not critical, tier 0 or 1, a claim of one or two named files. Do it in your own session; a
+  handoff has a large fixed startup cost. Delegate it anyway if the user asks, or says your allowance is low.
+- Single builder: one delegated task. One worktree.
+- Parallel builders: delegated tasks with no dependencies and no shared files. One worktree each, run together.
+- Dependency-aware builders: run wave by wave. Merge every task of a wave into the feature branch,
+  then create the next wave's worktrees from it. Tasks in one wave run together.
+`plan.py` puts tasks with overlapping claims in different waves even without a stated dependency.
+It does not pick models: `route.py` and the rules below still do. Branch, claim and review rules still apply.
 
 ## Picking the builder (per task you delegate)
 You choose Sonnet or Sol (Haiku only for low-risk, tier 0 tasks, never critical ones; set `model`
