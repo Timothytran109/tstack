@@ -1,0 +1,1 @@
+recorded_at,project,task_id,spec_path,spec_commit,category,human_size,human_tier,human_basis,lead_tier_before_estimate,est_size,est_tier,est_tier_reason,est_context,est_likely_files,est_raw_path,est_model,est_effort,est_cli_version,est_seconds,est_copilot_usage,planned_path,planned_tier,planned_builder,influenced,notes
