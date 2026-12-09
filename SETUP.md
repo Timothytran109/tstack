@@ -86,3 +86,4 @@ Estimate a task by hand:
 ## Updating
     git -C ~/Projects/Multiagent-workflow pull
     ~/Projects/Multiagent-workflow/install.sh global   # needed for Codex agents, and for everything on Windows
+    ~/Projects/Multiagent-workflow/install.sh update <project-dir> [--dry-run]  # preview with --dry-run
