@@ -1,11 +1,12 @@
-date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,minutes,retries,verdict,defects_later,user_interventions,claude_5h_pct,claude_weekly_pct,codex_5h_pct,codex_weekly_pct
-2026-12-08,T-1,1,codex gpt-6.2-sol medium,claude reviewer high,unavailable,unavailable,unavailable,unavailable,0,PASS-WITH-NOTES,,unavailable,unavailable,unavailable,unavailable,unavailable
-2026-12-08,T-2,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,69,0,PASS,,0,2,1,0,1
-2026-12-08,T-3,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,2,0,PASS-WITH-NOTES,,0,5,0,1,0
-2026-12-08,T-4,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,4,0,PASS,,0,3,1,2,0
-2026-12-08,T-5,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,8,0,PASS-WITH-NOTES,,0,6,0,4,1
-2026-12-08,T-6,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,1,0,PASS-WITH-NOTES,,0,unavailable,0,1,0
-2026-12-08,T-7,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,unavailable,2,0,PASS,,0,3,0,2,0
-2026-12-08,T-8,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,unavailable,2,0,PASS,,0,2,1,2,0
-2026-12-08,T-9,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,2,0,PASS,,0,2,0,2,1
-2026-12-08,T-10,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,64.6k in 1.2k out (0.37 AI credits),1,0,PASS-WITH-NOTES,,0,2,0,0,0
+date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,minutes,retries,verdict,defects_later,user_interventions,claude_5h_pct,claude_weekly_pct,codex_5h_pct,codex_weekly_pct,path,path_reason,tests
+2026-12-08,T-1,1,codex gpt-6.2-sol medium,claude reviewer high,unavailable,unavailable,unavailable,unavailable,0,PASS-WITH-NOTES,,unavailable,unavailable,unavailable,unavailable,unavailable,,,
+2026-12-08,T-2,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,69,0,PASS,,0,2,1,0,1,,,
+2026-12-08,T-3,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,2,0,PASS-WITH-NOTES,,0,5,0,1,0,,,
+2026-12-08,T-4,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,4,0,PASS,,0,3,1,2,0,,,
+2026-12-08,T-5,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,8,0,PASS-WITH-NOTES,,0,6,0,4,1,,,
+2026-12-08,T-6,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,1,0,PASS-WITH-NOTES,,0,unavailable,0,1,0,,,
+2026-12-08,T-7,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,unavailable,2,0,PASS,,0,3,0,2,0,,,
+2026-12-08,T-8,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,unavailable,2,0,PASS,,0,2,1,2,0,,,
+2026-12-08,T-9,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,2,0,PASS,,0,2,0,2,1,,,
+2026-12-08,T-10,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,64.6k in 1.2k out (0.37 AI credits),1,0,PASS-WITH-NOTES,,0,2,0,0,0,,,
+2026-12-09,T-13,2,codex (lead),none,unavailable,unavailable,unavailable,unavailable,0,none,,0,unavailable,unavailable,unavailable,unavailable,direct,Lead applied the merged installer and migrated this repository,pass 88

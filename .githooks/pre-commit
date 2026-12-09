@@ -1,49 +1,79 @@
 #!/bin/sh
 # Blocks commits on main/master, and commits on feat/<task-id> branches that touch
 # files outside the task's claim in .workflow/claims.md.
-# Human overrides: ALLOW_MAIN=1, SKIP_CLAIMS=1. Agents must never set these.
+# Use --check-range <base> to check the branch diff against the claims at <base>.
+# Hook-only human overrides: ALLOW_MAIN=1, SKIP_CLAIMS=1. Agents must never set these.
 
-branch=$(git symbolic-ref --short -q HEAD || echo "")
+branch=$(git symbolic-ref -q HEAD) || branch=
+branch=${branch#refs/heads/}
 
-case "$branch" in
-  main|master)
-    if [ "$ALLOW_MAIN" != "1" ]; then
-      echo "BLOCKED: commits to $branch are not allowed. Work on a feat/<task-id> branch." >&2
-      exit 1
-    fi
-    ;;
-esac
+if [ "$1" = "--check-range" ]; then
+  case "$branch" in
+    feat/*) ;;
+    *) echo "ERROR: --check-range requires a feat/<task-id> branch." >&2; exit 2 ;;
+  esac
+  if [ "$#" -ne 2 ]; then
+    echo "ERROR: usage: $0 --check-range <base>" >&2
+    exit 2
+  fi
+  if ! claims_commit=$(git rev-parse --verify --quiet --end-of-options "$2^{commit}"); then
+    echo "ERROR: --check-range base '$2' is not a valid commit." >&2
+    exit 2
+  fi
+  set -- "$claims_commit...HEAD"
+else
+  case "$branch" in
+    main|master)
+      if [ "$ALLOW_MAIN" != "1" ]; then
+        echo "BLOCKED: commits to $branch are not allowed. Work on a feat/<task-id> branch." >&2
+        exit 1
+      fi
+      ;;
+  esac
 
-[ "$SKIP_CLAIMS" = "1" ] && exit 0
+  [ "$SKIP_CLAIMS" = "1" ] && exit 0
 
-case "$branch" in
-  feat/*) ;;
-  *) exit 0 ;;
-esac
+  case "$branch" in
+    feat/*) ;;
+    *) exit 0 ;;
+  esac
+
+  claims_commit=HEAD
+  set -- --cached
+fi
 
 id=${branch#feat/}
-root=$(git rev-parse --show-toplevel)
-claims="$root/.workflow/claims.md"
+claims_path=.workflow/claims.md
 
-if [ ! -f "$claims" ]; then
-  echo "warning: $claims not found, claims check skipped" >&2
-  exit 0
+# Check the claims path without a diff filter so type changes are blocked too.
+claims_changed=0
+git diff --quiet --no-ext-diff --no-relative --no-renames --ignore-submodules=none \
+  "$@" -- ":(top,literal)$claims_path" || claims_changed=$?
+case "$claims_changed" in
+  0) ;;
+  1) echo "BLOCKED: $claims_path changed. Only the lead edits claims on the feature branch." >&2 ;;
+  *) echo "BLOCKED: could not check for changes to $claims_path." >&2; exit 1 ;;
+esac
+
+if ! claims=$(git show "$claims_commit:$claims_path" 2>/dev/null); then
+  echo "BLOCKED: $claims_path is missing at $claims_commit. The lead must commit the claims on the feature branch before creating the worktree." >&2
+  exit 1
 fi
 
 claim_globs() {
-  awk -F'|' -v want="$1" '
+  printf '%s\n' "$claims" | awk -F'|' -v want="$1" '
     /^[[:space:]]*#/ { next }
     {
       key=$1; gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)
       if (key == want) { print $2 }
-    }' "$claims" | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d'
+    }' | tr ',' '\n' | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d'
 }
 
 task_globs=$(claim_globs "$id")
 always_globs=$(claim_globs "ALWAYS")
 
 if [ -z "$task_globs" ]; then
-  echo "BLOCKED: no claim for $id in .workflow/claims.md. Add a line: $id | folder/**" >&2
+  echo "BLOCKED: no claim for $id in $claims_path. Ask the lead to add a claim." >&2
   exit 1
 fi
 
@@ -51,10 +81,13 @@ allowed=$(printf '%s\n%s\n' "$task_globs" "$always_globs")
 bad=""
 
 # One name per line, so spaces survive. --no-renames also checks the old path of a moved file.
-files=$(git -c core.quotePath=false diff --cached --name-only --no-renames --diff-filter=ACMD)
+if ! files=$(git -c core.quotePath=false diff --name-only --no-relative --no-renames --diff-filter=ACMD "$@" --); then
+  echo "BLOCKED: could not list changed files." >&2
+  exit 1
+fi
 
 while IFS= read -r f; do
-  [ -z "$f" ] && continue
+  case "$f" in ""|"$claims_path") continue ;; esac
   ok=0
   while IFS= read -r g; do
     [ -z "$g" ] && continue
@@ -76,4 +109,4 @@ if [ -n "$bad" ]; then
   echo "Report this as a blocker to the lead; do not edit the claims file yourself." >&2
   exit 1
 fi
-exit 0
+[ "$claims_changed" = "0" ]
