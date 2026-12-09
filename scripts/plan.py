@@ -20,6 +20,7 @@ PATHS = {
 }
 WILDCARD = re.compile(r"[*?\[]")
 CLAIMS_FILE = ".workflow/claims.md"
+FINISHED_TASKS_FILE = "project-log/tasks.md"
 SPEC_PATH = re.compile(r"docs/specs/[\w./-]+\.md")
 TEST_COMMAND = re.compile(r"^Commands: test `([^`]+)`", re.M)
 RETRY_RULE = ("If the same failure happens twice, or the task takes about 2x its estimate, stop and "
@@ -47,7 +48,7 @@ def cells(line):
     return [cell.strip() for cell in line.strip("|").split("|")]
 
 
-def read_tasks(path):
+def read_task_table(path):
     """Rows of the first Markdown table with an ID column, keyed by lower-case header."""
     header, rows = None, []
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -66,12 +67,25 @@ def read_tasks(path):
         record = dict(zip(header, row + [""] * (len(header) - len(row))))
         if record.get("id"):
             rows.append(record)
+    return header, rows
+
+
+def read_tasks(path):
+    header, rows = read_task_table(path)
     if header is None:
         raise PlanError(f"no task table with an ID column in {path}")
     for column in ("depends", "tier", "critical"):
         if column not in header:
             raise PlanError(f"TASKS.md has no {column.title()} column; update it from the template")
     return rows
+
+
+def read_completed_tasks(root):
+    try:
+        _, rows = read_task_table(root / FINISHED_TASKS_FILE)
+    except FileNotFoundError:
+        return set()
+    return {row["id"] for row in rows}
 
 
 def read_claims(path):
@@ -139,13 +153,14 @@ def reaches(edges, start, goal):
     return False
 
 
-def plan(rows, claims):
+def plan(rows, claims, completed):
     tasks = [parse_task(row, claims) for row in rows]
     ids = [task["id"] for task in tasks]
     if len(set(ids)) != len(ids):
         raise PlanError("duplicate task IDs: " + ", ".join(sorted({i for i in ids if ids.count(i) > 1})))
     by_id = {task["id"]: task for task in tasks}
-    unknown = sorted({f"{t['id']} -> {d}" for t in tasks for d in t["depends"] if d not in by_id})
+    unknown = sorted({f"{t['id']} -> {d}" for t in tasks for d in t["depends"]
+                      if d not in by_id and d not in completed})
     if unknown:
         raise PlanError("unknown dependency: " + ", ".join(unknown))
 
@@ -153,13 +168,14 @@ def plan(rows, claims):
     edges = {task_id: set() for task_id in ids}
     for task in tasks:
         for dep in task["depends"]:
-            edges[dep].add(task["id"])
-    explicit = {task_id: set(after) for task_id, after in edges.items()}
+            if dep in by_id:
+                edges[dep].add(task["id"])
     shared = {task_id: set() for task_id in ids}
     for i, a in enumerate(tasks):
         for b in tasks[i + 1:]:
             if overlap(a["globs"], b["globs"]):
-                first, second = (b, a) if reaches(explicit, b["id"], a["id"]) else (a, b)
+                # Respect earlier overlap edges as well as stated dependencies.
+                first, second = (b, a) if reaches(edges, b["id"], a["id"]) else (a, b)
                 edges[first["id"]].add(second["id"])
                 shared[second["id"]].add(first["id"])
 
@@ -235,7 +251,7 @@ def git_commit(root, branch):
         return None
 
 
-def brief(task_id, rows, claims, result, root):
+def brief(task_id, rows, claims, result, root, completed):
     row = next((r for r in rows if r["id"] == task_id), None)
     if row is None:
         raise PlanError(f"{task_id}: not in TASKS.md")
@@ -257,7 +273,11 @@ def brief(task_id, rows, claims, result, root):
     deps = []
     for dep in task["depends"]:
         commit = git_commit(root, f"feat/{dep}")
-        deps.append(f"{dep} (feat/{dep} at {commit})" if commit else f"{dep} (feat/{dep}: branch not found)")
+        if dep in completed:
+            location = f" on feat/{dep} at {commit}" if commit else f", see {FINISHED_TASKS_FILE}"
+            deps.append(f"{dep} (completed{location})")
+        else:
+            deps.append(f"{dep} (feat/{dep} at {commit})" if commit else f"{dep} (feat/{dep}: branch not found)")
 
     def section(name):
         return sections.get(name) or MISSING
@@ -300,8 +320,9 @@ def main():
     claims_path = args.claims or root / CLAIMS_FILE
     try:
         rows, claims = read_tasks(tasks_path), read_claims(claims_path)
-        result = plan(rows, claims)
-        text = brief(args.brief, rows, claims, result, root) if args.brief else None
+        completed = read_completed_tasks(root) - {row["id"] for row in rows}
+        result = plan(rows, claims, completed)
+        text = brief(args.brief, rows, claims, result, root, completed) if args.brief else None
     except (OSError, UnicodeDecodeError, PlanError) as error:
         print(f"plan.py: {error}", file=sys.stderr)
         sys.exit(2)

@@ -2,7 +2,7 @@
 
 Depends: task IDs that must merge first, comma-separated, or empty. Tier: 0 to 3. Critical: yes or no.
 `plan.py` reads this table and `claims.md` to pick each task's execution path.
+Record finished task IDs in the `ID` column of `project-log/tasks.md` before removing them from this table.
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
-| T-1 |  |  |  |  |  |  |  |  |

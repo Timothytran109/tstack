@@ -72,8 +72,6 @@ A `codex exec` warning about approvals is expected: it cannot stop to ask.
 Then fill the `<TEST_CMD>`, `<LINT_CMD>`, `<BUILD_CMD>` and zone placeholders in `AGENTS.md`
 (and `<TEST_CMD>` in `.workflow/LEAD.md`), review the changes, and commit on main with
 `ALLOW_MAIN=1 git commit`. That override is for the user, not for agents.
-Existing files are never overwritten, so after an update, compare your project's copies with
-`templates/project/`.
 
 ## 7. Use it
 Open Claude Code (terminal, or the desktop Code tab: Local, project folder, worktree off) or Codex
@@ -87,3 +85,10 @@ Estimate a task by hand:
     git -C ~/Projects/Multiagent-workflow pull
     ~/Projects/Multiagent-workflow/install.sh global   # needed for Codex agents, and for everything on Windows
     ~/Projects/Multiagent-workflow/install.sh update <project-dir> [--dry-run]  # preview with --dry-run
+
+The updater preserves each project's `.workflow/TASKS.md`. If it uses the old format, add
+`Depends`, `Tier`, and `Critical` after `What` in the header and separator, and add the matching cells
+to every existing task row. Use the [task table template](templates/project/.workflow/TASKS.md) as a
+reference. Leave `Depends` empty for independent tasks, set `Tier` to `0` through `3`, and set
+`Critical` to `yes` or `no`. Fill or remove any unused example row. Verify the migration from the
+project directory with `python3 ~/Projects/Multiagent-workflow/scripts/plan.py --json`.

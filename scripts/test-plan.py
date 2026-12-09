@@ -30,7 +30,8 @@ class Plan(unittest.TestCase):
 
     def run_plan(self, *args, status=0):
         result = subprocess.run([sys.executable, str(SCRIPT), "--tasks", str(self.tasks),
-                                 "--claims", str(self.claims), *args], capture_output=True, text=True)
+                                 "--claims", str(self.claims), "--root", str(self.root), *args],
+                                capture_output=True, text=True)
         self.assertEqual(result.returncode, status, result.stderr)
         return result
 
@@ -94,6 +95,13 @@ class Plan(unittest.TestCase):
         _, waves = self.plan()
         self.assertEqual(waves, [["T-2"], ["T-1"]])
 
+    def test_overlap_constraints_do_not_create_a_cycle(self):
+        self.write([("T-1", "T-3", 2, "no"), ("T-2", "", 2, "no"), ("T-3", "", 2, "no")],
+                   {"T-1": "x.py", "T-2": "x.py, y.py", "T-3": "y.py"})
+        tasks, waves = self.plan()
+        self.assertEqual(waves, [["T-3"], ["T-1"], ["T-2"]])
+        self.assertEqual(tasks["T-2"]["shares_files_with"], ["T-1", "T-3"])
+
     def test_always_line_does_not_count_as_overlap(self):
         self.write([("T-1", "", 2, "no"), ("T-2", "", 2, "no")], {"T-1": "a/**", "T-2": "b/**"})
         _, waves = self.plan()
@@ -128,13 +136,11 @@ class Plan(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertTrue(first.endswith("Waves:\n  1: A\n  2: B, C\n"), first)
 
-    def test_template_tasks_file_parses(self):
-        template = SCRIPT.parents[1] / "templates" / "project" / ".workflow" / "TASKS.md"
-        self.claims.write_text("T-1 | a.py\n", encoding="utf-8")
-        result = subprocess.run([sys.executable, str(SCRIPT), "--tasks", str(template),
-                                 "--claims", str(self.claims)], capture_output=True, text=True)
-        self.assertEqual(result.returncode, 2)
-        self.assertIn("T-1: Tier must be 0 to 3", result.stderr)
+    def test_fresh_template_has_an_empty_plan(self):
+        template = SCRIPT.parents[1] / "templates" / "project" / ".workflow"
+        self.tasks.write_bytes((template / "TASKS.md").read_bytes())
+        self.claims.write_bytes((template / "claims.md").read_bytes())
+        self.assertEqual(json.loads(self.run_plan("--json").stdout), {"tasks": [], "waves": []})
 
     def project(self):
         """A git project with AGENTS.md, a spec, and a built dependency branch feat/T-1."""
@@ -195,6 +201,26 @@ class Plan(unittest.TestCase):
         self.write([("T-5", "", 2, "no"), ("T-6", "T-5", 2, "no")], {"T-5": "a/**", "T-6": "b/**"})
         self.assertIn("Depends on: T-5 (feat/T-5: branch not found)",
                       self.run_plan("--root", str(root), "--brief", "T-6").stdout.splitlines())
+
+    def test_archived_dependency_does_not_block_the_next_wave(self):
+        root, commit = self.project()
+        log = root / "project-log" / "tasks.md"
+        log.parent.mkdir()
+        log.write_text("# Finished tasks\n\n| ID | What |\n|----|------|\n| T-1 | money |\n", encoding="utf-8")
+        self.write([("T-2", "T-1", 2, "no")], {"T-2": "src/cart.py"})
+
+        plan = json.loads(self.run_plan("--root", str(root), "--json").stdout)
+        self.assertEqual(plan["waves"], [["T-2"]])
+        self.assertEqual(plan["tasks"][0]["depends"], ["T-1"])
+        brief = self.run_plan("--root", str(root), "--brief", "T-2").stdout
+        self.assertIn(f"Depends on: T-1 (completed on feat/T-1 at {commit})", brief.splitlines())
+
+        subprocess.run(["git", "-C", str(root), "branch", "-d", "feat/T-1"], check=True, capture_output=True)
+        brief = self.run_plan("--root", str(root), "--brief", "T-2").stdout
+        self.assertIn("Depends on: T-1 (completed, see project-log/tasks.md)", brief.splitlines())
+
+        self.write([("T-2", "T-9", 2, "no")], {"T-2": "src/cart.py"})
+        self.assertIn("unknown dependency: T-2 -> T-9", self.run_plan("--root", str(root), status=2).stderr)
 
 
 class Templates(unittest.TestCase):
