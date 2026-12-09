@@ -1,0 +1,32 @@
+I’m narrowing this to the spec and claims/context files that determine scope.
+
+ MD Read .workflow/claims.md 6 lines read
+
+ MD Read docs/specs/T-1.md 83 lines read
+
+ / Search "*" 590 files found
+
+ PY Read src/_pytest/outcomes.py L90:140 (51 lines read)
+
+ PY Read testing/test_skipping.py L1:180 (180 lines read)
+
+ / Search "pytest\.skip|skip\(" (testing/test_skipping.py, testing/test_collection.… 254 lines found
+
+ / Search "allow_module_level|Using pytest\.skip outside|skip_module" in *.py (testi… 24 lines found
+
+Size: S
+Tier: 1 (test-only reproduction in an existing skip behavior suite)
+Context: small (under 100k)
+Likely files:
+- testing/test_skipping.py
+- possibly testing/test_collection.py
+Risks and unknowns:
+- Upstream fix is hidden, so the test must express the intended module-level skip behavior precisely.
+- The regression may involve Python-version-specific syntax or collection timing.
+
+
+
+Changes    +0 -0
+AI Credits 0.26 (15s)
+Tokens     ↑ 40.2k (20.0k cached) • ↓ 827 (343 reasoning)
+Resume     copilot --resume=122f3fc9-380d-47a0-9dbb-72810cd4fea9

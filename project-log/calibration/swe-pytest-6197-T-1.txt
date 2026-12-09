@@ -1,0 +1,40 @@
+I’m narrowing the estimate to the stated spec and likely implementation surfaces.
+
+ MD Read docs/specs/T-1.md 84 lines read
+
+ ● List directory . 37 files found
+
+ / Search "changelog/*6197*" No matches found
+
+ / Search "Package|pytest_collect_file|collect.*package" in *.py (src/_pytest) 17 lines found
+
+ / Search "__init__\.py" in *.py (src) 25 lines found
+
+ / Search "__init__\.py" in *.py (testing) 80 lines found
+
+ PY Read src/_pytest/python.py L168:205 (38 lines read)
+
+ PY Read testing/test_collection.py L1080:1235 (156 lines read)
+
+ PY Read testing/test_collection.py L935:1010 (76 lines read)
+
+ PY Read src/_pytest/python.py L620:675 (56 lines read)
+
+Size: S
+Tier: 1 (normal scoped collection-pattern fix with focused regression coverage)
+Context: small
+Likely files:
+- `src/_pytest/python.py`
+- `testing/test_collection.py`
+- `changelog/6197.bugfix.rst`
+Risks and unknowns:
+- Avoid changing collection when `__init__.py` is explicitly passed or configured in `python_files`
+- Preserve package fixture/scoping behavior and avoid duplicate collection
+
+
+
+
+Changes    +0 -0
+AI Credits 0.23 (17s)
+Tokens     ↑ 39.3k (24.1k cached) • ↓ 1.1k (453 reasoning)
+Resume     copilot --resume=43d69aa4-85e0-420b-aee0-4d3fc44ddcc2

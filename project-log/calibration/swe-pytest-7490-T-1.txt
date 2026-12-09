@@ -1,0 +1,44 @@
+I’m sizing the implementation scope from the spec and checking only the likely touched surfaces.
+
+ MD Read docs/specs/T-1.md too large, not read
+
+ ● List directory . 37 files found
+
+ / Search "**/*" 495 files found
+
+ MD Read docs/specs/T-1.md view_range out of bounds
+
+ MD Read docs/specs/T-1.md L1:260 (260 lines read)
+
+ MD Read docs/specs/T-1.md L261:520 (148 lines read)
+
+ MD Read .workflow/claims.md 6 lines read
+
+ / Search "pytest_runtest_makereport|evaluate_xfail_marks|xfail" (src/_pytest/skippi… 48 lines found
+
+ / Search "add_marker|dynam.*xfail|xfail.*mark|test_xfail" in *.py (testing) 70 lines found
+
+ PY Read src/_pytest/skipping.py L188:295 (108 lines read)
+
+ PY Read testing/test_skipping.py L380:430 (51 lines read)
+
+ / Search "def iter_markers|def add_marker|_store\[xfailed_key\]|refresh" in *.py (sr… 6 lines found
+
+Size: S
+Tier: 1
+Context: medium (under 350k)
+Likely files:
+- `src/_pytest/skipping.py`
+- `testing/test_skipping.py`
+- `changelog/*.rst`
+
+Risks and unknowns:
+- Cached xfail state must be refreshed after dynamically added markers without breaking setup/fixture behavior.
+- Hidden tests may cover strict xfail, conditional markers, and markers added during call.
+
+
+
+Changes    +0 -0
+AI Credits 0.49 (19s)
+Tokens     ↑ 77.8k (39.4k cached) • ↓ 1.4k (480 reasoning)
+Resume     copilot --resume=d3c5f482-6f75-4b47-abd0-8b7748f02255
