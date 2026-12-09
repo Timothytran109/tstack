@@ -2,6 +2,7 @@
 # Usage:
 #   ./install.sh global [--copy] [--dry-run]   install agents into ~/.claude, ~/.codex, ~/.copilot
 #   ./install.sh project <dir> [--dry-run]     add templates and git hooks to a project repo
+#   ./install.sh update <dir> [--dry-run]      update an installed project
 # Claude and Copilot agent files are symlinked (copied automatically on Windows). Codex files are
 # always rendered copies, because model IDs come from config/models.env.
 # Existing different files are moved to <name>.bak.<timestamp>, never overwritten silently.
@@ -66,12 +67,10 @@ render_codex() {
   local src=$1 dst=$2 tmp
   # shellcheck disable=SC1091
   . "$ROOT/config/models.env"
-  if [ "$DRY" = "1" ]; then
-    # Use a template path for the printed cp command without creating a file.
-    tmp=${TMPDIR:-/tmp}
-    tmp=${tmp%/}/tmp.XXXXXXXXXX
-  else
-    tmp=$(mktemp)
+  tmp=${TMPDIR:-/tmp}
+  tmp=${tmp%/}/tmp.XXXXXXXXXX
+  if [ "$DRY" = "0" ]; then
+    tmp=$(mktemp "$tmp")
     sed -e "s|@@CODEX_MODEL@@|$CODEX_MODEL|g" "$src" > "$tmp"
   fi
   run mkdir -p "$(dirname "$dst")"
@@ -92,6 +91,203 @@ render_codex() {
     status rendered render "$dst"
   fi
   if [ "$DRY" = "0" ]; then rm -f "$tmp"; fi
+}
+
+update_workflow_file() {
+  local rel=$1 source=$2 dst="$TARGET/$1" history='' commit replaced=0
+  local output="$dst" backup
+  if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
+    status added add "$rel"
+  elif [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$ROOT/$source" "$dst"; then
+    status 'up to date' 'keep up to date' "$rel"
+    if [ "$DRY" = 0 ] && [[ "$rel" == .githooks/* ]]; then chmod +x "$dst"; fi
+    return
+  else
+    if [ -f "$dst" ] && [ ! -L "$dst" ] && [ -e "$ROOT/.git" ]; then
+      history=$(git -C "$ROOT" log --format=%H -- "$source")
+      for commit in $history; do
+        if git -C "$ROOT" show "$commit:$source" 2>/dev/null | cmp -s - "$dst"; then
+          replaced=1
+          break
+        fi
+      done
+    fi
+    if [ "$replaced" = 1 ]; then
+      status replaced replace "$rel"
+    else
+      output="$dst.new"
+      status 'kept edited' 'keep edited' "$rel, new version in $rel.new"
+      merge_by_hand+=("$rel (new version in $rel.new)")
+    fi
+  fi
+
+  if [ "$DRY" = 0 ]; then
+    mkdir -p "$(dirname "$output")"
+    if [ "$output" != "$dst" ] && { [ -L "$output" ] ||
+        { [ -e "$output" ] && ! cmp -s "$ROOT/$source" "$output"; }; }; then
+      backup=$(update_backup_path "$output")
+      mv "$output" "$backup"
+    fi
+    cp "$ROOT/$source" "$output"
+    if [[ "$rel" == .githooks/* ]]; then chmod +x "$output"; fi
+  fi
+}
+
+update_backup_path() {
+  local backup="$1.bak.$stamp"
+  if [ -e "$backup" ] || [ -L "$backup" ]; then
+    mktemp "$backup.XXXXXXXXXX"
+  else
+    printf '%s\n' "$backup"
+  fi
+}
+
+migrate_log() (
+  local dst=$1 header=$2 columns=$3 backup tmp python=python3
+  command -v "$python" >/dev/null || python=python
+  tmp=$(mktemp "$dst.tmp.XXXXXXXXXX")
+  trap 'rm -f "$tmp"' EXIT
+  "$python" - "$dst" "$tmp" "$header" "$columns" <<'PY'
+import csv
+import shutil
+import sys
+
+source, destination, header, columns = sys.argv[1:]
+commas = "," * len(columns.split(","))
+
+
+def line_ending(line):
+    if line.endswith("\r\n"):
+        return "\r\n"
+    if line.endswith(("\r", "\n")):
+        return line[-1]
+    return ""
+
+
+# Latin-1 maps each byte to one character. Keep the original CSV quoting and line endings.
+with open(source, encoding="latin-1", newline="") as original, \
+     open(destination, "w", encoding="latin-1", newline="") as updated:
+    updated.write(header + (line_ending(original.readline()) or "\n"))
+    record = []
+
+    def record_lines():
+        for line in original:
+            record.append(line)
+            yield line
+
+    for _ in csv.reader(record_lines()):
+        last_line = record[-1]
+        ending = line_ending(last_line)
+        content = last_line[:-len(ending)] if ending else last_line
+        record[-1] = content + commas + ending
+        updated.writelines(record)
+        record.clear()
+
+shutil.copymode(source, destination)
+PY
+  backup=$(update_backup_path "$dst")
+  cp -p "$dst" "$backup"
+  mv -f "$tmp" "$dst"
+)
+
+update_log() {
+  local rel=.workflow/log.csv src="$ROOT/templates/project/.workflow/log.csv"
+  local dst="$TARGET/$rel" header current columns
+  if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
+    if [ "$DRY" = 0 ]; then cp "$src" "$dst"; fi
+    status added add "$rel"
+    return
+  fi
+  if [ -f "$dst" ] && [ ! -L "$dst" ]; then
+    header=$(head -n 1 "$src")
+    current=$(head -n 1 "$dst")
+    header=${header%$'\r'}
+    current=${current%$'\r'}
+    if [ "$current" = "$header" ]; then
+      status 'up to date' 'keep up to date' "$rel"
+      return
+    fi
+    if [ -n "$current" ] && [[ "$header" == "$current,"* ]]; then
+      columns=${header#"$current,"}
+      if [ "$DRY" = 0 ]; then migrate_log "$dst" "$header" "$columns"; fi
+      status 'added columns' 'add columns' "$columns to $rel"
+      return
+    fi
+  fi
+  status 'kept' 'keep' "$rel"
+  merge_by_hand+=("$rel")
+}
+
+update_project() {
+  local paths=(.workflow/LEAD.md docs/specs/SPEC-TEMPLATE.md .githooks/pre-commit .githooks/pre-push)
+  local merge_by_hand=() dirty rel source dst
+  if [ -z "$TARGET" ] || [ ! -e "$TARGET/.git" ] || [ ! -d "$TARGET/.workflow" ]; then
+    echo 'Project is not installed (run ./install.sh project first)' >&2
+    return 1
+  fi
+  dirty=$(git --no-optional-locks -C "$TARGET" status --porcelain --untracked-files=all -- \
+    "${paths[@]}" .workflow/log.csv)
+  if [ -n "$dirty" ]; then
+    printf 'Commit or revert changes to managed files before updating:\n%s\n' "$dirty" >&2
+    return 2
+  fi
+
+  # Check destination directories before copying so a symlink cannot redirect writes.
+  ( cd "$ROOT/templates/project" && find . -type d -print0 && printf '%s\0' ./.githooks ) |
+    while IFS= read -r -d '' rel; do
+      dst="$TARGET/${rel#./}"
+      if [ -L "$dst" ] || { [ -e "$dst" ] && [ ! -d "$dst" ]; }; then
+        printf 'Cannot update through %s\n' "$dst" >&2
+        exit 1
+      fi
+    done
+  dst="$TARGET/.gitattributes"
+  if [ -L "$dst" ] || { [ -e "$dst" ] && [ ! -f "$dst" ]; }; then
+    printf 'Cannot update %s\n' "$dst" >&2
+    return 1
+  fi
+
+  for rel in "${paths[@]}"; do
+    if [ -d "$TARGET/$rel.new" ] && [ ! -L "$TARGET/$rel.new" ]; then
+      printf 'Cannot write the update beside %s because %s is a directory\n' "$rel" "$rel.new" >&2
+      return 1
+    fi
+  done
+  for rel in "${paths[@]}"; do
+    case "$rel" in
+      .githooks/*) source="hooks/${rel##*/}" ;;
+      *) source="templates/project/$rel" ;;
+    esac
+    update_workflow_file "$rel" "$source"
+  done
+  update_log
+  ( cd "$ROOT/templates/project" && find . -type f -print0 ) |
+    while IFS= read -r -d '' rel; do
+      rel=${rel#./}
+      case "$rel" in .workflow/LEAD.md|docs/specs/SPEC-TEMPLATE.md|.workflow/log.csv) continue ;; esac
+      dst="$TARGET/$rel"
+      if [ -e "$dst" ] || [ -L "$dst" ]; then
+        status kept keep "$rel"
+      else
+        if [ "$DRY" = 0 ]; then
+          mkdir -p "$(dirname "$dst")"
+          cp "$ROOT/templates/project/$rel" "$dst"
+        fi
+        status added add "$rel"
+      fi
+    done
+
+  if [ "$(git -C "$TARGET" config --local --get core.hooksPath)" != .githooks ]; then
+    if [ "$DRY" = 0 ]; then git -C "$TARGET" config core.hooksPath .githooks; fi
+    status set set 'core.hooksPath to .githooks'
+  fi
+  ensure_line "$TARGET/.gitattributes" '.githooks/* text eol=lf'
+  if [ "${#merge_by_hand[@]}" -gt 0 ]; then
+    printf 'Merge by hand:\n'
+    printf '  %s\n' "${merge_by_hand[@]}"
+  fi
+  if [ "$DRY" = 1 ]; then echo 'Dry run: nothing was changed.'; fi
+  if [ "${#merge_by_hand[@]}" -gt 0 ]; then return 3; fi
 }
 
 case "$MODE" in
@@ -134,8 +330,11 @@ case "$MODE" in
     echo "IMPORTANT: commit .gitattributes, .githooks/, .workflow/, AGENTS.md and CLAUDE.md on main BEFORE creating worktrees."
     echo "(Hooks only run in a worktree if .githooks is committed. Use: ALLOW_MAIN=1 git commit)"
     ;;
+  update)
+    update_project
+    ;;
   *)
-    sed -n '2,8p' "$0"
+    sed -n '2,9p' "$0"
     exit 1
     ;;
 esac

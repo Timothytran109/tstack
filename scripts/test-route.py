@@ -21,7 +21,7 @@ class DecisionCard(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
-        root = pathlib.Path(temp.name)
+        root = self.root = pathlib.Path(temp.name)
         self.home = root / "home"
         self.usage = root / "usage"
         self.sessions = root / "sessions"
@@ -31,11 +31,12 @@ class DecisionCard(unittest.TestCase):
         self.now = int(time.time())
         self.reset = self.now + 3600
 
-    def run_script(self, *args, tier=1, pick="codex", status=0):
+    def run_script(self, *args, tier=1, pick="codex", status=0, cwd=None, log=True):
         env = dict(os.environ, HOME=str(self.home), USAGE_DIR=str(self.usage),
-                   CODEX_SESSIONS_DIR=str(self.sessions))
+                   CODEX_SESSIONS_DIR=str(self.sessions), GIT_CEILING_DIRECTORIES=str(self.root))
+        log_args = ["--log", str(self.log)] if log else []
         result = subprocess.run([sys.executable, str(SCRIPT), "--tier", str(tier), "--pick", pick,
-                                 "--log", str(self.log), *args], env=env, capture_output=True, text=True)
+                                 *log_args, *args], env=env, capture_output=True, text=True, cwd=cwd)
         self.assertEqual(result.returncode, status, result.stderr)
         if status == 0:
             self.assertEqual(result.stderr, "")
@@ -43,7 +44,8 @@ class DecisionCard(unittest.TestCase):
 
     def decision(self, *args, **kwargs):
         result = json.loads(self.run_script("--json", *args, **kwargs).stdout)
-        self.assertEqual(set(result), {"result", "reason", "pick", "options", "readings", "warnings"})
+        self.assertEqual(set(result), {"result", "reason", "pick", "options", "readings", "warnings",
+                                       "log"})
         self.assertEqual([(r["tool"], r["window"]) for r in result["readings"]], list(READINGS))
         return result
 
@@ -295,6 +297,67 @@ class DecisionCard(unittest.TestCase):
         for option in result["options"]:
             self.assertEqual(option["cost"], {"5h": None, "weekly": None})
             self.assertEqual(option["cost_samples"], {"5h": 0, "weekly": 0})
+
+    def project(self):
+        """A fixture git project with three tier-1 Codex rows in its own log."""
+        project = self.root / "project"
+        (project / ".workflow").mkdir(parents=True)
+        subprocess.run(["git", "init", "-q", str(project)], check=True)
+        self.log = project / ".workflow" / "log.csv"
+        self.codex_cost()
+        return project
+
+    def test_default_log_is_the_current_projects(self):
+        self.codex()
+        project = self.project()
+        (project / "sub").mkdir()
+        result = json.loads(self.run_script("--json", cwd=project / "sub", log=False).stdout)
+        self.assertEqual(result["result"], "auto")
+        self.assertEqual(result["log"], {"path": str(self.log.resolve()), "rows": 3, "unavailable": None})
+        self.assertNotEqual(result["log"]["path"], str(SCRIPT.parents[1] / ".workflow" / "log.csv"))
+
+    def test_outside_a_project_costs_are_unavailable(self):
+        self.codex()
+        outside = self.root / "outside"
+        outside.mkdir()
+        result = json.loads(self.run_script("--json", cwd=outside, log=False).stdout)
+        self.assertEqual(result["result"], "card")
+        self.assertIn("cost unavailable (0 of 3 tasks logged)", result["reason"])
+        self.assertEqual(result["log"]["unavailable"], "not in a git project, pass --log")
+        lines = self.run_script(cwd=outside, log=False).stdout.splitlines()
+        self.assertIn("Log: unavailable (not in a git project, pass --log)", lines)
+
+    def test_project_without_a_log(self):
+        self.codex()
+        project = self.project()
+        self.log.unlink()
+        result = json.loads(self.run_script("--json", cwd=project, log=False).stdout)
+        self.assertEqual(result["result"], "card")
+        self.assertTrue(result["log"]["unavailable"].startswith("no project log at "))
+
+    def test_explicit_log_wins_and_card_names_it(self):
+        self.codex()
+        project = self.project()
+        other = self.root / "other.csv"
+        self.log, kept = other, self.log
+        self.log_rows((1, "codex sol medium", "", "", 5, 1))
+        result = json.loads(self.run_script("--json", cwd=project).stdout)
+        self.assertEqual(result["log"]["path"], str(other))
+        self.assertEqual(result["log"]["rows"], 1)
+        self.assertIn(f"Log: {other}, 1 rows for this tier", self.run_script(cwd=project).stdout.splitlines())
+        self.assertTrue(kept.exists())
+
+    def test_log_with_phase_three_columns_routes_the_same(self):
+        self.codex()
+        self.codex_cost()
+        before = self.decision()
+        rows = self.log.read_text(encoding="utf-8").splitlines()
+        self.log.write_text("\n".join([rows[0] + ",path,path_reason,tests"] +
+                                      [row + ",single,tier 2; the only delegated task,pass 12" for row in rows[1:]])
+                            + "\n", encoding="utf-8")
+        after = self.decision()
+        for key in ("result", "reason", "pick", "options", "warnings"):
+            self.assertEqual(before[key], after[key])
 
     def test_bad_arguments_exit_with_status_two(self):
         for args in (("--claude-5h-left", "101"), ("--claude-weekly-left", "nan"),
