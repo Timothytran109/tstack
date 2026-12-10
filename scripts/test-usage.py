@@ -268,6 +268,17 @@ class Compare(unittest.TestCase):
                               str(self.root / "bad.json")], capture_output=True, text=True, check=True)
         self.assertTrue(all(e["unavailable"] for e in json.loads(out.stdout)))
 
+    def test_bad_entries_are_ignored(self):
+        start = [{"tool": [], "window": "5h"}, self.reading("codex", "5h", 34, self.RESET, self.START)]
+        end = [self.reading("codex", "5h", 32, self.RESET, self.START + 60)]
+        self.assertDelta(self.compare(start, end)[("codex", "5h")], 2)
+
+    def test_non_finite_options_are_refused(self):
+        for option in ("--started", "--max-age"):
+            result = subprocess.run([sys.executable, str(SCRIPT), "--compare", "a", "b", option, "nan"],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+
     def test_stale_start_reading(self):
         start = [self.reading("codex", "5h", 34, self.RESET, self.START)]
         end = [self.reading("codex", "5h", 32, self.RESET, self.START + 7000)]

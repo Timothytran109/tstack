@@ -132,12 +132,20 @@ def compare_pair(start, end, started=None, max_age=600):
     return start["left_percent"] - end["left_percent"], None
 
 
+def finite(value):
+    number_value = float(value)
+    if not math.isfinite(number_value):
+        raise argparse.ArgumentTypeError("must be a finite number")
+    return number_value
+
+
 def compare(start_readings, end_readings, started=None, max_age=600):
     def index(readings):
         found = {}
         for entry in readings if isinstance(readings, list) else []:
-            if isinstance(entry, dict):
-                found.setdefault((entry.get("tool"), entry.get("window")), entry)
+            if isinstance(entry, dict) and entry.get("tool") in ("claude", "codex") \
+                    and entry.get("window") in WINDOWS:
+                found.setdefault((entry["tool"], entry["window"]), entry)
         return found
 
     starts, ends = index(start_readings), index(end_readings)
@@ -163,8 +171,8 @@ def main():
     parser.add_argument("--json", action="store_true", help="print the four readings as JSON")
     parser.add_argument("--compare", nargs=2, metavar=("START", "END"),
                         help="compare two saved --json outputs; print per-window deltas as JSON")
-    parser.add_argument("--started", type=float, help="task start (epoch seconds), for --compare")
-    parser.add_argument("--max-age", type=float, default=600,
+    parser.add_argument("--started", type=finite, help="task start (epoch seconds), for --compare")
+    parser.add_argument("--max-age", type=finite, default=600,
                         help="oldest start reading in seconds before --started (default 600)")
     args = parser.parse_args()
     if args.compare:
