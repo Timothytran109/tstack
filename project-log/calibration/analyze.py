@@ -48,6 +48,9 @@ g = lambda f: [r[f] for r in rows]
 print("n =", len(rows), "| influenced != no:", sum(r["influenced"] != "no" for r in rows))
 for a, b in [("size", "secs"), ("human", "secs"), ("tier", "secs"), ("human", "size"), ("tier", "retries"), ("tier", "codex5"), ("size", "codex5"), ("ctx", "codex5"), ("tier", "resolved")]:
     print(f"spearman {a} vs {b}:", spearman(g(a), g(b)))
+for label, subset in (("pytest tasks", [r for r in rows if r["cat"] in ("bugfix", "test")]),
+                      ("voluptuous", [r for r in rows if r["cat"] == "implementation"])):
+    print(f"spearman size vs secs, {label} only:", spearman([r["size"] for r in subset], [r["secs"] for r in subset]))
 anno = [r for r in rows if r["hbasis"] == "annotator"]
 print("annotator subset n =", len(anno), "human vs secs", spearman([r["human"] for r in anno], [r["secs"] for r in anno]), "est size vs secs", spearman([r["size"] for r in anno], [r["secs"] for r in anno]))
 secs = [r["secs"] for r in rows if r["secs"] is not None]

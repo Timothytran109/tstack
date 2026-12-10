@@ -36,6 +36,8 @@ class Analysis(unittest.TestCase):
                      "spearman size vs codex5: (0.91, 7)",
                      "spearman ctx vs codex5: (0.75, 7)",
                      "spearman tier vs resolved: (0.12, 9)",
+                     "spearman size vs secs, pytest tasks only: (0.41, 8)",
+                     "spearman size vs secs, voluptuous only: (0.77, 4)",
                      "annotator subset n = 6 human vs secs (0.48, 6) est size vs secs (0.39, 6)",
                      "likely files precision 0.83 recall 0.96",
                      "usable codex 5h deltas: 7 of 12",
