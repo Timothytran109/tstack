@@ -1,0 +1,47 @@
+I’m reviewing the specification and repository shape to scope the change accurately.
+
+ MD Read docs/specs/T-1.md 157 lines read
+
+ ● List directory . 37 files found
+
+ / Search "**/*.py" 245 files found
+
+ MD Read .workflow/claims.md 6 lines read
+
+ / Search "decorator|inner|extra|statement" in *.py (testing/test_assertrewrite.py, … 78 lines found
+
+ / Search "end_lineno|lineno" in *.py (src/_pytest/assertion, testing/test_assertrew… 40 lines found
+
+ PY Read testing/code/test_source.py L469:490 (22 lines read)
+
+ PY Read src/_pytest/_code/source.py view_range out of bounds
+
+ PY Read testing/test_assertrewrite.py L1570:1610 (41 lines read)
+
+ PY Read src/_pytest/assertion/rewrite.py L550:620 (70 lines read)
+
+ PY Read testing/code/test_source.py L520:635 (115 lines read)
+
+ PY Read testing/test_assertrewrite.py L1:145 (145 lines read)
+
+ / Search "getstatementrange_ast|ast.parse|end_lineno" in *.py (src/_pytest/_code) 5 lines found
+
+ / Search "9359|extra code|right_statement|test_right_statement" 12 lines found
+
+Size: S
+Tier: 1 (a single focused regression test)
+Context: small (under 100k)
+Likely files:
+- `testing/code/test_source.py`
+- Possibly `testing/test_assertrewrite.py`
+Risks and unknowns:
+- Finding the existing assertion-output test pattern and running it under Python 3.9+.
+- Ensuring the test detects the extra decorator line without depending on terminal formatting.
+- No source changes allowed; baseline must fail and upstream fix must pass.
+
+
+
+Changes    +0 -0
+AI Credits 0.48 (27s)
+Tokens     ↑ 80.2k (45.1k cached) • ↓ 1.7k (624 reasoning)
+Resume     copilot --resume=c67505c1-f694-4b10-88f1-bd68d0169f7d

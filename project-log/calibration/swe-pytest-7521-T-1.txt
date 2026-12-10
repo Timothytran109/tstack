@@ -1,0 +1,43 @@
+I’m tracing the task spec to the likely implementation surface and test scope.
+
+ MD Read docs/specs/T-1.md 146 lines read
+
+ ● List directory . 37 files found
+
+ / Search "**/*.py" 216 files found
+
+ MD Read .workflow/claims.md 6 lines read
+
+ / Search "\r|carriage|LineCapture" in *.py (testing) No matches found
+
+ / Search "readouterr|WriteReadBuffer|CaptureIO|TextIOWrapper|newline" (src/_pytest/… 63 lines found
+
+ PY Read src/_pytest/capture.py L120:210 (90 lines read)
+
+ PY Read src/_pytest/capture.py L500:570 (70 lines read)
+
+ PY Read testing/test_capture.py L790:840 (51 lines read)
+
+ PY Read testing/test_capture.py L990:1045 (56 lines read)
+
+ / Search "capture\.EncodedFile|CaptureIO|TemporaryFile|SysCapture|FDCapture" (src/_… 20 lines found
+
+ PY Read src/_pytest/capture.py L240:490 (249 lines read)
+
+Size: S
+Tier: 1 (normal scoped fix with focused capture behavior and tests)
+Context: small (under 100k)
+Likely files:
+- src/_pytest/capture.py
+- testing/test_capture.py
+- changelog/<issue>.rst
+Risks and unknowns:
+- Ensure both `capfd`/file-descriptor and `capsys` capture paths preserve carriage returns consistently.
+- Hidden tests may cover newline variants (`\r`, `\r\n`) and binary capture behavior.
+
+
+
+Changes    +0 -0
+AI Credits 0.35 (18s)
+Tokens     ↑ 59.8k (35.3k cached) • ↓ 1.3k (484 reasoning)
+Resume     copilot --resume=8433bf19-5687-4f01-afd9-e881e7f357e2

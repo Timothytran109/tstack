@@ -1,0 +1,37 @@
+ MD Read docs/specs/T-1.md 135 lines read
+
+ MD Read .workflow/claims.md 6 lines read
+
+ MD Read AGENTS.md 24 lines read
+
+ / Search "testing/**/*setup*show*.py" No matches found
+
+ / Search "saferepr" in *.py (src/_pytest, testing) 7 files found
+
+ / Search "_show_fixture_action|cached_param|--setup-show" in *.py (src, testing) 18 lines found
+
+ PY Read src/_pytest/setuponly.py L1:90 (80 lines read)
+
+ PY Read testing/test_setuponly.py L240:295 (55 lines read)
+
+ PY Read src/_pytest/_io/saferepr.py L1:100 (100 lines read)
+
+ PY Read testing/test_setupplan.py L60:110 (51 lines read)
+
+Size: S
+Tier: 1
+Context: small (under 100k)
+Likely files:
+- `src/_pytest/setuponly.py`
+- `testing/test_setuponly.py`
+- possibly `changelog/`
+Risks and unknowns:
+- Ensure fix handles bytes, custom IDs, and objects whose `repr` or `str` raises.
+
+
+
+
+Changes    +0 -0
+AI Credits 0.19 (12s)
+Tokens     ↑ 35.0k (22.0k cached) • ↓ 714 (143 reasoning)
+Resume     copilot --resume=85b025f9-baaa-4abb-b2c6-bb343fbc68d9

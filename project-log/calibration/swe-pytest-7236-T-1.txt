@@ -1,0 +1,41 @@
+ MD Read docs/specs/T-1.md 117 lines read
+
+ MD Read .workflow/claims.md 6 lines read
+
+ / Search "*" 521 files found
+
+ SH Read run-tests.sh 4 lines read
+
+ / Search "--pdb|tearDown|unittest.*skip|skip.*pdb" in *.py (testing/test_unittest.… 191 lines found
+
+ / Search "tearDown|pytest_runtest_makereport|unittest.skip|skip" in *.py (src/_pyte… 32 lines found
+
+ PY Read src/_pytest/unittest.py L210:260 (51 lines read)
+
+ PY Read testing/test_unittest.py L1150:1200 (51 lines read)
+
+ PY Read testing/test_debugging.py L115:195 (81 lines read)
+
+ / Search "_explicit_tearDown|postpon" in *.py 7 lines found
+
+ PY Read src/_pytest/unittest.py L80:130 (51 lines read)
+
+Size: S
+Tier: 1 (normal scoped bug fix)
+Context: small (under 100k)
+Likely files:
+- `src/_pytest/unittest.py`
+- `testing/test_unittest.py`
+- `changelog/7236.bugfix.rst`
+
+Risks and unknowns:
+- Need preserve postponed `tearDown()` behavior for failures under `--pdb`
+- Hidden tests may cover method-level skips and setup failures
+
+
+
+
+Changes    +0 -0
+AI Credits 0.48 (14s)
+Tokens     ↑ 78.3k (39.4k cached) • ↓ 1.0k (149 reasoning)
+Resume     copilot --resume=a0572909-a89a-4a60-89f8-59a430b166e1

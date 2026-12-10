@@ -1,0 +1,32 @@
+ MD Read docs/specs/T-1.md 172 lines read
+
+ / Search "testing/**/*exception*.py" No matches found
+
+ / Search "serialize|unserialize|to_json|from_json" in *.py (src) 2 files found
+
+ / Search "ReprExceptionInfo|ExceptionChain|exception.*repr|repr.*exception" in *.py … 4 files found
+
+ / Search "chain|Traceback|ExceptionRepr" in *.py (testing) 8 files found
+
+ / Search "fromdict|todict|ReprTraceback|chain" (src/_pytest/reports.py) 2 lines found
+
+ / Search "_to_json|_from_json|serialize|deserialize" in *.py (src) 12 lines found
+
+ / Search "fromdict|todict|repr.*traceback|chain" in *.py (testing) 229 lines found
+
+Size: M
+Tier: 1 — focused serialization/deserialization fix with targeted report tests
+Context: medium (under 350k)
+Likely files:
+- `src/_pytest/reports.py`
+- `testing/test_reports.py`
+Risks and unknowns:
+- Hidden tests may cover backward-compatible report formats and nested chain entries.
+- Serialization must preserve `ExceptionChainRepr` structure and entry types.
+
+
+
+Changes    +0 -0
+AI Credits 0.3 (16s)
+Tokens     ↑ 35.3k (10.2k cached) • ↓ 698 (201 reasoning)
+Resume     copilot --resume=65c298c9-1b2a-483e-8ee6-a87a75d00f96
