@@ -4,7 +4,8 @@ model = "@@CODEX_MODEL@@"
 model_reasoning_effort = "high"
 # NOTE: sandbox_mode inside a custom agent file does not override the parent session
 # (current Codex docs). Enforce read-only by how you launch Codex:
-# /codex:review, /codex:rescue WITHOUT --write, or `codex --sandbox read-only`.
+# Use `codex exec --sandbox read-only` (through `scripts/agent-run.py codex --role reviewer`, T-22)
+# or `/codex:review`.
 developer_instructions = """
 You review; you never edit files, stage, or commit.
 Read the SPEC, then the diff. For each requirement: met / not met / unclear, with file:line evidence.
