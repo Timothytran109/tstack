@@ -1,9 +1,18 @@
-# Phase 4 analysis: joins estimates, outcomes, and each project's log.csv; prints descriptive stats
+# Phase 4 analysis: joins estimates, outcomes, and the archived task-log rows; prints descriptive stats
 # and Spearman rank correlations (average ranks for ties). Stdlib only.
-import csv, os, statistics as st, sys
-wf = os.path.expanduser("~/Projects/Multiagent-workflow/project-log")
-est = {(r["project"], r["task_id"]): r for r in csv.DictReader(open(f"{wf}/copilot-calibration.csv"))}
-out = {(r["project"], r["task_id"]): r for r in csv.DictReader(open(f"{wf}/copilot-calibration-outcomes.csv"))}
+# Inputs (see README.md here): <records>/copilot-calibration.csv, <records>/copilot-calibration-outcomes.csv,
+# and <records>/calibration/task-logs.csv (verbatim snapshot of the bench log.csv rows).
+import argparse, csv, pathlib, statistics as st, sys
+ap = argparse.ArgumentParser(description="Phase 4 calibration analysis")
+ap.add_argument("--records", type=pathlib.Path, default=pathlib.Path(__file__).resolve().parents[1],
+                help="folder with the calibration CSVs (default: the project-log folder of this checkout)")
+wf = ap.parse_args().records
+def table(path):
+    with open(path, newline="", encoding="utf-8") as f: return list(csv.DictReader(f))
+est = {(r["project"], r["task_id"]): r for r in table(wf / "copilot-calibration.csv")}
+out = {(r["project"], r["task_id"]): r for r in table(wf / "copilot-calibration-outcomes.csv")}
+logs = {}
+for r in table(wf / "calibration" / "task-logs.csv"): logs.setdefault((r["project"], r["task_id"]), r)
 O = {"S": 1, "M": 2, "L": 3, "small": 1, "medium": 2, "large": 3}
 def ranks(v):
     s = sorted(range(len(v)), key=lambda i: v[i]); r = [0.0] * len(v); i = 0
@@ -24,8 +33,7 @@ rows = []
 for k, e in est.items():
     o = out.get(k)
     if not o: continue
-    log = os.path.expanduser(o["log_ref"])
-    lr = next((r for r in csv.DictReader(open(log)) if r["task_id"] == k[1]), {})
+    lr = logs.get(k, {})
     num = lambda v: float(v) if v not in ("", "unavailable", None) else None
     rows.append(dict(key=f"{k[0]} {k[1]}", cat=e["category"], human=O[e["human_size"]], hbasis="lead" if e["human_basis"].startswith("lead") else "annotator",
         size=O[e["est_size"]], tier=int(e["est_tier"]), ctx=O.get(e["est_context"]), secs=num(o["elapsed_seconds"]),
