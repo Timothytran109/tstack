@@ -92,3 +92,10 @@ to every existing task row. Use the [task table template](templates/project/.wor
 reference. Leave `Depends` empty for independent tasks, set `Tier` to `0` through `3`, and set
 `Critical` to `yes` or `no`. Fill or remove any unused example row. Verify the migration from the
 project directory with `python3 ~/Projects/Multiagent-workflow/scripts/plan.py --json`.
+
+The updater also adds new trailing columns to `.workflow/log.csv` (`started_at`, `ended_at`,
+`elapsed_seconds`, `agent_seconds`) and `.workflow/runs.csv` (start and end times, seconds, provider,
+model, effort, session id, five token columns, token source). Old rows keep their values and get empty
+fields, which mean "not recorded"; a backup is kept as `<file>.bak.<timestamp>`. A file with another
+header is listed under "Merge by hand". Commit the migrated files on a feature branch. Then merge
+`.workflow/LEAD.md.new` by hand: Codex builds now go through `scripts/agent-run.py`, not `/codex:rescue`.
