@@ -84,6 +84,7 @@ def codex_session(sessions_dir, session_id):
     try:
         for path in pathlib.Path(sessions_dir).rglob("*.jsonl"):
             metadata = None
+            first_meta = True
             turn_model = record_model = UNAVAILABLE
             usage = {}
             try:
@@ -96,7 +97,8 @@ def codex_session(sessions_dir, session_id):
                         payload = fields(event.get("payload"))
                         event_type = event.get("type")
                         if event_type == "session_meta":
-                            if payload.get("id") == session_id:
+                            event_session_id = payload.get("id")
+                            if event_session_id == session_id:
                                 started = (parse_time(payload.get("timestamp"))
                                            or parse_time(event.get("timestamp")))
                                 metadata = {
@@ -104,8 +106,9 @@ def codex_session(sessions_dir, session_id):
                                     "cli_version": text_value(payload.get("cli_version")),
                                     "started_at": format_time(started),
                                 }
-                            elif isinstance(payload.get("id"), str):
+                            elif first_meta and isinstance(event_session_id, str):
                                 break
+                            first_meta = False
                         elif event_type in ("turn_context", "token_usage_record"):
                             model = text_value(payload.get("model"))
                             if model != UNAVAILABLE:
@@ -182,26 +185,27 @@ def recorded_seconds(row):
 def task_summary(runs_path, task_id):
     """Return lead timing and the sum of the task's non-lead runs."""
     summary = dict.fromkeys(("started_at", "ended_at", "elapsed_seconds", "agent_seconds"), UNAVAILABLE)
-    found = False
+    found_agent = False
     agent_seconds = 0
     try:
         with open(runs_path, encoding="utf-8", newline="") as stream:
             for row in csv.DictReader(stream):
                 if row.get("task_id") != task_id:
                     continue
-                found = True
                 seconds = recorded_seconds(row)
                 if row.get("role") == "lead":
                     summary.update(started_at=text_value(row.get("started_at")),
                                    ended_at=text_value(row.get("ended_at")),
                                    elapsed_seconds=seconds)
-                elif seconds == UNAVAILABLE:
+                    continue
+                found_agent = True
+                if seconds == UNAVAILABLE:
                     agent_seconds = UNAVAILABLE
                 elif agent_seconds != UNAVAILABLE:
                     agent_seconds += seconds
     except FileNotFoundError:
         return summary
-    if found:
+    if found_agent:
         summary["agent_seconds"] = agent_seconds
     return summary
 
@@ -217,8 +221,10 @@ def record_run(args):
         if value != UNAVAILABLE and timestamp is None:
             raise ValueError("run times must be ISO 8601 with a UTC offset, or unavailable")
     seconds = minutes = UNAVAILABLE
-    if started is not None and ended is not None:
-        seconds = (ended - started) // datetime.timedelta(seconds=1)
+    if started is not None and ended is not None and ended >= started:
+        whole_started = started.replace(microsecond=0)
+        whole_ended = ended.replace(microsecond=0)
+        seconds = (whole_ended - whole_started) // datetime.timedelta(seconds=1)
         minutes = seconds // 60
 
     telemetry = {}

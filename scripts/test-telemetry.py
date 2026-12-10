@@ -9,6 +9,7 @@ import sys
 import tempfile
 import unittest
 
+sys.dont_write_bytecode = True
 import telemetry
 
 SCRIPT = pathlib.Path(telemetry.__file__).resolve()
@@ -133,6 +134,20 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(present["model"], "fallback-model")
         self.assertEqual(present["started_at"], START)
 
+    def test_codex_checks_only_first_session_meta_for_skipping(self):
+        path = self.rollout("mixed.jsonl", self.meta("different"), self.meta("requested"),
+                            self.token_event(total_tokens=999))
+        missing = telemetry.codex_session(self.sessions, "requested")
+        self.assertEqual(missing["reason"], "Codex session not found")
+
+        for initial_events in ((), (self.event("session_meta"), self.meta("different"))):
+            with self.subTest(initial_events=initial_events):
+                self.rollout(path.name, *initial_events, self.meta("requested"),
+                             self.token_event(total_tokens=12), self.meta("different"),
+                             self.token_event(total_tokens=18))
+                result = telemetry.codex_session(self.sessions, "requested")
+                self.assertEqual(result["tokens"], 18)
+
     def test_claude_counts_and_model(self):
         full = {
             "session_id": "claude-session", "modelUsage": {"one-model": {}},
@@ -155,7 +170,7 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(partial["token_source"], "claude-json")
         self.assertTrue(all(value == UNAVAILABLE for value in telemetry.claude_result({}).values()))
 
-    def test_record_run_maps_providers_and_floors_duration(self):
+    def test_record_run_maps_providers(self):
         self.rollout("codex.jsonl", self.meta("codex-session"),
                      self.token_event(input_tokens=20, cached_input_tokens=10, total_tokens=22))
         claude = self.root / "claude.json"
@@ -171,7 +186,7 @@ class Telemetry(unittest.TestCase):
         codex, claude_row, copilot = self.read_runs()
         self.assertEqual(codex, dict(zip(HEADER.split(","), (
             "2026-12-10", "T-16", "builder", "codex", "2", "1", "22", "done",
-            START, "2026-12-10T03:31:01Z", "60", "codex", "requested-model", "medium",
+            START, "2026-12-10T03:31:01Z", "61", "codex", "requested-model", "medium",
             "codex-session", "20", "10", UNAVAILABLE, UNAVAILABLE, UNAVAILABLE, "codex-rollout",
         ))))
         self.assertEqual((claude_row["session_id"], claude_row["model"], claude_row["tokens"],
@@ -180,6 +195,21 @@ class Telemetry(unittest.TestCase):
         for key in ("date", "started_at", "seconds", "minutes", "session_id", "tokens",
                     "token_source", *TOKEN_COLUMNS):
             self.assertEqual(copilot[key], UNAVAILABLE)
+
+    def test_record_run_uses_written_timestamps_for_duration(self):
+        self.record("copilot", ended="2026-12-10T03:31:00.2Z")
+        row, = self.read_runs()
+        self.assertEqual((row["started_at"], row["ended_at"]), (START, END))
+        self.assertEqual((row["seconds"], row["minutes"]), ("60", "1"))
+
+    def test_record_run_leaves_reversed_duration_unavailable(self):
+        self.record("copilot", ended="2026-12-10T03:30:00.2Z")
+        self.record("copilot", ended="2026-12-10T03:29:59Z")
+        same_second, earlier_second = self.read_runs()
+        for row, ended in ((same_second, START), (earlier_second, "2026-12-10T03:29:59Z")):
+            with self.subTest(ended=ended):
+                self.assertEqual((row["started_at"], row["ended_at"]), (START, ended))
+                self.assertEqual((row["seconds"], row["minutes"]), (UNAVAILABLE, UNAVAILABLE))
 
     def test_append_refuses_wrong_header_and_delimiters(self):
         original = self.runs.read_bytes()
@@ -233,6 +263,27 @@ class Telemetry(unittest.TestCase):
             })
         self.assertEqual(telemetry.task_summary(self.runs, "T-16"),
                          {**result, "agent_seconds": UNAVAILABLE})
+
+    def test_summary_leaves_agent_seconds_unavailable_for_lead_only_task(self):
+        telemetry.append_run(self.runs, {
+            "task_id": "T-16", "role": "lead", "started_at": START, "ended_at": END, "seconds": 60,
+        })
+        telemetry.append_run(self.runs, {"task_id": "T-other", "role": "builder", "seconds": 7})
+        self.assertEqual(telemetry.task_summary(self.runs, "T-16"), {
+            "started_at": START, "ended_at": END, "elapsed_seconds": 60, "agent_seconds": UNAVAILABLE,
+        })
+
+    def test_loading_test_suite_does_not_write_bytecode(self):
+        test_script = pathlib.Path(__file__)
+        for source in (test_script, SCRIPT):
+            (self.root / source.name).write_bytes(source.read_bytes())
+        result = subprocess.run(
+            [sys.executable, "-E", "-c", "import runpy, sys; sys.dont_write_bytecode = False; "
+             "runpy.run_path('test-telemetry.py')"],
+            cwd=self.root, capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.root / "__pycache__").exists())
 
 
 if __name__ == "__main__":
