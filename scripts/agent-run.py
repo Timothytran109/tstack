@@ -15,6 +15,23 @@ import tempfile
 import telemetry
 
 
+DONE = "done"
+FAILED = "failed"
+REJECTED = "rejected: worktree changed"
+
+
+def validate_run(args, runs):
+    for value in (args.task, args.model, args.effort, DONE, FAILED, REJECTED):
+        if any(character in value for character in ",\n\r"):
+            raise ValueError("runs.csv values cannot contain commas or newlines")
+    try:
+        with runs.open("rb") as stream:
+            if stream.readline().rstrip(b"\r\n") != telemetry.RUN_HEADER:
+                raise ValueError(telemetry.HEADER_ERROR)
+    except FileNotFoundError:
+        raise ValueError(telemetry.HEADER_ERROR) from None
+
+
 def git(env, *args):
     return subprocess.run(["git", *args], env=env, capture_output=True)
 
@@ -79,6 +96,7 @@ def agent_command(args, root, env):
             "codex", "exec", "--json", "--cd", str(root), "--sandbox",
             "read-only" if reviewer else "workspace-write",
             "-m", args.model, "-c", f"model_reasoning_effort={args.effort}",
+            "-c", "approval_policy=never", "-",
         ]
     command = [
         "claude", "-p", "--output-format", "json", "--agent", args.agent,
@@ -86,7 +104,7 @@ def agent_command(args, root, env):
     ]
     if reviewer:
         command += ["--permission-mode", "dontAsk", "--allowedTools", "Read,Grep,Glob"]
-    elif args.role == "builder":
+    else:
         command += ["--permission-mode", "acceptEdits"]
     return command
 
@@ -119,11 +137,15 @@ def run(args, command, root, env, prompt, runs, snapshot=None):
 
     started = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
     output = b""
+    interrupted = False
     try:
         completed = subprocess.run(command, cwd=root, env=env, input=prompt, stdout=subprocess.PIPE)
         status, output = completed.returncode, completed.stdout
         if status < 0:
             status = 128 - status
+    except KeyboardInterrupt:
+        interrupted = True
+        status = 130
     except OSError as error:
         print(f"agent-run: {error}", file=sys.stderr)
         status = 127 if isinstance(error, FileNotFoundError) else 126
@@ -133,10 +155,11 @@ def run(args, command, root, env, prompt, runs, snapshot=None):
     if snapshot is not None:
         check = subprocess.run([*guard, "verify", root, snapshot], env=env, stdout=sys.stderr)
         changed = check.returncode == 1
-        status = 3 if changed else status or check.returncode
-    result = "failed" if status else "done"
+        if not interrupted:
+            status = 3 if changed else status or check.returncode
+    result = FAILED if status else DONE
     if changed:
-        result = "rejected: worktree changed"
+        result = REJECTED
     seconds = (ended - started) // datetime.timedelta(seconds=1)
     row = {
         **agent_telemetry(args.provider, output),
@@ -181,6 +204,7 @@ def main():
         root, caller = worktree_for(args, env)
         prompt = args.prompt_file.read_bytes()
         runs = args.runs or caller / ".workflow" / "runs.csv"
+        validate_run(args, runs)
         command = agent_command(args, root, env)
         if args.role == "reviewer":
             with tempfile.TemporaryDirectory(prefix="agent-review-") as temp:

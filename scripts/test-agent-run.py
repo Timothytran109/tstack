@@ -18,6 +18,7 @@ FAKE_AGENT = """#!/usr/bin/env python3
 import json
 import os
 import pathlib
+import signal
 import sys
 
 provider = pathlib.Path(sys.argv[0]).name
@@ -27,6 +28,9 @@ pathlib.Path(os.environ["FAKE_CALL"]).write_text(json.dumps({
 }))
 if os.environ.get("FAKE_EDIT"):
     pathlib.Path("tracked.txt").write_text("reviewer edit")
+if os.environ.get("FAKE_INTERRUPT"):
+    os.kill(os.getppid(), signal.SIGINT)
+    sys.exit(130)
 if os.environ.get("FAKE_BAD_OUTPUT"):
     print("invalid output")
 elif provider == "codex":
@@ -43,7 +47,7 @@ sys.exit(int(os.environ.get("FAKE_STATUS", 0)))
 
 class AgentRunTests(unittest.TestCase):
     def setUp(self):
-        fixture = tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"])
+        fixture = tempfile.TemporaryDirectory()
         self.addCleanup(fixture.cleanup)
         self.root = pathlib.Path(fixture.name).resolve()
         self.main = self.root / "main"
@@ -97,11 +101,11 @@ class AgentRunTests(unittest.TestCase):
         return result.stdout.rstrip("\n")
 
     def invoke(self, provider="codex", role="builder", worktree=None, cwd=None, task="T-22",
-               explicit_runs=True, env=None):
+               explicit_runs=True, env=None, model="fixture-model", effort="medium"):
         command = [
             sys.executable, RUNNER, provider, "--task", task, "--role", role,
-            "--worktree", worktree or self.target, "--model", "fixture-model",
-            "--effort", "medium", "--prompt-file", self.prompt,
+            "--worktree", worktree or self.target, "--model", model,
+            "--effort", effort, "--prompt-file", self.prompt,
         ]
         if explicit_runs:
             command += ["--runs", self.runs, "--attempt", "2"]
@@ -139,6 +143,32 @@ class AgentRunTests(unittest.TestCase):
                 self.assertEqual(self.rows(), [])
         self.assertFalse((self.target / ".agent-tmp").exists())
 
+    def test_refuses_missing_or_invalid_runs_header_before_agent_setup(self):
+        self.runs.unlink()
+        for contents in (None, b"", b'"date"' + RUN_HEADER[4:] + b"\n"):
+            with self.subTest(contents=contents):
+                if contents is not None:
+                    self.runs.write_bytes(contents)
+                result = self.invoke()
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("runs.csv header does not match", result.stderr)
+                self.assertFalse(self.calls.exists())
+                self.assertFalse((self.target / ".agent-tmp").exists())
+                if contents is None:
+                    self.assertFalse(self.runs.exists())
+                else:
+                    self.assertEqual(self.runs.read_bytes(), contents)
+
+    def test_refuses_commas_and_newlines_in_run_fields(self):
+        for field, value in (("task", "T-22"), ("model", "fixture-model"), ("effort", "medium")):
+            for delimiter in ",\n\r":
+                with self.subTest(field=field, delimiter=delimiter):
+                    result = self.invoke(**{field: value + delimiter})
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertFalse(self.calls.exists())
+        self.assertEqual(self.rows(), [])
+        self.assertFalse((self.target / ".agent-tmp").exists())
+
     def test_codex_builder_and_rescuer_use_workspace_write_and_record_tokens(self):
         exclude = pathlib.Path(self.git(self.target, "rev-parse", "--git-path", "info/exclude"))
         exclude.parent.mkdir(exist_ok=True)
@@ -153,6 +183,7 @@ class AgentRunTests(unittest.TestCase):
                 self.assertEqual(call["args"], [
                     "exec", "--json", "--cd", str(self.target), "--sandbox", "workspace-write",
                     "-m", "fixture-model", "-c", "model_reasoning_effort=medium",
+                    "-c", "approval_policy=never", "-",
                 ])
                 self.assertEqual(call["tmpdir"], str(self.target / ".agent-tmp"))
                 self.assertTrue(pathlib.Path(call["tmpdir"]).is_dir())
@@ -196,6 +227,14 @@ class AgentRunTests(unittest.TestCase):
         }.items():
             self.assertEqual(row[field], expected, field)
 
+    def test_claude_rescuer_accepts_edits(self):
+        result = self.invoke("claude", role="rescuer")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.call()["args"], [
+            "-p", "--output-format", "json", "--agent", "fixture-agent", "--model",
+            "fixture-model", "--effort", "medium", "--permission-mode", "acceptEdits",
+        ])
+
     def test_agent_failure_is_logged_and_status_is_preserved(self):
         result = self.invoke(env={"FAKE_STATUS": "17", "FAKE_BAD_OUTPUT": "1"})
         self.assertEqual(result.returncode, 17, result.stderr)
@@ -213,6 +252,7 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(call["args"], [
             "exec", "--json", "--cd", str(self.target), "--sandbox", "read-only",
             "-m", "fixture-model", "-c", "model_reasoning_effort=medium",
+            "-c", "approval_policy=never", "-",
         ])
         self.assertEqual(call["tmpdir"], str(self.root))
         self.assertFalse((self.target / ".agent-tmp").exists())
@@ -231,6 +271,18 @@ class AgentRunTests(unittest.TestCase):
         row, = self.rows()
         self.assertEqual(row["result"], "rejected: worktree changed")
         self.assertEqual(row["tokens"], "30")
+
+    def test_interrupted_reviewer_is_verified_and_logged_with_exit_130(self):
+        for edit in ("", "1"):
+            with self.subTest(edit=edit):
+                result = self.invoke("claude", role="reviewer",
+                                     env={"FAKE_INTERRUPT": "1", "FAKE_EDIT": edit})
+                self.assertEqual(result.returncode, 130, result.stderr)
+                self.assertNotIn("Traceback", result.stderr)
+                if edit:
+                    self.assertIn("status file changed", result.stderr)
+        self.assertEqual([row["result"] for row in self.rows()],
+                         ["failed", "rejected: worktree changed"])
 
 
 if __name__ == "__main__":
