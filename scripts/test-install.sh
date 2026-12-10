@@ -37,9 +37,9 @@ global_dry_run() {
 }
 
 snapshot() {
-  find repo >paths && sort paths >"$1.files" &&
-    git -C repo config --local --list >"$1.config" &&
-    git -C repo status --porcelain >"$1.status"
+  find "${2:-repo}" >paths && sort paths >"$1.files" &&
+    git -C "${2:-repo}" config --local --list >"$1.config" &&
+    git --no-optional-locks -C "${2:-repo}" status --porcelain >"$1.status"
 }
 
 project_dry_run() {
@@ -78,6 +78,26 @@ old_project() {
 owned_unchanged() { (cd old && cksum $owned) >owned.after && diff owned.before owned.after; }
 same() { cmp -s "$1" "$2"; }
 
+no_template_metadata() {
+  metadata=$(find old -name .DS_Store -o -name '._*' -o -name Thumbs.db -o -name desktop.ini) &&
+    [ -z "$metadata" ] && same old/.workflow/.example metadata-source/templates/project/.workflow/.example &&
+    [ -f old/.githooks/pre-commit ]
+}
+
+project_and_update_skip_metadata() {
+  mkdir -p metadata-source/templates && cp "$install" metadata-source/install.sh &&
+    cp -R "$root/templates/project" metadata-source/templates/ &&
+    ln -s "$root/hooks" metadata-source/hooks &&
+    for dir in metadata-source/templates/project metadata-source/templates/project/.workflow; do
+      touch "$dir/.DS_Store" "$dir/._x" "$dir/Thumbs.db" "$dir/desktop.ini" || return 1
+    done &&
+    printf 'normal dotfile\n' >metadata-source/templates/project/.workflow/.example &&
+    git init -q --template= old && git -C old config user.email test@example.com &&
+    git -C old config user.name test && metadata-source/install.sh project old >install.out 2>&1 &&
+    no_template_metadata && rm old/.workflow/.example && quiet_commit installed &&
+    metadata-source/install.sh update old >update.out 2>&1 && no_template_metadata
+}
+
 update_replaces_old_files() {
   old_project && ! same old/.workflow/LEAD.md "$root/templates/project/.workflow/LEAD.md" &&
     "$install" update old >update.out 2>&1 &&
@@ -93,8 +113,8 @@ update_keeps_edited() { # file in the project, template it comes from
 }
 
 update_dry_run() {
-  old_project && snapshot before && "$install" update old --dry-run >dry.out 2>&1 &&
-    grep -qxF 'Dry run: nothing was changed.' dry.out && snapshot after &&
+  old_project && snapshot before old && "$install" update old --dry-run >dry.out 2>&1 &&
+    grep -qxF 'Dry run: nothing was changed.' dry.out && snapshot after old &&
     diff before.files after.files && diff before.config after.config && diff before.status after.status
 }
 
@@ -105,9 +125,9 @@ update_twice() {
 }
 
 update_refuses_uncommitted() {
-  old_project && echo '# draft' >>old/.workflow/LEAD.md && cp old/.workflow/LEAD.md draft &&
+  old_project && echo '# draft' >>"old/$1" && cp "old/$1" draft &&
     { "$install" update old >update.out 2>&1; [ $? -eq 2 ]; } &&
-    same old/.workflow/LEAD.md draft && ! same old/.githooks/pre-commit "$root/hooks/pre-commit"
+    same "old/$1" draft && ! same old/.githooks/pre-commit "$root/hooks/pre-commit"
 }
 
 update_migrates_log() {
@@ -121,6 +141,38 @@ update_migrates_log() {
     [ "$(head -n 1 old/.workflow/log.csv)" = "$header" ] &&
     tail -n +2 log.before | sed 's/$/,/' >rows.expected && tail -n +2 old/.workflow/log.csv >rows.after &&
     diff rows.expected rows.after && ls old/.workflow/log.csv.bak.* >/dev/null 2>&1
+}
+
+update_migrates_runs() {
+  runs=old/.workflow/runs.csv
+  short=date,task_id,role,agent,attempt,minutes,tokens,result
+  header=$(head -n 1 "$root/templates/project/.workflow/runs.csv") &&
+    first='2026-12-01,T-1,builder,codex,1,2,300,"done, reviewed"' &&
+    second=2026-12-02,T-2,reviewer,claude,1,1,200,done &&
+    third=2026-12-03,T-3,lead,codex,1,3,400,done &&
+    commas=,,,,,,,,,,,,, && old_project &&
+    printf '%s\r%s\r\n%s\n%s' "$short" "$first" "$second" "$third" >"$runs" &&
+    printf '%s\r%s\r\n%s\n%s' "$header" "$first$commas" "$second$commas" "$third$commas" >runs.expected &&
+    cp "$runs" runs.before && quiet_commit runs &&
+    dry_run update old && grep -q '^  would add columns .* to \.workflow/runs\.csv$' dry.out &&
+    same "$runs" runs.before && ! ls "$runs".bak.* >/dev/null 2>&1 &&
+    "$install" update old >update.out 2>&1 && same "$runs" runs.expected &&
+    set -- "$runs".bak.* && [ "$#" -eq 1 ] && same "$1" runs.before
+}
+
+update_migrates_unterminated_runs_header() {
+  runs=old/.workflow/runs.csv
+  old_project && printf '%s' 'date,task_id,role,agent,attempt,minutes,tokens,result' >"$runs" &&
+    quiet_commit runs && "$install" update old >update.out 2>&1 &&
+    same "$runs" "$root/templates/project/.workflow/runs.csv"
+}
+
+update_keeps_incompatible_runs() {
+  old_project && printf 'task_id,date\nT-1,2026-12-01\n' >old/.workflow/runs.csv &&
+    cp old/.workflow/runs.csv runs.before && quiet_commit runs &&
+    { "$install" update old >update.out 2>&1; [ $? -eq 3 ]; } &&
+    grep -qxF 'Merge by hand:' update.out && grep -qxF '  .workflow/runs.csv' update.out &&
+    same old/.workflow/runs.csv runs.before
 }
 
 # Templates stay in step with the workflow.
@@ -162,6 +214,7 @@ EOF
 check 'global dry run leaves HOME empty' global_dry_run
 check 'project dry run leaves repo unchanged' project_dry_run
 check 'project dry run reports the .gitattributes addition once' project_dry_run_reports_attributes_once
+check 'project and update skip metadata and copy normal dotfiles' project_and_update_skip_metadata
 check 'global dry run reports installed files up to date' repeat_global
 check 'every workflow script named in template LEAD.md exists' lead_scripts_exist
 check 'update replaces unedited old files and keeps project files' update_replaces_old_files
@@ -169,8 +222,12 @@ check 'update keeps an edited LEAD.md and writes LEAD.md.new' update_keeps_edite
 check 'update keeps an edited hook and writes .new' update_keeps_edited .githooks/pre-commit hooks/pre-commit
 check 'update dry run leaves the project unchanged' update_dry_run
 check 'second update reports everything up to date' update_twice
-check 'update refuses uncommitted changes to managed files' update_refuses_uncommitted
+check 'update refuses uncommitted changes to managed files' update_refuses_uncommitted .workflow/LEAD.md
+check 'update refuses uncommitted changes to runs.csv' update_refuses_uncommitted .workflow/runs.csv
 check 'update adds new log columns and keeps rows' update_migrates_log
+check 'update migrates runs with quoting, line endings, and backup intact after a dry run' update_migrates_runs
+check 'update terminates a header-only runs.csv with a newline' update_migrates_unterminated_runs_header
+check 'update keeps incompatible runs for manual migration' update_keeps_incompatible_runs
 check 'update adds new template files and keeps existing ones' update_adds_new_template_files
 check 'update keeps legacy task rows for manual planner migration' update_keeps_legacy_tasks_for_manual_migration
 echo "$fails failed"

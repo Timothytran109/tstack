@@ -237,10 +237,14 @@ class Templates(unittest.TestCase):
 
     def test_log_and_runs_headers(self):
         log = (self.ROOT / ".workflow" / "log.csv").read_text(encoding="utf-8").splitlines()[0].split(",")
-        self.assertEqual(log[-3:], ["path", "path_reason", "tests"])
+        self.assertEqual(log[-7:], ["path", "path_reason", "tests",
+                                    "started_at", "ended_at", "elapsed_seconds", "agent_seconds"])
         self.assertIn("verdict", log)
         runs = (self.ROOT / ".workflow" / "runs.csv").read_text(encoding="utf-8").splitlines()[0]
-        self.assertEqual(runs, "date,task_id,role,agent,attempt,minutes,tokens,result")
+        self.assertEqual(runs, "date,task_id,role,agent,attempt,minutes,tokens,result,"
+                               "started_at,ended_at,seconds,provider,model,effort,session_id,"
+                               "input_tokens,cached_input_tokens,cache_write_tokens,output_tokens,"
+                               "reasoning_tokens,token_source")
         self.assertTrue((self.ROOT / "project-log" / "handoffs.md").is_file())
 
     def test_spec_template_has_brief_sections(self):
