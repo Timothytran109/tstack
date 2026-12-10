@@ -8,6 +8,7 @@ import io
 import json
 import os
 import pathlib
+import re
 
 UNAVAILABLE = "unavailable"
 RUN_COLUMNS = (
@@ -228,7 +229,17 @@ def record_run(args):
         minutes = seconds // 60
 
     telemetry = {}
-    if args.provider == "codex" and args.session:
+    if (args.total_tokens is None) != (args.token_source is None):
+        raise ValueError("--total-tokens and --token-source go together")
+    if args.total_tokens is not None:
+        if args.claude_json or args.codex_sessions_dir or (args.provider == "codex" and args.session):
+            raise ValueError("--total-tokens cannot be combined with a Codex session or Claude result lookup")
+        if not re.fullmatch(r"[0-9]+", args.total_tokens):
+            raise ValueError("--total-tokens must be a whole number of at least 0")
+        telemetry = {**dict.fromkeys(("input_tokens", "cached_input_tokens", "cache_write_tokens",
+                                      "output_tokens", "reasoning_tokens"), UNAVAILABLE),
+                     "tokens": int(args.total_tokens), "token_source": args.token_source}
+    elif args.provider == "codex" and args.session:
         telemetry = codex_session(args.codex_sessions_dir or default_sessions_dir(), args.session)
     elif args.provider == "claude" and args.claude_json:
         try:
@@ -267,6 +278,8 @@ def main():
     source = record.add_mutually_exclusive_group()
     source.add_argument("--codex-sessions-dir")
     source.add_argument("--claude-json")
+    record.add_argument("--total-tokens", help="a tool's single reported token total (no categories)")
+    record.add_argument("--token-source", help="with --total-tokens: where the total came from, e.g. claude-agent-total")
 
     summary = commands.add_parser("task-summary")
     summary.add_argument("--runs", required=True)

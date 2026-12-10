@@ -196,6 +196,26 @@ class Telemetry(unittest.TestCase):
                     "token_source", *TOKEN_COLUMNS):
             self.assertEqual(copilot[key], UNAVAILABLE)
 
+    def test_record_run_total_only_tokens(self):
+        self.record("claude", "--total-tokens", "74224", "--token-source", "claude-agent-total")
+        row, = self.read_runs()
+        self.assertEqual((row["tokens"], row["token_source"]), ("74224", "claude-agent-total"))
+        for key in TOKEN_COLUMNS:
+            self.assertEqual(row[key], UNAVAILABLE)
+
+    def test_record_run_total_only_tokens_refusals(self):
+        claude = self.root / "claude.json"
+        claude.write_text("{}", encoding="utf-8")
+        before = self.runs.read_bytes()
+        for args in (("--total-tokens", "5"), ("--token-source", "claude-agent-total"),
+                     ("--total-tokens", "5", "--token-source", "x", "--claude-json", str(claude)),
+                     ("--total-tokens", "-1", "--token-source", "x"),
+                     ("--total-tokens", "1.5", "--token-source", "x")):
+            with self.subTest(args=args):
+                self.record("claude", *args, status=2)
+        self.record("codex", "--session", "s", "--total-tokens", "5", "--token-source", "x", status=2)
+        self.assertEqual(self.runs.read_bytes(), before)
+
     def test_record_run_uses_written_timestamps_for_duration(self):
         self.record("copilot", ended="2026-12-10T03:31:00.2Z")
         row, = self.read_runs()
