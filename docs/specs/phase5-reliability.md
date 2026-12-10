@@ -28,8 +28,11 @@ Header (the first 8 columns are unchanged; 13 are appended):
     reasoning), `reasoning_tokens` = `reasoning_output_tokens`. `token_source` = `codex-rollout`.
   - Claude (from `claude -p --output-format json`, field `usage`): `input_tokens` = `input_tokens`
     (excludes cache), `cached_input_tokens` = `cache_read_input_tokens`, `cache_write_tokens` =
-    `cache_creation_input_tokens`, `output_tokens` = `output_tokens`, `reasoning_tokens` = `unavailable`.
-    `token_source` = `claude-json`.
+    `cache_creation_input_tokens`, `output_tokens` = `output_tokens`, `reasoning_tokens` =
+    `usage.output_tokens_details.thinking_tokens` when present (seen in Claude Code 2.1.x during the
+    smoke test), else `unavailable`. `token_source` = `claude-json`.
+  - Claude Agent-tool subagent (one total and a duration, T-24): legacy `tokens` = the total, the five
+    columns `unavailable`, `token_source` = `claude-agent-total`.
   - Nothing available: all five are `unavailable` and `token_source` = `unavailable`.
 - Legacy `minutes` = `seconds // 60` when seconds is known, else `unavailable`. Legacy `tokens` =
   Codex `total_tokens` or Claude input + cache read + cache creation + output, else `unavailable`.
