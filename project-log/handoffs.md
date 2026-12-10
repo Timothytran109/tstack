@@ -61,3 +61,29 @@ for Codex tiers 1 and 2 in both windows. Claude tier 1 has enough weekly samples
 - Record a finished task in the [task archive](../project-log/tasks.md) after it merges into its feature branch. Existing installed projects keep their own task tables during upgrades.
 - The [TinyDB](../docs/phase3-results.md) and [Marshmallow](../docs/phase3-results-marshmallow.md) benchmarks found equal scores and higher time and Claude usage for the workflow. Tier 2 review caught one substantive defect in each benchmark. Changes to both the library and the lead model prevent a clean comparison of Opus and Sonnet.
 - Read [project context](../docs/project-context.md) for the earlier decisions and [handoff history](../project-log/handoffs.md) for completed milestones. Windows, desktop setup, and rescue escalation remain unverified in the project records.
+
+## Handoff replaced on 2026-12-10 (end of Phase 4)
+
+# Multi-agent workflow handoff
+
+## Current state
+
+Phase 4 calibration trial is complete on `claude/project-thread-oxs1nr` (draft PR 27, not merged).
+Results: [docs/phase4-results.md](../docs/phase4-results.md). 12 paired records in
+`project-log/copilot-calibration.csv` and `project-log/copilot-calibration-outcomes.csv`.
+The expansion criteria were not met: Copilot size tracked elapsed time about as well as human size
+(0.67 vs 0.66) but added nothing beyond it, and builder tokens were unavailable for all tasks.
+
+Task folders, datasets, and scripts live outside the repo in `~/Projects/phase4-bench` (see its README.md and RESUME.md).
+
+## Next task
+
+Tim decides whether to stop, or to fix measurement first (record builder tokens per run) and then
+run real tasks from his own projects. Workflow issues found: the `codex:codex-rescue` forwarder runs
+Codex from the session folder (task worktrees become read-only); `usage.py` Codex `resets_at` jitters
+by 1 second; `install.sh project` copies `.DS_Store` files.
+
+## Context for the next lead
+
+- Read AGENTS.md and LEAD.md before acting. Get Tim's approval before merging to `main`.
+- The duplicate remote branch `feature/phase-4-calibration` is still there; delete only if Tim says so.

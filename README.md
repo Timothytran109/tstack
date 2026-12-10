@@ -73,7 +73,7 @@ Usage-based routing (the decision card and the 30% rule) is not built yet, so it
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
-- `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits)
+- `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits); usage, route, plan, telemetry, agent-run, review-guard (see below)
 - `docs/` workflow audit
 
 ## Use
@@ -122,6 +122,25 @@ it. With fewer than 3 logged tasks per tier and provider they are unavailable.
 `.workflow/claims.md`, and prints each task's path (direct, single builder, parallel builders,
 dependency-aware builders) with a one-line reason, then the waves. Tasks with overlapping claims go to
 different waves. `--json` for structured output. Test with `python3 scripts/test-plan.py`.
+
+### Running agents, reviews, and measurement
+
+- `python3 scripts/agent-run.py codex|claude --task T-N --role builder|reviewer|rescuer --worktree DIR ...`
+  runs one agent in its task worktree and refuses the lead's own checkout or the main worktree.
+  Codex builds get `--sandbox workspace-write`, reviews `--sandbox read-only`. It appends one row with
+  times and tokens to `.workflow/runs.csv`. Test with `python3 scripts/test-agent-run.py`.
+- `python3 scripts/review-guard.py snapshot|verify WORKTREE FILE` detects any change a reviewer makes
+  to HEAD, branches, the index, or tracked and untracked files. Ignored files are not checked.
+  Test with `python3 scripts/test-review-guard.py`.
+- `python3 scripts/telemetry.py` reads per-session Codex token totals from `~/.codex/sessions`
+  (`codex-session`), records runs (`record-run`), and sums a task's timing (`task-summary`).
+  Test with `python3 scripts/test-telemetry.py`.
+- `python3 scripts/usage.py --compare START.json END.json --started EPOCH` gives the percent used in each
+  window between two saved readings, or the reason it cannot.
+- `python3 scripts/plan.py --archive T-N` moves a merged task to `project-log/tasks.md` and releases its
+  claim.
+- `python3 project-log/calibration/analyze.py` reproduces the Phase 4 statistics
+  ([inputs](project-log/calibration/README.md)); test with `python3 scripts/test-calibration.py`.
 
 ## Mac and Windows
 Same commands on both. On Windows, install Git for Windows and run them in Git Bash; the installer

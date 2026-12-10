@@ -3,7 +3,7 @@
 Date: 2026-12-10. Protocol: [docs/specs/phase4-calibration.md](specs/phase4-calibration.md).
 Records: [estimates](../project-log/copilot-calibration.csv), [outcomes](../project-log/copilot-calibration-outcomes.csv),
 raw estimator output in [project-log/calibration/](../project-log/calibration/). Numbers below come from
-`python3 project-log/calibration/analyze.py` (run with the task folders present on the Mac). This is exploratory evidence, not proof.
+`python3 project-log/calibration/analyze.py`, which runs from a fresh checkout ([inputs](../project-log/calibration/README.md)). This is exploratory evidence, not proof.
 
 ## Verdict
 
@@ -79,13 +79,13 @@ Other outputs:
 - **Review follows the lead's tier.** Findings exist only where the lead ran a review, so estimated difficulty vs findings is confounded with review policy.
 - **Usage measurement.**
   - Builder tokens were not recorded: `unavailable` everywhere.
-  - Codex window deltas are whole percents. Five are `unavailable` because `usage.py` reported a reset time 1 second apart between readings, or the start reading was stale.
+  - Codex window deltas are whole percents. Five are `unavailable`. In three (7521, 7490, 6197) Codex reported reset times 1 second apart within the same window. In one (7205) the start reading was 95 minutes old. In one (5787) the 5-hour window had no current reading at the start.
   - The Claude window deltas include the lead's own work.
 - **Small n.** With 12 tasks and ties on 3-level scales, none of these correlations is statistically reliable.
 - **Lead sizes are not human sizes.** Six of the 12 "human" sizes came from the lead.
 - **Contamination.** SWE-bench and Commit0 are public, so the builder models may remember fixes. That would shorten build times.
 - **Process issues.** These are recorded in each outcome's `limitations` field:
-  - The first pytest-7521 attempt failed because the `codex:codex-rescue` forwarder runs Codex from the wrong folder. Later builds called the companion with `--cwd`.
+  - The first pytest-7521 attempt failed because the `codex:codex-rescue` forwarder runs Codex from the wrong folder. Its session log shows Codex running in the lead's checkout of this repository, with write access there, so the task worktree was read-only. Later builds called the companion with `--cwd`.
   - The voluptuous T-1 spec asked for an import check that cannot pass before T-2. That was a lead error.
   - One reviewer ran `git checkout` in a worktree. Nothing changed.
   - The trial paused for about 2.5 hours, so the 6197 review happened after the pause.
@@ -98,6 +98,21 @@ Other outputs:
 
 ## Workflow issues found (not fixed here)
 
-- The `codex:codex-rescue` forwarder runs Codex from the session folder, so a task worktree outside it is read-only.
-- The `usage.py` Codex `resets_at` value jitters by 1 second, which makes the strict same-reset rule return `unavailable`.
-- `install.sh project` copies `.DS_Store` files from `templates/project/`.
+- The `codex:codex-rescue` forwarder runs Codex from the session folder, so a task worktree outside it is read-only and the lead's checkout is writable.
+- Codex itself reports `resets_at` 1 to 2 seconds apart within one window, which makes the strict same-reset rule return `unavailable`.
+- `install.sh project` and `install.sh update` copy `.DS_Store` files from `templates/project/`.
+
+Phase 5 fixed all three: builds go through `scripts/agent-run.py`, `usage.py --compare` allows 60
+seconds, and the installer skips OS metadata. See [the Phase 5 spec](specs/phase5-reliability.md).
+
+## Corrections (Phase 5, 2026-12-10)
+
+These corrections change wording only. No recorded observation or computed figure changed.
+- The reasons for the five unavailable Codex deltas are now given per task. The earlier text grouped
+  5787 with stale readings; its 5-hour window had no current reading.
+- The forwarder problem also left the lead's checkout writable, shown by the Codex session log of the
+  failed 7521 attempt.
+- The `.DS_Store` problem also affects `install.sh update`.
+- The analysis now runs from the repository alone.
+- Re-running the 60-second rule on the saved readings would give deltas for 7521, 7490 and 6197. The
+  outcome records were not changed, so the figures above still count 7 usable deltas.
