@@ -4,13 +4,16 @@
 Paths: direct (the lead does it), single builder, parallel builders, dependency-aware builders.
 The choice is deterministic: it reads TASKS.md and claims.md and makes no model calls.
 --brief <task-id> prints the context a builder needs: spec, criteria, files, dependencies, tests, retry rule.
+--archive <task-id> moves a merged task to project-log/tasks.md and releases its claim.
 """
 import argparse
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 PATHS = {
     "direct": "Direct",
@@ -41,11 +44,18 @@ def project_root():
     return pathlib.Path(top)
 
 
+UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
+
+
 def cells(line):
+    """Cells of a Markdown table row. An escaped pipe (\\|) stays inside its cell."""
     line = line.strip()
     if not line.startswith("|"):
         return None
-    return [cell.strip() for cell in line.strip("|").split("|")]
+    inner = line[1:]
+    if UNESCAPED_PIPE.search(inner[-1:]):
+        inner = inner[:-1]
+    return [cell.strip() for cell in UNESCAPED_PIPE.split(inner)]
 
 
 def read_task_table(path):
@@ -298,6 +308,126 @@ def brief(task_id, rows, claims, result, root, completed):
     return "\n".join(lines)
 
 
+def table_span(lines):
+    """(header index, index after the last row) of the first table with an ID column, or None."""
+    for start, line in enumerate(lines):
+        row = cells(line)
+        if row and "id" in [name.lower() for name in row]:
+            end = start + 1
+            while end < len(lines) and cells(lines[end]) is not None:
+                end += 1
+            return start, end
+    return None
+
+
+def read_keep_endings(path):
+    with open(path, encoding="utf-8", newline="") as stream:
+        return stream.read()
+
+
+def write_atomic(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle, temp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
+            stream.write(text)
+        os.replace(temp, path)
+    except BaseException:
+        if os.path.exists(temp):
+            os.unlink(temp)
+        raise
+
+
+def id_index(line):
+    names = [name.lower() for name in cells(line)]
+    return names.index("id")
+
+
+def row_id(line, column):
+    row = cells(line) or []
+    return row[column] if column < len(row) else ""
+
+
+def git_ok(root, *args):
+    try:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+def archive(task_id, root, tasks_path, claims_path, no_branch=False):
+    """Archive one task. Returns the messages to print. Raises PlanError and changes nothing on refusal.
+
+    Not safe to run twice at the same time on one project; the lead archives one task at a time.
+    """
+    finished_path = root / FINISHED_TASKS_FILE
+    active_text = read_keep_endings(tasks_path)
+    active = active_text.splitlines(keepends=True)
+    claims_text = read_keep_endings(claims_path)
+    claim_lines = claims_text.splitlines(keepends=True)
+    finished_text = read_keep_endings(finished_path) if finished_path.exists() else ""
+    finished = finished_text.splitlines(keepends=True)
+
+    span = table_span(active)
+    if span is None:
+        raise PlanError(f"no task table with an ID column in {tasks_path}")
+    header = [name.lower() for name in cells(active[span[0]])]
+    column = id_index(active[span[0]])
+    index = next((i for i in range(span[0] + 1, span[1]) if row_id(active[i], column) == task_id), None)
+    done_span = table_span(finished)
+    done_ids = set()
+    if done_span:
+        done_column = id_index(finished[done_span[0]])
+        done_ids = {row_id(line, done_column) for line in finished[done_span[0] + 1:done_span[1]]}
+    owned = [i for i, line in enumerate(claim_lines)
+             if not line.lstrip().startswith("#") and "|" in line and line.split("|", 1)[0].strip() == task_id]
+
+    if index is None and task_id not in done_ids:
+        raise PlanError(f"{task_id}: not in {tasks_path.name} or {FINISHED_TASKS_FILE}")
+    if index is not None:
+        branch = f"refs/heads/feat/{task_id}"
+        if not git_ok(root, "rev-parse", "--git-dir"):
+            raise PlanError(f"{task_id}: cannot run git in {root}; nothing changed")
+        exists = git_ok(root, "rev-parse", "--verify", "--quiet", branch)
+        if not exists and not no_branch:
+            raise PlanError(f"{task_id}: branch feat/{task_id} not found; pass --no-branch for a lead task without one")
+        if exists and not git_ok(root, "merge-base", "--is-ancestor", branch, "HEAD"):
+            raise PlanError(f"{task_id}: feat/{task_id} is not merged into the current branch; nothing changed")
+
+    messages = []
+    if index is not None and task_id not in done_ids:
+        record = dict(zip(header, cells(active[index]) + [""] * len(header)))
+        if done_span is None:
+            names = [name for name in cells(active[span[0]]) if name.lower() not in ("depends", "tier", "critical")]
+            if finished and not finished[-1].endswith("\n"):
+                finished[-1] += "\n"
+            finished += ([] if not finished else ["\n"]) + [
+                "| " + " | ".join(names) + " |\n", "|" + "|".join("-" * (len(n) + 2) for n in names) + "|\n"]
+            if not finished_text:
+                finished.insert(0, "# Finished tasks\n\n")
+            done_span = table_span(finished)
+        names = cells(finished[done_span[0]])
+        row = "| " + " | ".join(record.get(name.lower(), "") for name in names) + " |\n"
+        end = done_span[1]
+        if end > 0 and not finished[end - 1].endswith("\n"):
+            finished[end - 1] += "\n"
+        finished.insert(end, row)
+        write_atomic(finished_path, "".join(finished))
+        messages.append(f"{task_id}: row added to {FINISHED_TASKS_FILE}")
+    if index is not None:
+        del active[index]
+        write_atomic(tasks_path, "".join(active))
+        messages.append(f"{task_id}: row removed from {tasks_path.name}")
+    if owned:
+        for i in reversed(owned):
+            del claim_lines[i]
+        write_atomic(claims_path, "".join(claim_lines))
+        messages.append(f"{task_id}: claim released in {claims_path.name}")
+    if not messages:
+        messages.append(f"{task_id}: already archived; nothing changed")
+    return messages
+
+
 def print_plan(result):
     for task in result["tasks"]:
         print(f"{task['id']}: {task['label']}. {task['reason']}")
@@ -314,10 +444,21 @@ def main():
     parser.add_argument("--root", type=pathlib.Path, help="project folder for specs, AGENTS.md and branches")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--brief", metavar="TASK_ID", help="print the builder brief for one task")
+    parser.add_argument("--archive", metavar="TASK_ID",
+                        help="move a task merged into the current branch to project-log/tasks.md and release its claim")
+    parser.add_argument("--no-branch", action="store_true",
+                        help="with --archive: the task had no feat/<task-id> branch (a lead's own task)")
     args = parser.parse_args()
     root = args.root or project_root()
     tasks_path = args.tasks or root / ".workflow" / "TASKS.md"
     claims_path = args.claims or root / CLAIMS_FILE
+    if args.archive:
+        try:
+            print("\n".join(archive(args.archive, root, tasks_path, claims_path, args.no_branch)))
+        except (OSError, UnicodeDecodeError, PlanError) as error:
+            print(f"plan.py: {error}", file=sys.stderr)
+            sys.exit(2)
+        return
     try:
         rows, claims = read_tasks(tasks_path), read_claims(claims_path)
         completed = read_completed_tasks(root) - {row["id"] for row in rows}

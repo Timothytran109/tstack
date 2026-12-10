@@ -14,3 +14,14 @@
 | T-10 | Check copilot-estimate.sh against Copilot CLI 1.0.123 (docs/specs/copilot-estimate-check.md) | codex gpt-6.2-sol medium; claude reviewer | scripts/ | not critical | spec Done when |
 | T-13 | Adopt PR #24 in this repository | Codex (lead) | .workflow/ .githooks/ docs/specs/ project-log/ AGENTS.md | critical (.githooks/) | The installed hook matches its source, the live task table works with the planner, and all six suites pass |
 | T-14 | Fix the post-merge reliability audit findings | Codex (lead) | scripts/ templates/project/ SETUP.md | not critical | Four audit cases covered and all six test suites pass |
+| T-15 | Phase 4 calibration records and protocol (docs/specs/phase4-calibration.md) | claude (lead; own task) | docs/specs/ project-log/ | none | spec Done when |
+| T-16 | Telemetry library and CLI (docs/specs/phase5-reliability.md T-16) | codex gpt-6.2-sol high; claude reviewer | scripts/ | none (schema) | spec T-16 |
+| T-17 | usage.py --compare same-window rule (spec T-17) | claude opus 5.5 (lead; own task); codex reviewer | scripts/ | none | spec T-17 |
+| T-18 | Reviewer isolation and review guard (spec T-18) | codex gpt-6.2-sol high; claude reviewer | agents/ scripts/ | none (hard to notice) | spec T-18 |
+| T-19 | Installer metadata exclusion and runs.csv migration (spec T-19) | codex gpt-6.2-sol high; claude reviewer | install.sh scripts/ templates/ | install.sh | spec T-19 |
+| T-20 | plan.py --archive (spec T-20) | claude sonnet medium; codex reviewer | scripts/ | none | spec T-20 |
+| T-21 | Calibration analysis portability (spec T-21) | claude opus 5.5 (lead; own task); codex reviewer | project-log/calibration/ scripts/ | none | spec T-21 |
+| T-22 | Execution boundary agent-run.py (spec T-22) | codex gpt-6.2-sol high; claude reviewer | scripts/ | none (hard to notice) | spec T-22 |
+| T-23 | Docs and wiring (spec T-23) | claude opus 5.5 (lead; own task); codex reviewer | .workflow/ docs/ templates/ README SETUP AGENTS | none | spec T-23 |
+| T-24 | telemetry.py record-run: total-only token figures from tools that report no categories (spec T-24) | claude opus 5.5 (lead; own task); codex reviewer | scripts/ | none | spec T-24 |
+| T-25 | agent-run.py must not write scripts/__pycache__ in the workflow checkout (found in final test run) | claude opus 5.5 (lead; own task) | scripts/ | none | test-agent-run.py checks no bytecode is written |

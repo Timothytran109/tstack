@@ -1,14 +1,24 @@
-date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,minutes,retries,verdict,defects_later,user_interventions,claude_5h_pct,claude_weekly_pct,codex_5h_pct,codex_weekly_pct,path,path_reason,tests
-2026-12-08,T-1,1,codex gpt-6.2-sol medium,claude reviewer high,unavailable,unavailable,unavailable,unavailable,0,PASS-WITH-NOTES,,unavailable,unavailable,unavailable,unavailable,unavailable,,,
-2026-12-08,T-2,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,69,0,PASS,,0,2,1,0,1,,,
-2026-12-08,T-3,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,2,0,PASS-WITH-NOTES,,0,5,0,1,0,,,
-2026-12-08,T-4,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,4,0,PASS,,0,3,1,2,0,,,
-2026-12-08,T-5,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,8,0,PASS-WITH-NOTES,,0,6,0,4,1,,,
-2026-12-08,T-6,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,1,0,PASS-WITH-NOTES,,0,unavailable,0,1,0,,,
-2026-12-08,T-7,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,unavailable,2,0,PASS,,0,3,0,2,0,,,
-2026-12-08,T-8,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,unavailable,2,0,PASS,,0,2,1,2,0,,,
-2026-12-08,T-9,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,2,0,PASS,,0,2,0,2,1,,,
-2026-12-08,T-10,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,64.6k in 1.2k out (0.37 AI credits),1,0,PASS-WITH-NOTES,,0,2,0,0,0,,,
-2026-12-09,T-13,2,codex (lead),none,unavailable,unavailable,unavailable,unavailable,0,none,,0,unavailable,unavailable,unavailable,unavailable,direct,Lead applied the merged installer and migrated this repository,pass 88
-2026-12-09,T-14,2,codex (lead),none,unavailable,unavailable,unavailable,unavailable,0,none,,0,unavailable,unavailable,unavailable,unavailable,direct,Lead followed up on the post-merge audit,pass 91
-2026-12-09,T-15,1,claude (lead; own task),none,unavailable,unavailable,unavailable,1,0,none,,0,1,0,unavailable,unavailable,direct,not critical tier 1 one named file,pass 91
+date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,minutes,retries,verdict,defects_later,user_interventions,claude_5h_pct,claude_weekly_pct,codex_5h_pct,codex_weekly_pct,path,path_reason,tests,started_at,ended_at,elapsed_seconds,agent_seconds
+2026-12-08,T-1,1,codex gpt-6.2-sol medium,claude reviewer high,unavailable,unavailable,unavailable,unavailable,0,PASS-WITH-NOTES,,unavailable,unavailable,unavailable,unavailable,unavailable,,,,,,,
+2026-12-08,T-2,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,69,0,PASS,,0,2,1,0,1,,,,,,,
+2026-12-08,T-3,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,2,0,PASS-WITH-NOTES,,0,5,0,1,0,,,,,,,
+2026-12-08,T-4,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,4,0,PASS,,0,3,1,2,0,,,,,,,
+2026-12-08,T-5,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,8,0,PASS-WITH-NOTES,,0,6,0,4,1,,,,,,,
+2026-12-08,T-6,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol medium,unavailable,unavailable,unavailable,1,0,PASS-WITH-NOTES,,0,unavailable,0,1,0,,,,,,,
+2026-12-08,T-7,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,unavailable,2,0,PASS,,0,3,0,2,0,,,,,,,
+2026-12-08,T-8,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,unavailable,2,0,PASS,,0,2,1,2,0,,,,,,,
+2026-12-08,T-9,2,codex gpt-6.2-sol high,claude reviewer sonnet high,unavailable,unavailable,unavailable,2,0,PASS,,0,2,0,2,1,,,,,,,
+2026-12-08,T-10,1,codex gpt-6.2-sol medium,claude reviewer sonnet medium,unavailable,unavailable,64.6k in 1.2k out (0.37 AI credits),1,0,PASS-WITH-NOTES,,0,2,0,0,0,,,,,,,
+2026-12-09,T-13,2,codex (lead),none,unavailable,unavailable,unavailable,unavailable,0,none,,0,unavailable,unavailable,unavailable,unavailable,direct,Lead applied the merged installer and migrated this repository,pass 88,,,,
+2026-12-09,T-14,2,codex (lead),none,unavailable,unavailable,unavailable,unavailable,0,none,,0,unavailable,unavailable,unavailable,unavailable,direct,Lead followed up on the post-merge audit,pass 91,,,,
+2026-12-09,T-15,1,claude (lead; own task),none,unavailable,unavailable,unavailable,1,0,none,,0,1,0,unavailable,unavailable,direct,not critical tier 1 one named file,pass 91,,,,
+2026-12-10,T-16,2,codex gpt-6.2-sol high,claude sonnet high,74224,1591376,unavailable,24,1,PASS-WITH-NOTES,,0,unavailable,unavailable,unavailable,unavailable,dependency,critical; wave 1,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T03:52:47Z,1497,404
+2026-12-10,T-17,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol high,unavailable,175891,unavailable,24,1,PASS-WITH-NOTES,,0,unavailable,unavailable,unavailable,unavailable,direct,not critical tier 1 2 named files,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T03:52:47Z,1497,49
+2026-12-10,T-18,2,codex gpt-6.2-sol high,claude sonnet high,74356,1500227,unavailable,24,1,PASS-WITH-NOTES,,0,unavailable,unavailable,unavailable,unavailable,dependency,critical; wave 1,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T03:52:48Z,1498,438
+2026-12-10,T-19,2,codex gpt-6.2-sol high,claude sonnet high,84273,947238,unavailable,24,1,PASS-WITH-NOTES,,0,unavailable,unavailable,unavailable,unavailable,dependency,critical; wave 1,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T03:52:48Z,1498,301
+2026-12-10,T-20,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol high,unavailable,516456,unavailable,39,2,FAIL (findings fixed; no third review),,0,unavailable,unavailable,unavailable,unavailable,direct,not critical tier 1 2 named files,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T04:07:14Z,2364,149
+2026-12-10,T-21,1,claude opus 5.5 (lead; own task; plan said delegate),codex gpt-6.2-sol high,unavailable,364716,unavailable,24,1,PASS,,0,unavailable,unavailable,unavailable,unavailable,dependency,claim has a pattern (project-log/calibration/); wave 1,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T03:52:48Z,1498,99
+2026-12-10,T-22,2,codex gpt-6.2-sol high,claude sonnet high,84626,1064636,unavailable,48,1,PASS-WITH-NOTES,,0,unavailable,unavailable,unavailable,unavailable,dependency,critical; wave 2 after T-16 T-18 T-19,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T04:16:46Z,2936,419
+2026-12-10,T-23,1,claude opus 5.5 (lead; own task),none,unavailable,unavailable,unavailable,49,0,none,,0,unavailable,unavailable,unavailable,unavailable,dependency,claim lists 12 files; wave 3,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T04:17:46Z,2996,unavailable
+2026-12-10,T-24,1,claude opus 5.5 (lead; own task),codex gpt-6.2-sol high,unavailable,208011,unavailable,48,2,FAIL (findings fixed; no second review),,0,unavailable,unavailable,unavailable,unavailable,direct,not critical tier 1 2 named files,pass 171 (10 suites),2026-12-10T03:27:50Z,2026-12-10T04:16:46Z,2936,52
+2026-12-10,T-25,1,claude opus 5.5 (lead; own task),none,unavailable,unavailable,unavailable,unavailable,0,none,,0,unavailable,unavailable,unavailable,unavailable,direct,not critical tier 1 2 named files,pass 172 (10 suites),unavailable,unavailable,unavailable,unavailable

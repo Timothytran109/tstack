@@ -5,4 +5,3 @@ Depends: task IDs that must merge first, comma-separated, or empty. Tier: 0 to 3
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
-| T-15 | Phase 4 calibration records and protocol (docs/specs/phase4-calibration.md) |  | 1 | no | claude (lead; own task) | docs/specs/ project-log/ | none | spec Done when |

@@ -172,5 +172,123 @@ class UsageReader(unittest.TestCase):
         ])
 
 
+
+class Compare(unittest.TestCase):
+    """--compare: same-window rule for start and end readings (Phase 5, T-17)."""
+    RESET = 1796861234
+    START = RESET - 3 * 3600
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = pathlib.Path(temp.name)
+
+    def reading(self, tool, window, left, reset, captured):
+        return {"tool": tool, "window": window, "left_percent": left, "resets_at": reset,
+                "captured_at": captured, "unavailable": None}
+
+    def missing(self, tool, window):
+        return {"tool": tool, "window": window, "left_percent": None, "resets_at": None,
+                "captured_at": None, "unavailable": "no valid Codex rate limit event"}
+
+    def compare(self, start, end, *extra):
+        paths = []
+        for name, data in (("start.json", start), ("end.json", end)):
+            path = self.root / name
+            if data is not None:
+                path.write_text(json.dumps(data), encoding="utf-8")
+            paths.append(str(path))
+        result = subprocess.run([sys.executable, str(SCRIPT), "--compare", *paths, *extra],
+                                capture_output=True, text=True, check=True)
+        self.assertEqual(result.stderr, "")
+        out = json.loads(result.stdout)
+        self.assertEqual([(e["tool"], e["window"]) for e in out], list(READINGS))
+        return {(e["tool"], e["window"]): e for e in out}
+
+    def codex5(self, start_left, end_left, end_reset, end_captured=None, start_captured=None):
+        start = [self.reading("codex", "5h", start_left, self.RESET,
+                              self.START if start_captured is None else start_captured)]
+        end = [self.reading("codex", "5h", end_left, end_reset,
+                            self.START + 600 if end_captured is None else end_captured)]
+        return self.compare(start, end)[("codex", "5h")]
+
+    def assertDelta(self, entry, delta):
+        self.assertIsNone(entry["unavailable"])
+        self.assertEqual(entry["used_percent_delta"], delta)
+
+    def assertUnavailable(self, entry, text):
+        self.assertIsNone(entry["used_percent_delta"])
+        self.assertIn(text, entry["unavailable"])
+
+    def test_equal_reset_gives_delta(self):
+        self.assertDelta(self.codex5(34, 32, self.RESET), 2)
+
+    def test_one_and_two_second_jitter_is_the_same_window(self):
+        self.assertDelta(self.codex5(34, 32, self.RESET + 1), 2)
+        self.assertDelta(self.codex5(34, 32, self.RESET - 1), 2)
+        self.assertDelta(self.codex5(34, 31, self.RESET + 2), 3)
+
+    def test_zero_delta_is_a_measurement(self):
+        self.assertDelta(self.codex5(80, 80, self.RESET), 0)
+
+    def test_reset_beyond_tolerance_is_rejected(self):
+        self.assertUnavailable(self.codex5(34, 32, self.RESET + 61), "reset time changed")
+
+    def test_genuine_reset_is_rejected(self):
+        new_reset = self.RESET + 26035
+        entry = self.codex5(30, 99, new_reset, end_captured=self.RESET + 60)
+        self.assertUnavailable(entry, "reset time changed")
+
+    def test_end_after_start_window_reset_is_rejected(self):
+        entry = self.codex5(30, 29, self.RESET, end_captured=self.RESET + 5)
+        self.assertUnavailable(entry, "after the start window reset")
+
+    def test_rising_percent_left_is_rejected(self):
+        self.assertUnavailable(self.codex5(30, 31, self.RESET), "percent left rose")
+
+    def test_end_not_newer_is_rejected(self):
+        entry = self.codex5(30, 29, self.RESET, end_captured=self.START)
+        self.assertUnavailable(entry, "not newer")
+
+    def test_missing_readings(self):
+        start = [self.missing("codex", "5h")]
+        end = [self.reading("codex", "5h", 30, self.RESET, self.START + 60)]
+        result = self.compare(start, end)
+        self.assertUnavailable(result[("codex", "5h")], "start reading unavailable")
+        self.assertUnavailable(result[("claude", "weekly")], "start reading unavailable")
+        start = [self.reading("codex", "5h", 30, self.RESET, self.START)]
+        self.assertUnavailable(self.compare(start, [self.missing("codex", "5h")])[("codex", "5h")],
+                               "end reading unavailable")
+
+    def test_missing_or_damaged_file(self):
+        result = self.compare(None, [])
+        self.assertTrue(all(e["unavailable"] for e in result.values()))
+        (self.root / "bad.json").write_text("{", encoding="utf-8")
+        out = subprocess.run([sys.executable, str(SCRIPT), "--compare", str(self.root / "bad.json"),
+                              str(self.root / "bad.json")], capture_output=True, text=True, check=True)
+        self.assertTrue(all(e["unavailable"] for e in json.loads(out.stdout)))
+
+    def test_bad_entries_are_ignored(self):
+        start = [{"tool": [], "window": "5h"}, self.reading("codex", "5h", 34, self.RESET, self.START)]
+        end = [self.reading("codex", "5h", 32, self.RESET, self.START + 60)]
+        self.assertDelta(self.compare(start, end)[("codex", "5h")], 2)
+
+    def test_non_finite_options_are_refused(self):
+        for option in ("--started", "--max-age"):
+            result = subprocess.run([sys.executable, str(SCRIPT), "--compare", "a", "b", option, "nan"],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+
+    def test_stale_start_reading(self):
+        start = [self.reading("codex", "5h", 34, self.RESET, self.START)]
+        end = [self.reading("codex", "5h", 32, self.RESET, self.START + 7000)]
+        stale = self.compare(start, end, "--started", str(self.START + 601))[("codex", "5h")]
+        self.assertUnavailable(stale, "stale")
+        fresh = self.compare(start, end, "--started", str(self.START + 600))[("codex", "5h")]
+        self.assertDelta(fresh, 2)
+        custom = self.compare(start, end, "--started", str(self.START + 900), "--max-age", "1000")
+        self.assertDelta(custom[("codex", "5h")], 2)
+
+
 if __name__ == "__main__":
     unittest.main()

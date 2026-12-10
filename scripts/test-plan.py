@@ -223,6 +223,157 @@ class Plan(unittest.TestCase):
         self.assertIn("unknown dependency: T-2 -> T-9", self.run_plan("--root", str(root), status=2).stderr)
 
 
+class Archive(unittest.TestCase):
+    """plan.py --archive moves merged tasks and releases their claims (Phase 5, T-20)."""
+    FINISHED = ("# Finished tasks\n\n| ID | What | Owner (provider/model/effort) | Folders | Zone | Done when |\n"
+                "|----|------|-------------------------------|---------|------|-----------|\n"
+                "| T-1 | old | lead | src/ | none | done |\n\nNotes stay here.\n")
+    CLAIMS = "# Claims\nALWAYS | .workflow/HANDOFF.md, project-log/\nT-2 | src/a.py\nT-3 | src/b.py\n# T-2 | comment kept\n"
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = pathlib.Path(temp.name)
+        (self.root / ".workflow").mkdir()
+        (self.root / "project-log").mkdir()
+        self.tasks = self.root / ".workflow" / "TASKS.md"
+        self.claims = self.root / ".workflow" / "claims.md"
+        self.finished = self.root / "project-log" / "tasks.md"
+        self.tasks.write_text("# Tasks\n\n" + HEADER
+                              + "| T-2 | build a | T-1 | 1 | no | codex | src/ | none | tests pass |\n"
+                              + "| T-3 | build b | T-2 | 1 | no | claude | src/ | none | tests pass |\n", encoding="utf-8")
+        self.claims.write_text(self.CLAIMS, encoding="utf-8")
+        self.finished.write_text(self.FINISHED, encoding="utf-8")
+        self.git("init", "-q", "-b", "feature/x")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "base")
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                       cwd=self.root, check=True, capture_output=True)
+
+    def archive(self, task, *extra, status=0):
+        result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), "--archive", task, *extra],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, status, result.stderr)
+        return result
+
+    def snapshot(self):
+        return [p.read_bytes() for p in (self.tasks, self.claims, self.finished)]
+
+    def merged_branch(self, task):
+        self.git("checkout", "-q", "-b", f"feat/{task}")
+        (self.root / "src").mkdir(exist_ok=True)
+        (self.root / "src" / f"{task}.py").write_text("x = 1\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", task)
+        self.git("checkout", "-q", "feature/x")
+        self.git("merge", "-q", "--no-ff", "-m", "merge", f"feat/{task}")
+
+    def test_merged_task_is_archived_and_claim_released(self):
+        self.merged_branch("T-2")
+        self.assertIn("claim released", self.archive("T-2").stdout)
+        tasks = self.tasks.read_text(encoding="utf-8")
+        self.assertNotIn("| T-2 | build a", tasks)
+        self.assertIn("| T-3 |", tasks)
+        self.assertEqual(self.claims.read_text(encoding="utf-8"),
+                         "# Claims\nALWAYS | .workflow/HANDOFF.md, project-log/\nT-3 | src/b.py\n# T-2 | comment kept\n")
+        finished = self.finished.read_text(encoding="utf-8")
+        self.assertIn("| T-1 | old | lead | src/ | none | done |\n| T-2 | build a | codex | src/ | none | tests pass |\n\nNotes stay here.", finished)
+
+    def test_unmerged_task_is_refused_without_changes(self):
+        self.git("checkout", "-q", "-b", "feat/T-2")
+        (self.root / "a.txt").write_text("a\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "work")
+        self.git("checkout", "-q", "feature/x")
+        before = self.snapshot()
+        self.assertIn("not merged", self.archive("T-2", status=2).stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_missing_branch_needs_no_branch_flag(self):
+        before = self.snapshot()
+        self.assertIn("--no-branch", self.archive("T-2", status=2).stderr)
+        self.assertEqual(self.snapshot(), before)
+        self.archive("T-2", "--no-branch")
+        self.assertNotIn("| T-2 | build a", self.tasks.read_text(encoding="utf-8"))
+
+    def test_repeat_is_a_no_op(self):
+        self.merged_branch("T-2")
+        self.archive("T-2")
+        before = self.snapshot()
+        self.assertIn("already archived", self.archive("T-2").stdout)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_stale_claim_of_an_archived_task_is_released(self):
+        self.claims.write_text(self.CLAIMS + "T-1 | src/old.py\n", encoding="utf-8")
+        self.assertIn("claim released", self.archive("T-1").stdout)
+        self.assertNotIn("T-1 |", self.claims.read_text(encoding="utf-8"))
+        self.assertEqual(self.finished.read_text(encoding="utf-8"), self.FINISHED)
+
+    def test_no_branch_flag_does_not_skip_an_existing_unmerged_branch(self):
+        self.git("checkout", "-q", "-b", "feat/T-2")
+        (self.root / "a.txt").write_text("a\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "work")
+        self.git("checkout", "-q", "feature/x")
+        before = self.snapshot()
+        self.assertIn("not merged", self.archive("T-2", "--no-branch", status=2).stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_crlf_lines_are_kept(self):
+        self.claims.write_bytes(self.CLAIMS.replace("\n", "\r\n").encode())
+        self.tasks.write_bytes(self.tasks.read_bytes().replace(b"\n", b"\r\n"))
+        self.archive("T-2", "--no-branch")
+        self.assertEqual(self.claims.read_bytes(),
+                         b"# Claims\r\nALWAYS | .workflow/HANDOFF.md, project-log/\r\nT-3 | src/b.py\r\n# T-2 | comment kept\r\n")
+        self.assertNotIn(b"\n", self.tasks.read_bytes().replace(b"\r\n", b""))
+
+    def test_id_column_found_by_header(self):
+        self.tasks.write_text("# Tasks\n\n| What | ID | Depends | Tier | Critical |\n|---|---|---|---|---|\n"
+                              "| build a | T-2 |  | 1 | no |\n", encoding="utf-8")
+        self.archive("T-2", "--no-branch")
+        self.assertNotIn("T-2", self.tasks.read_text(encoding="utf-8"))
+        self.assertIn("| T-2 | build a |", self.finished.read_text(encoding="utf-8"))
+        self.assertIn("already archived", self.archive("T-2").stdout)
+
+    def test_escaped_pipe_survives_archival(self):
+        self.tasks.write_text("# Tasks\n\n" + HEADER
+                              + "| T-2 | build a | | 1 | no | codex | src/ | none | accept A \\| B |\n", encoding="utf-8")
+        self.archive("T-2", "--no-branch")
+        self.assertIn("| T-2 | build a | codex | src/ | none | accept A \\| B |", self.finished.read_text(encoding="utf-8"))
+
+    def test_no_branch_refused_when_git_cannot_run(self):
+        import shutil
+        shutil.rmtree(self.root / ".git")
+        before = self.snapshot()
+        self.assertIn("cannot run git", self.archive("T-2", "--no-branch", status=2).stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_unknown_task(self):
+        self.assertIn("not in", self.archive("T-9", status=2).stderr)
+
+    def test_dependent_task_still_plans_after_archival(self):
+        self.merged_branch("T-2")
+        self.archive("T-2")
+        result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), "--json"],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["waves"], [["T-3"]])
+        brief = subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), "--brief", "T-3"],
+                               capture_output=True, text=True).stdout
+        self.assertIn("Depends on: T-2 (completed", brief)
+
+    def test_missing_finished_file_is_created(self):
+        self.finished.unlink()
+        self.merged_branch("T-2")
+        self.archive("T-2")
+        finished = self.finished.read_text(encoding="utf-8")
+        self.assertTrue(finished.startswith("# Finished tasks\n\n| ID | What | Owner"))
+        self.assertIn("| T-2 | build a | codex | src/ | none | tests pass |", finished)
+        self.assertNotIn("Tier", finished)
+
+
 class Templates(unittest.TestCase):
     ROOT = SCRIPT.parents[1] / "templates" / "project"
 
@@ -237,10 +388,14 @@ class Templates(unittest.TestCase):
 
     def test_log_and_runs_headers(self):
         log = (self.ROOT / ".workflow" / "log.csv").read_text(encoding="utf-8").splitlines()[0].split(",")
-        self.assertEqual(log[-3:], ["path", "path_reason", "tests"])
+        self.assertEqual(log[-7:], ["path", "path_reason", "tests",
+                                    "started_at", "ended_at", "elapsed_seconds", "agent_seconds"])
         self.assertIn("verdict", log)
         runs = (self.ROOT / ".workflow" / "runs.csv").read_text(encoding="utf-8").splitlines()[0]
-        self.assertEqual(runs, "date,task_id,role,agent,attempt,minutes,tokens,result")
+        self.assertEqual(runs, "date,task_id,role,agent,attempt,minutes,tokens,result,"
+                               "started_at,ended_at,seconds,provider,model,effort,session_id,"
+                               "input_tokens,cached_input_tokens,cache_write_tokens,output_tokens,"
+                               "reasoning_tokens,token_source")
         self.assertTrue((self.ROOT / "project-log" / "handoffs.md").is_file())
 
     def test_spec_template_has_brief_sections(self):

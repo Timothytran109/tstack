@@ -142,7 +142,7 @@ update_backup_path() {
   fi
 }
 
-migrate_log() (
+migrate_csv() (
   local dst=$1 header=$2 columns=$3 backup tmp python=python3
   command -v "$python" >/dev/null || python=python
   tmp=$(mktemp "$dst.tmp.XXXXXXXXXX")
@@ -190,9 +190,8 @@ PY
   mv -f "$tmp" "$dst"
 )
 
-update_log() {
-  local rel=.workflow/log.csv src="$ROOT/templates/project/.workflow/log.csv"
-  local dst="$TARGET/$rel" header current columns
+update_csv() {
+  local rel=$1 src="$ROOT/templates/project/$1" dst="$TARGET/$1" header current columns
   if [ ! -e "$dst" ] && [ ! -L "$dst" ]; then
     if [ "$DRY" = 0 ]; then cp "$src" "$dst"; fi
     status added add "$rel"
@@ -202,14 +201,14 @@ update_log() {
     header=$(head -n 1 "$src")
     current=$(head -n 1 "$dst")
     header=${header%$'\r'}
-    current=${current%$'\r'}
+    current=${current%%$'\r'*}
     if [ "$current" = "$header" ]; then
       status 'up to date' 'keep up to date' "$rel"
       return
     fi
     if [ -n "$current" ] && [[ "$header" == "$current,"* ]]; then
       columns=${header#"$current,"}
-      if [ "$DRY" = 0 ]; then migrate_log "$dst" "$header" "$columns"; fi
+      if [ "$DRY" = 0 ]; then migrate_csv "$dst" "$header" "$columns"; fi
       status 'added columns' 'add columns' "$columns to $rel"
       return
     fi
@@ -217,6 +216,11 @@ update_log() {
   status 'kept' 'keep' "$rel"
   merge_by_hand+=("$rel")
 }
+
+project_template_files() (
+  cd "$ROOT/templates/project" &&
+    find . -type f ! -name .DS_Store ! -name '._*' ! -name Thumbs.db ! -name desktop.ini -print0
+)
 
 update_project() {
   local paths=(.workflow/LEAD.md docs/specs/SPEC-TEMPLATE.md .githooks/pre-commit .githooks/pre-push)
@@ -226,7 +230,7 @@ update_project() {
     return 1
   fi
   dirty=$(git --no-optional-locks -C "$TARGET" status --porcelain --untracked-files=all -- \
-    "${paths[@]}" .workflow/log.csv)
+    "${paths[@]}" .workflow/log.csv .workflow/runs.csv)
   if [ -n "$dirty" ]; then
     printf 'Commit or revert changes to managed files before updating:\n%s\n' "$dirty" >&2
     return 2
@@ -260,11 +264,12 @@ update_project() {
     esac
     update_workflow_file "$rel" "$source"
   done
-  update_log
-  ( cd "$ROOT/templates/project" && find . -type f -print0 ) |
+  update_csv .workflow/log.csv
+  update_csv .workflow/runs.csv
+  project_template_files |
     while IFS= read -r -d '' rel; do
       rel=${rel#./}
-      case "$rel" in .workflow/LEAD.md|docs/specs/SPEC-TEMPLATE.md|.workflow/log.csv) continue ;; esac
+      case "$rel" in .workflow/LEAD.md|docs/specs/SPEC-TEMPLATE.md|.workflow/log.csv|.workflow/runs.csv) continue ;; esac
       dst="$TARGET/$rel"
       if [ -e "$dst" ] || [ -L "$dst" ]; then
         status kept keep "$rel"
@@ -307,7 +312,7 @@ case "$MODE" in
     [ -n "$TARGET" ] || { echo "usage: ./install.sh project <dir>"; exit 1; }
     [ -d "$TARGET/.git" ] || { echo "$TARGET is not a git repo (run git init first)"; exit 1; }
     echo "Templates -> $TARGET (existing files are kept)"
-    ( cd "$ROOT/templates/project" && find . -type f ) | while IFS= read -r rel; do
+    project_template_files | while IFS= read -r -d '' rel; do
       dst="$TARGET/${rel#./}"
       if [ -e "$dst" ]; then echo "  kept existing ${rel#./}"; else
         run mkdir -p "$(dirname "$dst")"; run cp "$ROOT/templates/project/${rel#./}" "$dst"; status added add "${rel#./}"
