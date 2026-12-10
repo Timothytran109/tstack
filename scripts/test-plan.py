@@ -311,6 +311,32 @@ class Archive(unittest.TestCase):
         self.assertNotIn("T-1 |", self.claims.read_text(encoding="utf-8"))
         self.assertEqual(self.finished.read_text(encoding="utf-8"), self.FINISHED)
 
+    def test_no_branch_flag_does_not_skip_an_existing_unmerged_branch(self):
+        self.git("checkout", "-q", "-b", "feat/T-2")
+        (self.root / "a.txt").write_text("a\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "work")
+        self.git("checkout", "-q", "feature/x")
+        before = self.snapshot()
+        self.assertIn("not merged", self.archive("T-2", "--no-branch", status=2).stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_crlf_lines_are_kept(self):
+        self.claims.write_bytes(self.CLAIMS.replace("\n", "\r\n").encode())
+        self.tasks.write_bytes(self.tasks.read_bytes().replace(b"\n", b"\r\n"))
+        self.archive("T-2", "--no-branch")
+        self.assertEqual(self.claims.read_bytes(),
+                         b"# Claims\r\nALWAYS | .workflow/HANDOFF.md, project-log/\r\nT-3 | src/b.py\r\n# T-2 | comment kept\r\n")
+        self.assertNotIn(b"\n", self.tasks.read_bytes().replace(b"\r\n", b""))
+
+    def test_id_column_found_by_header(self):
+        self.tasks.write_text("# Tasks\n\n| What | ID | Depends | Tier | Critical |\n|---|---|---|---|---|\n"
+                              "| build a | T-2 |  | 1 | no |\n", encoding="utf-8")
+        self.archive("T-2", "--no-branch")
+        self.assertNotIn("T-2", self.tasks.read_text(encoding="utf-8"))
+        self.assertIn("| T-2 | build a |", self.finished.read_text(encoding="utf-8"))
+        self.assertIn("already archived", self.archive("T-2").stdout)
+
     def test_unknown_task(self):
         self.assertIn("not in", self.archive("T-9", status=2).stderr)
 

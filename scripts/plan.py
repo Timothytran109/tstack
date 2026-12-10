@@ -13,6 +13,7 @@ import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 
 PATHS = {
     "direct": "Direct",
@@ -312,11 +313,32 @@ def table_span(lines):
     return None
 
 
+def read_keep_endings(path):
+    with open(path, encoding="utf-8", newline="") as stream:
+        return stream.read()
+
+
 def write_atomic(path, text):
     path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(f".{path.name}.tmp{os.getpid()}")
-    temp.write_text(text, encoding="utf-8")
-    os.replace(temp, path)
+    handle, temp = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
+            stream.write(text)
+        os.replace(temp, path)
+    except BaseException:
+        if os.path.exists(temp):
+            os.unlink(temp)
+        raise
+
+
+def id_index(line):
+    names = [name.lower() for name in cells(line)]
+    return names.index("id")
+
+
+def row_id(line, column):
+    row = cells(line) or []
+    return row[column] if column < len(row) else ""
 
 
 def git_ok(root, *args):
@@ -327,34 +349,40 @@ def git_ok(root, *args):
 
 
 def archive(task_id, root, tasks_path, claims_path, no_branch=False):
-    """Archive one task. Returns the messages to print. Raises PlanError and changes nothing on refusal."""
+    """Archive one task. Returns the messages to print. Raises PlanError and changes nothing on refusal.
+
+    Not safe to run twice at the same time on one project; the lead archives one task at a time.
+    """
     finished_path = root / FINISHED_TASKS_FILE
-    active_text = tasks_path.read_text(encoding="utf-8")
+    active_text = read_keep_endings(tasks_path)
     active = active_text.splitlines(keepends=True)
-    claims_text = claims_path.read_text(encoding="utf-8")
+    claims_text = read_keep_endings(claims_path)
     claim_lines = claims_text.splitlines(keepends=True)
-    finished_text = finished_path.read_text(encoding="utf-8") if finished_path.exists() else ""
+    finished_text = read_keep_endings(finished_path) if finished_path.exists() else ""
     finished = finished_text.splitlines(keepends=True)
 
     span = table_span(active)
     if span is None:
         raise PlanError(f"no task table with an ID column in {tasks_path}")
     header = [name.lower() for name in cells(active[span[0]])]
-    index = next((i for i in range(span[0] + 1, span[1]) if (cells(active[i]) or [""])[0] == task_id), None)
+    column = id_index(active[span[0]])
+    index = next((i for i in range(span[0] + 1, span[1]) if row_id(active[i], column) == task_id), None)
     done_span = table_span(finished)
     done_ids = set()
     if done_span:
-        done_ids = {(cells(line) or [""])[0] for line in finished[done_span[0] + 1:done_span[1]]}
+        done_column = id_index(finished[done_span[0]])
+        done_ids = {row_id(line, done_column) for line in finished[done_span[0] + 1:done_span[1]]}
     owned = [i for i, line in enumerate(claim_lines)
              if not line.lstrip().startswith("#") and "|" in line and line.split("|", 1)[0].strip() == task_id]
 
     if index is None and task_id not in done_ids:
         raise PlanError(f"{task_id}: not in {tasks_path.name} or {FINISHED_TASKS_FILE}")
-    if index is not None and not no_branch:
+    if index is not None:
         branch = f"refs/heads/feat/{task_id}"
-        if not git_ok(root, "rev-parse", "--verify", "--quiet", branch):
+        exists = git_ok(root, "rev-parse", "--verify", "--quiet", branch)
+        if not exists and not no_branch:
             raise PlanError(f"{task_id}: branch feat/{task_id} not found; pass --no-branch for a lead task without one")
-        if not git_ok(root, "merge-base", "--is-ancestor", branch, "HEAD"):
+        if exists and not git_ok(root, "merge-base", "--is-ancestor", branch, "HEAD"):
             raise PlanError(f"{task_id}: feat/{task_id} is not merged into the current branch; nothing changed")
 
     messages = []
