@@ -24,3 +24,4 @@ T-20 | scripts/plan.py, scripts/test-plan.py
 T-21 | project-log/calibration/, scripts/test-calibration.py
 T-22 | scripts/agent-run.py, scripts/test-agent-run.py
 T-23 | .workflow/LEAD.md, templates/project/.workflow/LEAD.md, .workflow/TASKS.md, .workflow/log.csv, .workflow/runs.csv, AGENTS.md, templates/project/AGENTS.md, README.md, SETUP.md, docs/phase4-results.md, docs/specs/phase5-reliability.md, docs/decisions.md
+T-24 | scripts/telemetry.py, scripts/test-telemetry.py

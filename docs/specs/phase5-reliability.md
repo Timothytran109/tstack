@@ -152,7 +152,9 @@ Acceptance criteria:
 2. It moves the task's row from `.workflow/TASKS.md` to the table in `project-log/tasks.md`, mapping
    columns by header name (missing columns left empty), and removes the `T-N |` line(s) from
    `.workflow/claims.md`. Other lines, comments, and `ALWAYS` are kept byte for byte.
-3. Repeating it for an already archived task exits 0 and changes nothing. A task that an active task
+3. Repeating it after a successful archive exits 0 and changes nothing. For a task that is already in
+   `project-log/tasks.md` but still has a claim line (stale claims from before this tool), it only
+   removes that claim line. A task that an active task
    still depends on can be archived (dependencies are satisfied from `project-log/tasks.md`).
 4. Writes are atomic (temp file then rename). It does not commit.
 
@@ -209,6 +211,20 @@ subfolder of a worktree); cwd and sandbox flags; token row written; failed run s
 that edits a file is rejected.
 Depends: T-16 (telemetry), T-18 (review-guard), T-19 (runs.csv header).
 Critical: yes (hard to notice).
+
+## T-24: Total-only token figures (`telemetry.py record-run`)
+Found while building: the Claude Code Agent tool reports one token total and a duration for a subagent
+run (`subagent_tokens`, `duration_ms`), with no categories.
+
+Acceptance criteria:
+1. `record-run` accepts `--total-tokens N --token-source NAME` (both required together; not with
+   `--claude-json` or a Codex session lookup). It writes N to the legacy `tokens` column, `unavailable`
+   to the five category columns, and NAME (for example `claude-agent-total`) to `token_source`.
+2. N must be a whole number of at least 0; anything else exits 2 and writes nothing.
+
+Tests (`scripts/test-telemetry.py`): row written as above; flag missing its partner refused; combined
+with `--claude-json` refused; negative or non-integer refused.
+Depends: T-16. Critical: no.
 
 ## T-23: Docs and wiring (lead)
 1. Both LEAD.md files: build and review through `agent-run.py`; Claude reviewer gets the diff and test

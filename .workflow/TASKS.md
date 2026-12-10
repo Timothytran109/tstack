@@ -14,3 +14,4 @@ Depends: task IDs that must merge first, comma-separated, or empty. Tier: 0 to 3
 | T-21 | Calibration analysis portability (spec T-21) |  | 1 | no | claude opus 5.5 (lead; own task); codex reviewer | project-log/calibration/ scripts/ | none | spec T-21 |
 | T-22 | Execution boundary agent-run.py (spec T-22) | T-16, T-18, T-19 | 2 | yes | codex gpt-6.2-sol high; claude reviewer | scripts/ | none (hard to notice) | spec T-22 |
 | T-23 | Docs and wiring (spec T-23) | T-16, T-17, T-18, T-19, T-20, T-21, T-22 | 1 | no | claude opus 5.5 (lead; own task); codex reviewer | .workflow/ docs/ templates/ README SETUP AGENTS | none | spec T-23 |
+| T-24 | telemetry.py record-run: total-only token figures from tools that report no categories (spec T-24) | T-16 | 1 | no | claude opus 5.5 (lead; own task); codex reviewer | scripts/ | none | spec T-24 |
