@@ -337,6 +337,19 @@ class Archive(unittest.TestCase):
         self.assertIn("| T-2 | build a |", self.finished.read_text(encoding="utf-8"))
         self.assertIn("already archived", self.archive("T-2").stdout)
 
+    def test_escaped_pipe_survives_archival(self):
+        self.tasks.write_text("# Tasks\n\n" + HEADER
+                              + "| T-2 | build a | | 1 | no | codex | src/ | none | accept A \\| B |\n", encoding="utf-8")
+        self.archive("T-2", "--no-branch")
+        self.assertIn("| T-2 | build a | codex | src/ | none | accept A \\| B |", self.finished.read_text(encoding="utf-8"))
+
+    def test_no_branch_refused_when_git_cannot_run(self):
+        import shutil
+        shutil.rmtree(self.root / ".git")
+        before = self.snapshot()
+        self.assertIn("cannot run git", self.archive("T-2", "--no-branch", status=2).stderr)
+        self.assertEqual(self.snapshot(), before)
+
     def test_unknown_task(self):
         self.assertIn("not in", self.archive("T-9", status=2).stderr)
 
