@@ -12,6 +12,8 @@ import subprocess
 import sys
 import tempfile
 
+# Do not leave a bytecode cache in the workflow checkout that installed projects call into.
+sys.dont_write_bytecode = True
 import telemetry
 
 

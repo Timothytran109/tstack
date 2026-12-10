@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 
+sys.dont_write_bytecode = True
 from telemetry import RUN_HEADER, UNAVAILABLE
 
 RUNNER = pathlib.Path(__file__).resolve().with_name("agent-run.py")
@@ -123,6 +124,14 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(record["cwd"], str(self.target))
         self.assertEqual(record["prompt"], PROMPT)
         return record
+
+    def test_does_not_write_bytecode_next_to_the_script(self):
+        cache = RUNNER.parent / "__pycache__" / f"telemetry.{sys.implementation.cache_tag}.pyc"
+        if cache.exists():
+            self.skipTest("a bytecode cache already exists next to the script")
+        subprocess.run([sys.executable, str(RUNNER), "--help"], capture_output=True,
+                       env={k: v for k, v in os.environ.items() if k != "PYTHONDONTWRITEBYTECODE"})
+        self.assertFalse(cache.exists())
 
     def test_refuses_invalid_worktrees_without_starting_an_agent(self):
         subfolder = self.target / "subfolder"
