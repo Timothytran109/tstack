@@ -44,11 +44,18 @@ def project_root():
     return pathlib.Path(top)
 
 
+UNESCAPED_PIPE = re.compile(r"(?<!\\)\|")
+
+
 def cells(line):
+    """Cells of a Markdown table row. An escaped pipe (\\|) stays inside its cell."""
     line = line.strip()
     if not line.startswith("|"):
         return None
-    return [cell.strip() for cell in line.strip("|").split("|")]
+    inner = line[1:]
+    if UNESCAPED_PIPE.search(inner[-1:]):
+        inner = inner[:-1]
+    return [cell.strip() for cell in UNESCAPED_PIPE.split(inner)]
 
 
 def read_task_table(path):
@@ -379,6 +386,8 @@ def archive(task_id, root, tasks_path, claims_path, no_branch=False):
         raise PlanError(f"{task_id}: not in {tasks_path.name} or {FINISHED_TASKS_FILE}")
     if index is not None:
         branch = f"refs/heads/feat/{task_id}"
+        if not git_ok(root, "rev-parse", "--git-dir"):
+            raise PlanError(f"{task_id}: cannot run git in {root}; nothing changed")
         exists = git_ok(root, "rev-parse", "--verify", "--quiet", branch)
         if not exists and not no_branch:
             raise PlanError(f"{task_id}: branch feat/{task_id} not found; pass --no-branch for a lead task without one")
