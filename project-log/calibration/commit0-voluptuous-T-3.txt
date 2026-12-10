@@ -1,0 +1,30 @@
+I’m sizing the T-3 change from its specification and repository structure.
+
+ ● List directory . 24 files found
+
+ MD Read docs/specs/T-3.md 34 lines read
+
+ PY Read voluptuous/util.py 135 lines read
+
+ / Search "^(class |def |    def )" (voluptuous/util.py) 22 lines found
+
+ / Search "(Lower|Upper|DefaultTo|Maybe|Coerce|Any|All|Contains|Object|util)" in *.{… 10 files found
+
+ / Search "pass$" (voluptuous/util.py) 5 lines found
+
+ / Search "from voluptuous.util|import .*util|voluptuous.util" in *.py 2 lines found
+
+ / Search "Lower|Upper|Capitalize|Title|Strip|DefaultTo|SetTo|Set\(|Literal" in *.py… 67 lines found
+
+Size: S
+Tier: 1 — Five small string conversion stubs plus focused utility tests.
+Context: small (under 100k)
+Likely files: `voluptuous/util.py`
+Risks and unknowns: Hidden tests may cover non-string inputs and whitespace edge cases.
+
+
+
+Changes    +0 -0
+AI Credits 0.16 (22s)
+Tokens     ↑ 32.0k (22.5k cached) • ↓ 799 (285 reasoning)
+Resume     copilot --resume=8fa549a1-6f72-4849-b2bd-892c7c162952

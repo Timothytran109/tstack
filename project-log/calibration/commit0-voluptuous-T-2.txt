@@ -1,0 +1,40 @@
+I’m sizing the scoped change and likely touched surfaces.
+
+ MD Read docs/specs/T-2.md 35 lines read
+
+ ● List directory . 24 files found
+
+ / Search "**/*" 48 files found
+
+ PY Read voluptuous/__init__.py 88 lines read
+
+ PY Read voluptuous/schema_builder.py L1:260 (260 lines read)
+
+ / Search "Schema|Required|Optional|Extra|Literal|Object|Class|DefaultTo|SetTo" (volup… 1 file found
+
+ / Search "^(def |    def |class )|pass|NotImplemented" (voluptuous/schema_builder.… 129 lines found
+
+ PY Read voluptuous/schema_builder.py L260:660 (401 lines read)
+
+ PY Read voluptuous/tests/tests.py L1:220 (220 lines read)
+
+ PY Read voluptuous/tests/tests.py L220:520 (301 lines read)
+
+ / Search "pass|\.\.\." (voluptuous/schema_builder.py) 1 file found
+
+Size: M
+Tier: 2 (central schema engine with many dependent stubs and edge cases)
+Context: medium (100k to 350k)
+Likely files:
+`voluptuous/schema_builder.py`
+Risks and unknowns:
+- Broad stub coverage across mappings, sequences, markers, decorators, and compilation helpers.
+- Hidden tests may cover nested validation, defaults, extras, error paths, and subclass behavior.
+- T-3/T-4 dependencies may make full-suite failures ambiguous.
+
+
+
+Changes    +0 -0
+AI Credits 0.26 (17s)
+Tokens     ↑ 46.6k (28.7k cached) • ↓ 1.0k (253 reasoning)
+Resume     copilot --resume=c2ac36f6-0e46-4f43-bf28-b3115d7d7b3d

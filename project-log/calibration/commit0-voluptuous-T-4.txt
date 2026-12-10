@@ -1,0 +1,46 @@
+I’m sizing the scoped change against the existing implementation and test surface.
+
+ MD Read docs/specs/T-4.md 34 lines read
+
+ MD Read .workflow/claims.md 6 lines read
+
+ / Search "**/*T-4*" 1 file found
+
+ PY Read voluptuous/validators.py L1:260 (260 lines read)
+
+ / Search "^(class |def |    def )" (voluptuous/validators.py) 86 lines found
+
+ / Search "validator|Date|Range|Length|In\b|Coerce|All|Any|Contains|Exclusive|Inclusi… 2 files found
+
+ PY Read voluptuous/validators.py L250:520 (271 lines read)
+
+ PY Read voluptuous/validators.py L520:840 (312 lines read)
+
+ SH Read run-tests.sh 5 lines read
+
+ / Search "\bpass\b" (voluptuous/validators.py) 15 lines found
+
+ / Search "(Email|FqdnUrl|Url|Maybe|IsTrue|IsFalse|Boolean|Number|SomeOf|Any|All|Union… 1 file found
+
+ / Search "def _run|def _exec|_run\b|_exec\b" in *.py (voluptuous) 2 lines found
+
+ / Search "pass|NotImplemented|TODO|raise NotImplemented" in *.py (voluptuous) 66 lines found
+
+Size: M
+Tier: 2 (complex validators and sub-validator control flow)
+Context: medium (100k to 350k)
+Likely files:
+- `voluptuous/validators.py`
+- `voluptuous/tests/tests.py` for verification only
+- `spec.pdf.bz2`, `README.md` for contract reference
+Risks and unknowns:
+- Hidden tests may cover edge cases in regex, URLs, paths, compound validators, and decimal precision.
+- `_run`/`_exec` behavior is central to `Any`, `All`, `Union`, and `SomeOf` but is not explicitly stubbed by `pass`.
+
+
+
+
+Changes    +0 -0
+AI Credits 0.27 (25s)
+Tokens     ↑ 59.9k (44.5k cached) • ↓ 1.5k (483 reasoning)
+Resume     copilot --resume=8b67c82e-e11c-4c7d-8bda-7b4c374d8df2
