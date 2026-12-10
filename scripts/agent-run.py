@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Run an agent in a linked Git worktree and record its telemetry."""
+
+import argparse
+import datetime
+import fcntl
+import json
+import os
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+
+import telemetry
+
+
+def git(env, *args):
+    return subprocess.run(["git", *args], env=env, capture_output=True)
+
+
+def git_output(result):
+    if result.returncode:
+        raise ValueError(os.fsdecode(result.stderr).strip() or "Git command failed")
+    return os.fsdecode(result.stdout).removesuffix("\n")
+
+
+def worktree_for(args, env):
+    root = args.worktree.resolve(strict=True)
+    if not root.is_dir():
+        raise ValueError("worktree must be a directory")
+    git_args = ("-C", str(root))
+    toplevel = git_output(git(env, *git_args, "rev-parse", "--show-toplevel"))
+    if not root.samefile(toplevel):
+        raise ValueError("worktree must be the root of a Git checkout")
+    current = git(env, "rev-parse", "--show-toplevel")
+    caller = pathlib.Path(git_output(current)) if current.returncode == 0 else pathlib.Path.cwd()
+    if root.samefile(caller):
+        raise ValueError("worktree must differ from the caller's checkout")
+    rev_parse = (*git_args, "rev-parse", "--path-format=absolute")
+    git_dir = pathlib.Path(git_output(git(env, *rev_parse, "--git-dir")))
+    common_dir = git_output(git(env, *rev_parse, "--git-common-dir"))
+    if git_dir.samefile(common_dir):
+        raise ValueError("worktree must be a linked worktree")
+    if args.role != "reviewer":
+        branch = git(env, *git_args, "symbolic-ref", "--quiet", "HEAD")
+        if branch.returncode or git_output(branch) != f"refs/heads/feat/{args.task}":
+            raise ValueError(f"worktree must be on branch feat/{args.task}")
+    return root, caller
+
+
+def codex_temp_dir(root, env):
+    temp_dir = root / ".agent-tmp"
+    if temp_dir.is_symlink():
+        raise ValueError("worktree .agent-tmp must not be a symlink")
+    temp_dir.mkdir(exist_ok=True)
+    exclude = pathlib.Path(git_output(git(
+        env, "-C", str(root), "rev-parse", "--git-path", "info/exclude"
+    )))
+    exclude = root / exclude
+    exclude.parent.mkdir(parents=True, exist_ok=True)
+    with exclude.open("a+b") as stream:
+        fcntl.flock(stream, fcntl.LOCK_EX)
+        stream.seek(0)
+        contents = stream.read()
+        if b".agent-tmp/" not in contents.splitlines():
+            if contents and not contents.endswith(b"\n"):
+                stream.write(b"\n")
+            stream.write(b".agent-tmp/\n")
+    return str(temp_dir)
+
+
+def agent_command(args, root, env):
+    reviewer = args.role == "reviewer"
+    if args.provider == "codex":
+        if not reviewer:
+            env["TMPDIR"] = codex_temp_dir(root, env)
+        return [
+            "codex", "exec", "--json", "--cd", str(root), "--sandbox",
+            "read-only" if reviewer else "workspace-write",
+            "-m", args.model, "-c", f"model_reasoning_effort={args.effort}",
+        ]
+    command = [
+        "claude", "-p", "--output-format", "json", "--agent", args.agent,
+        "--model", args.model, "--effort", args.effort,
+    ]
+    if reviewer:
+        command += ["--permission-mode", "dontAsk", "--allowedTools", "Read,Grep,Glob"]
+    elif args.role == "builder":
+        command += ["--permission-mode", "acceptEdits"]
+    return command
+
+
+def decoded_json(data):
+    try:
+        return telemetry.fields(json.loads(data))
+    except (ValueError, RecursionError):
+        return {}
+
+
+def agent_telemetry(provider, output):
+    if provider == "claude":
+        return telemetry.claude_result(decoded_json(output))
+    for line in output.splitlines():
+        event = decoded_json(line)
+        if event.get("type") == "thread.started":
+            session = telemetry.text_value(event.get("thread_id"))
+            if session != telemetry.UNAVAILABLE:
+                return telemetry.codex_session(telemetry.default_sessions_dir(), session)
+    return {}
+
+
+def run(args, command, root, env, prompt, runs, snapshot=None):
+    guard = [sys.executable, str(pathlib.Path(__file__).resolve().with_name("review-guard.py"))]
+    if snapshot is not None:
+        check = subprocess.run([*guard, "snapshot", root, snapshot], env=env, stdout=sys.stderr)
+        if check.returncode:
+            return 2
+
+    started = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+    output = b""
+    try:
+        completed = subprocess.run(command, cwd=root, env=env, input=prompt, stdout=subprocess.PIPE)
+        status, output = completed.returncode, completed.stdout
+        if status < 0:
+            status = 128 - status
+    except OSError as error:
+        print(f"agent-run: {error}", file=sys.stderr)
+        status = 127 if isinstance(error, FileNotFoundError) else 126
+    ended = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
+
+    changed = False
+    if snapshot is not None:
+        check = subprocess.run([*guard, "verify", root, snapshot], env=env, stdout=sys.stderr)
+        changed = check.returncode == 1
+        status = 3 if changed else status or check.returncode
+    result = "failed" if status else "done"
+    if changed:
+        result = "rejected: worktree changed"
+    seconds = (ended - started) // datetime.timedelta(seconds=1)
+    row = {
+        **agent_telemetry(args.provider, output),
+        "date": started.date().isoformat(), "task_id": args.task, "role": args.role,
+        "agent": args.provider, "attempt": args.attempt, "minutes": seconds // 60,
+        "result": result, "started_at": telemetry.format_time(started),
+        "ended_at": telemetry.format_time(ended), "seconds": seconds,
+        "provider": args.provider, "model": args.model, "effort": args.effort,
+    }
+    try:
+        telemetry.append_run(runs, row)
+    except (OSError, ValueError) as error:
+        print(f"agent-run: {error}", file=sys.stderr)
+        status = status or 2
+    sys.stdout.buffer.write(output)
+    return status
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    providers = parser.add_subparsers(dest="provider", required=True)
+    for provider in ("codex", "claude"):
+        options = providers.add_parser(provider)
+        for option in ("task", "model", "effort"):
+            options.add_argument(f"--{option}", required=True)
+        options.add_argument("--role", required=True, choices=("builder", "reviewer", "rescuer"))
+        options.add_argument("--worktree", type=pathlib.Path, required=True)
+        options.add_argument("--prompt-file", type=pathlib.Path, required=True)
+        options.add_argument("--runs", type=pathlib.Path)
+        options.add_argument("--attempt", type=int, default=1)
+        if provider == "claude":
+            options.add_argument("--agent", required=True)
+    args = parser.parse_args()
+    if not re.fullmatch(r"T-[0-9]+", args.task):
+        parser.error("--task must have the form T-N")
+    try:
+        env = os.environ.copy()
+        # Ignore Git overrides that could point validation at a different checkout.
+        for name in git_output(git(env, "rev-parse", "--local-env-vars")).splitlines():
+            env.pop(name, None)
+        env.pop("GIT_CEILING_DIRECTORIES", None)
+        root, caller = worktree_for(args, env)
+        prompt = args.prompt_file.read_bytes()
+        runs = args.runs or caller / ".workflow" / "runs.csv"
+        command = agent_command(args, root, env)
+        if args.role == "reviewer":
+            with tempfile.TemporaryDirectory(prefix="agent-review-") as temp:
+                return run(args, command, root, env, prompt, runs, pathlib.Path(temp) / "snapshot.json")
+        return run(args, command, root, env, prompt, runs)
+    except (OSError, RuntimeError, ValueError) as error:
+        parser.error(str(error))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
