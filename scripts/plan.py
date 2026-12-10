@@ -4,9 +4,11 @@
 Paths: direct (the lead does it), single builder, parallel builders, dependency-aware builders.
 The choice is deterministic: it reads TASKS.md and claims.md and makes no model calls.
 --brief <task-id> prints the context a builder needs: spec, criteria, files, dependencies, tests, retry rule.
+--archive <task-id> moves a merged task to project-log/tasks.md and releases its claim.
 """
 import argparse
 import json
+import os
 import pathlib
 import re
 import subprocess
@@ -298,6 +300,97 @@ def brief(task_id, rows, claims, result, root, completed):
     return "\n".join(lines)
 
 
+def table_span(lines):
+    """(header index, index after the last row) of the first table with an ID column, or None."""
+    for start, line in enumerate(lines):
+        row = cells(line)
+        if row and "id" in [name.lower() for name in row]:
+            end = start + 1
+            while end < len(lines) and cells(lines[end]) is not None:
+                end += 1
+            return start, end
+    return None
+
+
+def write_atomic(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp = path.with_name(f".{path.name}.tmp{os.getpid()}")
+    temp.write_text(text, encoding="utf-8")
+    os.replace(temp, path)
+
+
+def git_ok(root, *args):
+    try:
+        return subprocess.run(["git", "-C", str(root), *args], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+def archive(task_id, root, tasks_path, claims_path, no_branch=False):
+    """Archive one task. Returns the messages to print. Raises PlanError and changes nothing on refusal."""
+    finished_path = root / FINISHED_TASKS_FILE
+    active_text = tasks_path.read_text(encoding="utf-8")
+    active = active_text.splitlines(keepends=True)
+    claims_text = claims_path.read_text(encoding="utf-8")
+    claim_lines = claims_text.splitlines(keepends=True)
+    finished_text = finished_path.read_text(encoding="utf-8") if finished_path.exists() else ""
+    finished = finished_text.splitlines(keepends=True)
+
+    span = table_span(active)
+    if span is None:
+        raise PlanError(f"no task table with an ID column in {tasks_path}")
+    header = [name.lower() for name in cells(active[span[0]])]
+    index = next((i for i in range(span[0] + 1, span[1]) if (cells(active[i]) or [""])[0] == task_id), None)
+    done_span = table_span(finished)
+    done_ids = set()
+    if done_span:
+        done_ids = {(cells(line) or [""])[0] for line in finished[done_span[0] + 1:done_span[1]]}
+    owned = [i for i, line in enumerate(claim_lines)
+             if not line.lstrip().startswith("#") and "|" in line and line.split("|", 1)[0].strip() == task_id]
+
+    if index is None and task_id not in done_ids:
+        raise PlanError(f"{task_id}: not in {tasks_path.name} or {FINISHED_TASKS_FILE}")
+    if index is not None and not no_branch:
+        branch = f"refs/heads/feat/{task_id}"
+        if not git_ok(root, "rev-parse", "--verify", "--quiet", branch):
+            raise PlanError(f"{task_id}: branch feat/{task_id} not found; pass --no-branch for a lead task without one")
+        if not git_ok(root, "merge-base", "--is-ancestor", branch, "HEAD"):
+            raise PlanError(f"{task_id}: feat/{task_id} is not merged into the current branch; nothing changed")
+
+    messages = []
+    if index is not None and task_id not in done_ids:
+        record = dict(zip(header, cells(active[index]) + [""] * len(header)))
+        if done_span is None:
+            names = [name for name in cells(active[span[0]]) if name.lower() not in ("depends", "tier", "critical")]
+            if finished and not finished[-1].endswith("\n"):
+                finished[-1] += "\n"
+            finished += ([] if not finished else ["\n"]) + [
+                "| " + " | ".join(names) + " |\n", "|" + "|".join("-" * (len(n) + 2) for n in names) + "|\n"]
+            if not finished_text:
+                finished.insert(0, "# Finished tasks\n\n")
+            done_span = table_span(finished)
+        names = cells(finished[done_span[0]])
+        row = "| " + " | ".join(record.get(name.lower(), "") for name in names) + " |\n"
+        end = done_span[1]
+        if end > 0 and not finished[end - 1].endswith("\n"):
+            finished[end - 1] += "\n"
+        finished.insert(end, row)
+        write_atomic(finished_path, "".join(finished))
+        messages.append(f"{task_id}: row added to {FINISHED_TASKS_FILE}")
+    if index is not None:
+        del active[index]
+        write_atomic(tasks_path, "".join(active))
+        messages.append(f"{task_id}: row removed from {tasks_path.name}")
+    if owned:
+        for i in reversed(owned):
+            del claim_lines[i]
+        write_atomic(claims_path, "".join(claim_lines))
+        messages.append(f"{task_id}: claim released in {claims_path.name}")
+    if not messages:
+        messages.append(f"{task_id}: already archived; nothing changed")
+    return messages
+
+
 def print_plan(result):
     for task in result["tasks"]:
         print(f"{task['id']}: {task['label']}. {task['reason']}")
@@ -314,10 +407,21 @@ def main():
     parser.add_argument("--root", type=pathlib.Path, help="project folder for specs, AGENTS.md and branches")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--brief", metavar="TASK_ID", help="print the builder brief for one task")
+    parser.add_argument("--archive", metavar="TASK_ID",
+                        help="move a task merged into the current branch to project-log/tasks.md and release its claim")
+    parser.add_argument("--no-branch", action="store_true",
+                        help="with --archive: the task had no feat/<task-id> branch (a lead's own task)")
     args = parser.parse_args()
     root = args.root or project_root()
     tasks_path = args.tasks or root / ".workflow" / "TASKS.md"
     claims_path = args.claims or root / CLAIMS_FILE
+    if args.archive:
+        try:
+            print("\n".join(archive(args.archive, root, tasks_path, claims_path, args.no_branch)))
+        except (OSError, UnicodeDecodeError, PlanError) as error:
+            print(f"plan.py: {error}", file=sys.stderr)
+            sys.exit(2)
+        return
     try:
         rows, claims = read_tasks(tasks_path), read_claims(claims_path)
         completed = read_completed_tasks(root) - {row["id"] for row in rows}
