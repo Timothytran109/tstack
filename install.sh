@@ -167,7 +167,7 @@ def line_ending(line):
 # Latin-1 maps each byte to one character. Keep the original CSV quoting and line endings.
 with open(source, encoding="latin-1", newline="") as original, \
      open(destination, "w", encoding="latin-1", newline="") as updated:
-    updated.write(header + line_ending(original.readline()))
+    updated.write(header + (line_ending(original.readline()) or "\n"))
     record = []
 
     def record_lines():

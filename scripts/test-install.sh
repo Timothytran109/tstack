@@ -147,7 +147,7 @@ update_migrates_runs() {
   runs=old/.workflow/runs.csv
   short=date,task_id,role,agent,attempt,minutes,tokens,result
   header=$(head -n 1 "$root/templates/project/.workflow/runs.csv") &&
-    first=2026-12-01,T-1,builder,codex,1,2,300,done &&
+    first='2026-12-01,T-1,builder,codex,1,2,300,"done, reviewed"' &&
     second=2026-12-02,T-2,reviewer,claude,1,1,200,done &&
     third=2026-12-03,T-3,lead,codex,1,3,400,done &&
     commas=,,,,,,,,,,,,, && old_project &&
@@ -158,6 +158,13 @@ update_migrates_runs() {
     same "$runs" runs.before && ! ls "$runs".bak.* >/dev/null 2>&1 &&
     "$install" update old >update.out 2>&1 && same "$runs" runs.expected &&
     set -- "$runs".bak.* && [ "$#" -eq 1 ] && same "$1" runs.before
+}
+
+update_migrates_unterminated_runs_header() {
+  runs=old/.workflow/runs.csv
+  old_project && printf '%s' 'date,task_id,role,agent,attempt,minutes,tokens,result' >"$runs" &&
+    quiet_commit runs && "$install" update old >update.out 2>&1 &&
+    same "$runs" "$root/templates/project/.workflow/runs.csv"
 }
 
 update_keeps_incompatible_runs() {
@@ -218,7 +225,8 @@ check 'second update reports everything up to date' update_twice
 check 'update refuses uncommitted changes to managed files' update_refuses_uncommitted .workflow/LEAD.md
 check 'update refuses uncommitted changes to runs.csv' update_refuses_uncommitted .workflow/runs.csv
 check 'update adds new log columns and keeps rows' update_migrates_log
-check 'update migrates runs with line endings and backup intact after a dry run' update_migrates_runs
+check 'update migrates runs with quoting, line endings, and backup intact after a dry run' update_migrates_runs
+check 'update terminates a header-only runs.csv with a newline' update_migrates_unterminated_runs_header
 check 'update keeps incompatible runs for manual migration' update_keeps_incompatible_runs
 check 'update adds new template files and keeps existing ones' update_adds_new_template_files
 check 'update keeps legacy task rows for manual planner migration' update_keeps_legacy_tasks_for_manual_migration
