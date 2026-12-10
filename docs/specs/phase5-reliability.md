@@ -190,8 +190,10 @@ Acceptance criteria:
    directory's toplevel, and not the main worktree.
 3. Codex: `codex exec --json --cd DIR --sandbox workspace-write` for builder and rescuer, `--sandbox
    read-only` for reviewer, `-m M -c model_reasoning_effort=E`, prompt on stdin. The session id comes
-   from the `thread.started` event. Tokens come from `telemetry.codex_session`. `TMPDIR` is set to a
-   folder inside the worktree's git dir (not the working tree) for workspace-write runs.
+   from the `thread.started` event. Tokens come from `telemetry.codex_session`. `TMPDIR` is set to `DIR/.agent-tmp` (created if missing) for
+   workspace-write runs, because the macOS Codex sandbox cannot write the system temp folder and a
+   linked worktree's git dir is outside the writable root. `.agent-tmp/` is added to the repository's
+   `info/exclude` (`git rev-parse --git-path info/exclude`) if not already there.
 4. Claude: `claude -p --output-format json --agent NAME` with `cwd=DIR`; builder uses
    `--permission-mode acceptEdits`; reviewer uses `--permission-mode dontAsk --allowedTools
    "Read,Grep,Glob"`. Tokens from `telemetry.claude_result`. Never `--agents`, `--bare`, or skipped
