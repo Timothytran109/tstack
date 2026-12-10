@@ -210,7 +210,9 @@ class Telemetry(unittest.TestCase):
         for args in (("--total-tokens", "5"), ("--token-source", "claude-agent-total"),
                      ("--total-tokens", "5", "--token-source", "x", "--claude-json", str(claude)),
                      ("--total-tokens", "-1", "--token-source", "x"),
-                     ("--total-tokens", "1.5", "--token-source", "x")):
+                     ("--total-tokens", "1.5", "--token-source", "x"),
+                     ("--total-tokens", "5", "--token-source="),
+                     ("--total-tokens", "5", "--token-source", "x", "--claude-json=")):
             with self.subTest(args=args):
                 self.record("claude", *args, status=2)
         self.record("codex", "--session", "s", "--total-tokens", "5", "--token-source", "x", status=2)

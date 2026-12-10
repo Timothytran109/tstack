@@ -232,7 +232,10 @@ def record_run(args):
     if (args.total_tokens is None) != (args.token_source is None):
         raise ValueError("--total-tokens and --token-source go together")
     if args.total_tokens is not None:
-        if args.claude_json or args.codex_sessions_dir or (args.provider == "codex" and args.session):
+        if not args.token_source.strip():
+            raise ValueError("--token-source must name where the total came from")
+        if (args.claude_json is not None or args.codex_sessions_dir is not None
+                or (args.provider == "codex" and args.session)):
             raise ValueError("--total-tokens cannot be combined with a Codex session or Claude result lookup")
         if not re.fullmatch(r"[0-9]+", args.total_tokens):
             raise ValueError("--total-tokens must be a whole number of at least 0")
