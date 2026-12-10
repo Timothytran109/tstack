@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Compare Git and file state before and after a review. Ignored files are out of scope."""
+"""Compare Git and file state before and after a review. Ignored files are out of scope.
+
+Refs and stash are repository-wide. A commit on another branch is reported as a
+change. Rerun the review if this happens.
+"""
 import argparse
 import hashlib
 import json
@@ -13,8 +17,9 @@ import tempfile
 
 
 DIGEST_FIELDS = ("index", "refs", "stash")
-FIELDS = ("head", "ref", *DIGEST_FIELDS, "status", "files")
-FILE_MARKERS = ("missing", "directory")
+FIELDS = ("worktree", "head", "ref", *DIGEST_FIELDS, "status", "files")
+SPECIAL_FILE_MARKERS = {stat.S_IFIFO: "special:fifo", stat.S_IFSOCK: "special:socket"}
+FILE_MARKERS = ("missing", "directory", "unreadable", "special", *SPECIAL_FILE_MARKERS.values())
 
 
 def git(root, *args, absent_ok=False):
@@ -46,24 +51,28 @@ def status_paths(entries):
 
 def file_digest(root, name):
     path = root / name
-    # A tracked descendant may appear deleted when a symlink replaces its directory.
-    if any((root / parent).is_symlink() for parent in reversed(path.relative_to(root).parents)):
-        return "missing"
     try:
+        # A tracked descendant may appear deleted when a symlink replaces its directory.
+        if any((root / parent).is_symlink() for parent in reversed(path.relative_to(root).parents)):
+            return "missing"
         mode = path.lstat().st_mode
+        if stat.S_ISDIR(mode):
+            return "directory"
+        file_type = stat.S_IFMT(mode)
+        if file_type not in (stat.S_IFREG, stat.S_IFLNK):
+            return SPECIAL_FILE_MARKERS.get(file_type, "special")
+        digest = hashlib.sha256(bytes([mode & 0o111]))
+        if stat.S_ISLNK(mode):
+            digest.update(os.fsencode(os.readlink(path)))
+            return "symlink:" + digest.hexdigest()
+        with path.open("rb") as stream:
+            for chunk in iter(lambda: stream.read(65536), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
     except (FileNotFoundError, NotADirectoryError):
         return "missing"
-    if stat.S_ISLNK(mode):
-        return "symlink:" + hashlib.sha256(os.fsencode(os.readlink(path))).hexdigest()
-    if stat.S_ISDIR(mode):
-        return "directory"
-    if not stat.S_ISREG(mode):
-        raise ValueError(f"unsupported file type: {name!r}")
-    digest = hashlib.sha256()
-    with path.open("rb") as stream:
-        for chunk in iter(lambda: stream.read(65536), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+    except OSError:
+        return "unreadable"
 
 
 def snapshot(root):
@@ -72,6 +81,7 @@ def snapshot(root):
     status = git(root, "status", "--porcelain=v1", "-z", "--untracked-files=all")
     entries = os.fsdecode(status).split("\0")[:-1]
     return {
+        "worktree": str(root),
         "head": os.fsdecode(head.removesuffix(b"\n")) if head is not None else None,
         "ref": os.fsdecode(ref.removesuffix(b"\n")) if ref is not None else None,
         "index": hashlib.sha256(git(root, "ls-files", "-s")).hexdigest(),
@@ -86,6 +96,8 @@ def read_snapshot(path):
     data = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(data, dict) or data.keys() != set(FIELDS):
         raise ValueError("invalid snapshot fields")
+    if not isinstance(data["worktree"], str) or not os.path.isabs(data["worktree"]):
+        raise ValueError("invalid snapshot worktree")
     if data["head"] is not None and (
         not isinstance(data["head"], str) or not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", data["head"])
     ):
@@ -142,6 +154,8 @@ def main():
             return 0
 
         before = read_snapshot(args.snapshot)
+        if before["worktree"] != str(root):
+            raise ValueError("snapshot is from a different worktree")
         after = snapshot(root)
         differences = [f"{key} changed" for key in FIELDS if key != "files" and before[key] != after[key]]
         for name in sorted(before["files"].keys() | after["files"].keys()):

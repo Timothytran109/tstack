@@ -4,10 +4,13 @@ import hashlib
 import json
 import os
 import pathlib
+import runpy
+import stat
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 
 SCRIPT = pathlib.Path(__file__).resolve().with_name("review-guard.py")
@@ -70,13 +73,66 @@ class ReviewGuard(unittest.TestCase):
         self.tracked.write_bytes(b"changed\n")
         self.assertEqual(self.verify(status=1), ["status changed", "status file changed: 'tracked.txt'"])
 
+    def test_snapshot_belongs_to_resolved_worktree(self):
+        other = self.root / "other"
+        self.git("worktree", "add", "-q", "--detach", str(other))
+        self.git("checkout", "-q", "--detach", "HEAD")
+        alias = self.root / "alias"
+        alias.symlink_to(self.worktree, target_is_directory=True)
+        self.run_guard("snapshot", alias, self.out)
+        data = json.loads(self.out.read_text(encoding="utf-8"))
+        self.assertEqual(data["worktree"], str(self.worktree.resolve()))
+        self.assertEqual(self.verify(), [])
+        result = self.run_guard("verify", other, self.out, status=2)
+        self.assertIn("snapshot is from a different worktree", result.stderr)
+
     def test_edit_of_already_dirty_file(self):
         self.tracked.write_bytes(b"dirty\n")
         data = self.snapshot()
         self.assertEqual(data["status"], [" M tracked.txt"])
-        self.assertEqual(data["files"], {"tracked.txt": hashlib.sha256(b"dirty\n").hexdigest()})
+        self.assertEqual(data["files"], {"tracked.txt": hashlib.sha256(b"\0dirty\n").hexdigest()})
         self.tracked.write_bytes(b"other\n")
         self.assertEqual(self.verify(status=1), ["status file changed: 'tracked.txt'"])
+
+    def test_executable_bit_of_already_dirty_file(self):
+        self.git("config", "core.filemode", "false")
+        self.tracked.write_bytes(b"dirty\n")
+        self.tracked.chmod(0o644)
+        self.snapshot()
+        self.tracked.chmod(0o744)
+        self.assertEqual(self.verify(status=1), ["status file changed: 'tracked.txt'"])
+
+    def test_unreadable_file(self):
+        self.tracked.write_bytes(b"dirty\n")
+        self.snapshot()
+        self.tracked.chmod(0)
+        if os.access(self.tracked, os.R_OK):
+            self.skipTest("fixture file is still readable")
+        self.assertEqual(self.verify(status=1), ["status file changed: 'tracked.txt'"])
+        self.assertEqual(self.snapshot()["files"]["tracked.txt"], "unreadable")
+        self.assertEqual(self.verify(), [])
+
+    def test_fifo_replacing_a_dirty_file(self):
+        self.tracked.write_bytes(b"dirty\n")
+        self.snapshot()
+        self.tracked.unlink()
+        os.mkfifo(self.tracked)
+        self.assertEqual(self.verify(status=1), ["status file changed: 'tracked.txt'"])
+        self.assertEqual(self.snapshot()["files"]["tracked.txt"], "special:fifo")
+        self.assertEqual(self.verify(), [])
+
+    def test_socket_marker(self):
+        file_digest = runpy.run_path(str(SCRIPT))["file_digest"]
+        # Use socket metadata because the sandbox can forbid binding a Unix socket.
+        lstat = pathlib.Path.lstat
+
+        def socket_lstat(path):
+            if path == self.tracked:
+                return mock.Mock(st_mode=stat.S_IFSOCK)
+            return lstat(path)
+
+        with mock.patch.object(pathlib.Path, "lstat", socket_lstat):
+            self.assertEqual(file_digest(self.worktree, self.tracked.name), "special:socket")
 
     def test_new_untracked_file(self):
         self.snapshot()
@@ -93,6 +149,16 @@ class ReviewGuard(unittest.TestCase):
         self.snapshot()
         self.git("commit", "--allow-empty", "-qm", "empty fixture commit")
         self.assertEqual(self.verify(status=1), ["head changed", "refs changed"])
+
+    def test_commit_in_another_worktree(self):
+        other = self.root / "other"
+        self.git("worktree", "add", "-qb", "other", str(other))
+        self.snapshot()
+        self.git("-C", str(other), "commit", "--allow-empty", "-qm", "commit on another branch")
+        self.assertEqual(self.verify(status=1), ["refs changed"])
+        help_text = " ".join(self.run_guard("--help").stdout.split())
+        self.assertIn("Refs and stash are repository-wide.", help_text)
+        self.assertIn("Rerun the review", help_text)
 
     def test_branch_switch(self):
         self.git("branch", "other")
@@ -124,7 +190,7 @@ class ReviewGuard(unittest.TestCase):
         data = self.snapshot()
         self.assertEqual(data["status"], [f"R  {name}", "tracked.txt"])
         self.assertEqual(data["files"]["tracked.txt"], "missing")
-        self.assertEqual(data["files"][name], hashlib.sha256(b"original\n").hexdigest())
+        self.assertEqual(data["files"][name], hashlib.sha256(b"\0original\n").hexdigest())
         self.assertEqual(self.verify(), [])
 
     def test_symlink_target_is_hashed_without_following_it(self):
