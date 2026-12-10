@@ -145,10 +145,13 @@ def claude_result(obj):
     models = fields(obj.get("modelUsage"))
     source = "claude-json" if any(value != UNAVAILABLE for value in counts.values()) else UNAVAILABLE
     total = sum(counts.values()) if all(value != UNAVAILABLE for value in counts.values()) else UNAVAILABLE
+    # Claude Code reports thinking tokens as usage.output_tokens_details.thinking_tokens (seen in 2.1.x).
+    thinking = token_counts(fields(fields(obj.get("usage")).get("output_tokens_details")),
+                            {"reasoning_tokens": "thinking_tokens"})["reasoning_tokens"]
     return {
         "session_id": text_value(obj.get("session_id")),
         "model": text_value(next(iter(models))) if len(models) == 1 else UNAVAILABLE,
-        **counts, "reasoning_tokens": UNAVAILABLE, "tokens": total, "token_source": source,
+        **counts, "reasoning_tokens": thinking, "tokens": total, "token_source": source,
     }
 
 

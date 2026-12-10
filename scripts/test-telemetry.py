@@ -169,6 +169,9 @@ class Telemetry(unittest.TestCase):
         self.assertEqual((partial["input_tokens"], partial["output_tokens"]), (10, 5))
         self.assertEqual(partial["token_source"], "claude-json")
         self.assertTrue(all(value == UNAVAILABLE for value in telemetry.claude_result({}).values()))
+        thinking = dict(full, usage=dict(full["usage"], output_tokens_details={"thinking_tokens": 62}))
+        self.assertEqual(telemetry.claude_result(thinking)["reasoning_tokens"], 62)
+        self.assertEqual(telemetry.claude_result(thinking)["tokens"], 18)
 
     def test_record_run_maps_providers(self):
         self.rollout("codex.jsonl", self.meta("codex-session"),
