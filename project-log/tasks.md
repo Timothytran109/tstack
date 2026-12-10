@@ -24,3 +24,4 @@
 | T-22 | Execution boundary agent-run.py (spec T-22) | codex gpt-6.2-sol high; claude reviewer | scripts/ | none (hard to notice) | spec T-22 |
 | T-23 | Docs and wiring (spec T-23) | claude opus 5.5 (lead; own task); codex reviewer | .workflow/ docs/ templates/ README SETUP AGENTS | none | spec T-23 |
 | T-24 | telemetry.py record-run: total-only token figures from tools that report no categories (spec T-24) | claude opus 5.5 (lead; own task); codex reviewer | scripts/ | none | spec T-24 |
+| T-25 | agent-run.py must not write scripts/__pycache__ in the workflow checkout (found in final test run) | claude opus 5.5 (lead; own task) | scripts/ | none | test-agent-run.py checks no bytecode is written |
