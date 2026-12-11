@@ -1,0 +1,9 @@
+diff --git a/sphinx/__init__.py b/sphinx/__init__.py
+index 79df3e0..f066480 100644
+--- a/sphinx/__init__.py
++++ b/sphinx/__init__.py
+@@ -46,3 +46,4 @@
+     finally:
+         del subprocess
+ del _in_development
++# no-op comment for the empty-equivalent check
