@@ -2,9 +2,12 @@
 
 ## Current state
 
-Phase 5 (operational reliability and observability) is built on `claude/project-thread-i1xf6a`, in a
-draft PR to `main` that Tim must approve before merge. Spec: [docs/specs/phase5-reliability.md](../docs/specs/phase5-reliability.md).
+Phase 5 (operational reliability and observability) is merged to `main` (PR 28).
+Spec: [docs/specs/phase5-reliability.md](../docs/specs/phase5-reliability.md).
 Phase 4 (PR 27) is merged; its results are in [docs/phase4-results.md](../docs/phase4-results.md).
+Phase 7 (controlled efficiency benchmark, PR 29) is merged; results in [docs/phase7-results.md](../docs/phase7-results.md).
+In short: Sonnet alone was fastest and solved 4 of 6 workloads; Opus-led builder setups solved 6 of 6 at
+2 to 13 times the time. Prefer the direct path for small, well-specified tasks.
 
 What changed:
 - Codex builds and reviews go through `scripts/agent-run.py`. It refuses the lead's checkout and the
@@ -24,7 +27,7 @@ What changed:
 
 Run the workflow on real tasks from Tim's own software and data engineering projects, with sizes from
 Tim. Use `agent-run.py` for every delegated run so tokens and times are recorded. Before starting:
-1. After the Phase 5 PR merges, run `install.sh update <project>` on each real project, commit the
+1. Run `install.sh update <project>` on each real project, commit the
    migrated `log.csv` and `runs.csv`, and merge `LEAD.md.new` by hand.
 2. Run `install.sh global` so the installed `reviewer` agent picks up the new tool limits (Claude and
    Copilot agents are symlinks to this checkout, so they change when `main` changes).

@@ -1,6 +1,6 @@
 # Project context: Multi-agent workflow
 
-Last updated: 2026-12-09 (Phase 3 run 2, marshmallow). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
+Last updated: 2026-12-11 (Phases 4, 5 and 7 merged). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run.
 
 ## Goal
 Build a multi-agent coding workflow that spreads three allowances sensibly: Claude Pro ($20) and ChatGPT Edu (Codex, about $20 capacity), either of which can lead or build, and free GitHub Copilot as a read-only estimator and cheap first-pass reviewer. Token efficiency matters throughout. The user hits the Claude limit a few times a week. Target machines: a desktop and a Mac; the setup must work on Mac or Windows.
@@ -46,7 +46,10 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - Plan in the claude.ai project, build in a local Claude Code session, hand off with the lead prompt. Claude Code Projects not used for now (uses the plan faster; cloud threads lack the Mac's setup).
 - Copilot usage is not automated for now: `/usage` shows it, and the SDK route would add a dependency for the smallest role. Revisit if credits often run out.
 - Log what each task costs (time, and change in percent left per window, from `scripts/usage.py`) before building the decision card. Gather 4 to 6 tasks first. T-1 has no figures. The logging rule is untested.
-- Build in phases: 1 basics, 2 usage readers and the card, 3 first real project (logged, static rules), 4 Copilot estimator and calibration.
+- Build in phases: 1 basics, 2 usage readers and the card, 3 first real project (logged, static rules), 4 Copilot estimator and calibration, 5 operational reliability, 6 real-project evaluation (next), 7 controlled efficiency benchmark (done before 6).
+- Codex builds and reviews go through `scripts/agent-run.py`, not `/codex:rescue` (Phase 5). Reason: the plugin's forwarder never passes `--cwd`, so Codex ran in the lead's checkout instead of the task worktree.
+- The Claude reviewer has only Read, Grep and Glob, and `scripts/review-guard.py` checks the worktree before and after each review (Phase 5). Reason: a prompt rule alone did not stop edits, and a subagent's `permissionMode` is overridden by the parent's.
+- Do not expand the Copilot calibration set until builder tokens are recorded and real tasks are used (Phase 4 result).
 
 ## Current state
 - Repo: github.com/Timothytran109/Multiagent-workflow (private). `main` includes the audit (PR #5), the audit fixes (PR #6), this file (PR #7), the Claude status line (PR #8), the workflow installed in this repo (PR #10) and the usage reader (PR #11).
@@ -63,7 +66,11 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - Decision card and 30% rule built (T-5, 2026-12-08): `python3 scripts/route.py`, spec `docs/specs/decision-card.md`. Costs come only from the log (median of at least 3 tasks per tier and provider), so it shows a card until enough tasks are logged. Readings older than 15 minutes are not used; typed Claude figures count as current.
 - Phase 3 first run done (2026-12-08): Commit0 tinydb built by one Sonnet agent and by the workflow; both 201/201. The single agent used 4 points of the Claude 5-hour window in 2 minutes; the workflow used 11 Claude points and 14 Codex points in 13 minutes. Details: `docs/phase3-results.md`.
 - Phase 3 second run done (2026-12-09): Commit0 marshmallow (1229 tests, max score 1227), Sonnet lead. Both arms scored the maximum. Single agent: 7 min, +7 Claude 5-hour points. Workflow: 29 min, +15 Claude points, +4 Codex weekly points. Tier 2 review found one real defect again; tier 0 to 1 reviews found one low defect in 8 reviews over two runs. Library and lead model both changed, so the lead's effect is not isolated. Details: `docs/phase3-results-marshmallow.md`.
-- Not built: automatic logging scripts, Phase 4 calibration. An earlier router sketch is not in the repo and does not match the design.
+- Reliability and adaptive execution (PR 24 to 26, 2026-12-09): `scripts/plan.py` picks each task's path (direct, single builder, parallel, dependency-aware) from `TASKS.md` and `claims.md`; `install.sh update` syncs templates into installed projects. Spec `docs/specs/reliability-adaptive.md`.
+- Phase 4 done (PR 27, 2026-12-10): 12 tasks, Codex Sol builders. Copilot size vs elapsed time Spearman 0.67, human sizes 0.66; Copilot added nothing beyond the human sizes; tier was nearly constant; builder tokens unavailable; "Likely files" 96% recall. Not expanded. Details: `docs/phase4-results.md`.
+- Phase 5 done (PR 28, 2026-12-10): `agent-run.py`, `review-guard.py`, `telemetry.py`, `usage.py --compare`, `plan.py --archive`, new time and token columns in `log.csv` and `runs.csv` (migrated by `install.sh update`). The reviewer's write block is only partly verified (the tool limit showed; no write was attempted). Spec `docs/specs/phase5-reliability.md`; handoff for Phase 6 in `.workflow/HANDOFF.md`.
+- Phase 7 done (PR 29, 2026-12-11): 16 runs on 6 workloads. A (Sonnet medium alone) solved 4 of 6 and was fastest on every workload; it failed the two FeatureBench tasks (seaborn 41/52, sphinx 28/35) because it stopped at the given interface. B (Opus lead, one Codex Sol builder, Sonnet reviewer) and C (2 to 3 parallel builders) solved 6 of 6 at 2 to 13 times A's time, because the Opus leads widened the scope. Opus vs Sonnet is a confound. C beat B only on seaborn. No review fix changed a score. Details: `docs/phase7-results.md`, harness in `benchmarks/phase7/`.
+- Not built: Copilot usage reading. An earlier router sketch is not in the repo and does not match the design.
 - Not tested: real Windows, desktop setup, rescuer and escalation, Codex helper at high effort, `--model` in a real handoff, Claude lead calling the Copilot explainer, `claude -p` review call, installed Claude agents called from Codex, PowerShell deny rules, per-call subagent effort (needs Claude Code 2.1.292+).
 - This file lives in the repo at `docs/project-context.md`; that copy is the master.
 - User's access: Claude Pro with Opus 5.5 but not Fable; ChatGPT Edu with GPT-6.2 Sol and Astra (and 6.1 Terra); Copilot Free.
@@ -77,17 +84,15 @@ Build a multi-agent coding workflow that spreads three allowances sensibly: Clau
 - Can claims be enforced on the Codex side as well as the Claude side (hooks)? Unverified.
 - Codex ships built-in `worker` and `explorer` agents; are custom builder agents even needed? Unverified.
 - Should tier 0 to 1 tasks skip review? Weak support from two runs (10 reviews); not decided. Next test: no tier 1 reviews, tier 2 reviews kept.
-- Does `/codex:rescue` receive `--model` and `--effort` as written? Documented by the plugin, not confirmed from a real run. Does `/codex:review` need a model named too?
 - Why did Codex start on Luna while `config.toml` said Sol? Unexplained.
 - First real project, each project's definition of done, and permission settings: deferred by the user.
 
 ## Next steps
-1. Keep logging tasks until each tier and provider has 3 rows, so route.py can estimate costs.
-2. Set up the desktop with `SETUP.md`. For projects installed earlier, copy the new `LEAD.md` rules.
-3. Check the README charts; move the T-3 "allow" rules in `~/.codex/rules/default.rules` aside if not done (both unverified).
-4. Start a usage-tracking project with a ccusage chart (ccusage shows usage, not allowance left).
-5. Phase 3 so far: the workflow cost about 2 to 3 times a single agent for the same score on two libraries a single agent finishes in minutes. Next: a bigger or less known library, or a repeat to see the spread. Or use the workflow only for critical and hard tasks.
-6. Phase 4: check the Copilot estimator's labels against the log.
+1. Phase 6: run the workflow on real tasks from the user's own projects, with sizes from the user and every delegated run through `agent-run.py`. Before that, run `install.sh global` and `install.sh update <project>` and merge `LEAD.md.new` by hand. This also logs the 3 rows per tier and provider that route.py needs.
+2. Phase 7 follow-ups: run A with Opus medium, and A with Sonnet plus one "restore missing dependencies" instruction, on seaborn and sphinx; repeat B and C there. Find workloads that do not hit the score ceiling.
+3. Set up the desktop with `SETUP.md`.
+4. Check the README charts; move the T-3 "allow" rules in `~/.codex/rules/default.rules` aside if not done (both unverified).
+5. Start a usage-tracking project with a ccusage chart (ccusage shows usage, not allowance left).
 
 ## File index
 Repo `Timothytran109/Multiagent-workflow` (branch `main`):
@@ -96,7 +101,11 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `docs/specs/decision-card.md`: spec for the decision card and 30% rule. `docs/specs/install-dry-run.md`: spec for honest dry-run output.
 - `docs/phase3-results.md`: Phase 3 run 1 (tinydb), single agent vs workflow.
 - `docs/phase3-results-marshmallow.md`: Phase 3 run 2 (marshmallow, Sonnet lead), same comparison.
-- `docs/workflow-audit.md`: audit of 2026-12-08 with evidence and a proposed experiment.
+- `docs/workflow-audit.md`: audit of 2026-12-08 with evidence and a proposed experiment (historical; its status table predates Phases 4 to 7).
+- `docs/phase4-results.md`: Phase 4 Copilot estimator calibration. Data and `analyze.py` in `project-log/calibration/`.
+- `docs/phase7-results.md`: Phase 7 benchmark (A, B, C on 6 workloads).
+- `docs/specs/reliability-adaptive.md`, `docs/specs/phase4-calibration.md`, `docs/specs/phase5-reliability.md`, `docs/specs/phase7-benchmark.md`: specs and protocols for those phases. Other specs in `docs/specs/` cover single features (install update, claims hardening, Copilot estimate check).
+- `benchmarks/phase7/`: Phase 7 harness, frozen prompts, run records and reports (paths are for the user's Mac).
 - `README.md`: how-it-works charts, layout, install commands, rules in short, not built yet, unverified. Overlaps this file's Requirements; keep it short.
 - `install.sh`: installs agents globally, adds templates and hooks to a project.
 - `agents/claude/*.md`: software-engineer, data-engineer, reviewer, rescuer (Claude definitions).
@@ -112,6 +121,7 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `scripts/usage.py`, `scripts/test-usage.py`: report Claude and Codex allowance left, and their tests.
 - `scripts/route.py`, `scripts/test-route.py`: decision card and 30% rule, and their tests.
 - `scripts/test-install.sh`: checks that `install.sh --dry-run` changes nothing and reports nothing as done.
+- `scripts/plan.py`: execution path per task, and `--archive` for merged tasks. `scripts/agent-run.py`: runs one Codex or Claude agent in its task worktree and logs a `runs.csv` row. `scripts/review-guard.py`: detects reviewer changes. `scripts/telemetry.py`: Codex session tokens and per-task timing. Each has a `scripts/test-*.py`.
 - `project-log/`: finished tasks.
 - `SETUP.md`: per-machine setup for a person or an agent.
 - `scripts/setup-claude-settings.py`: merges our Claude settings; `--auto-context` resets window sizes.
