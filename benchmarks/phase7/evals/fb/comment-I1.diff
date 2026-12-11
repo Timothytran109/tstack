@@ -1,0 +1,9 @@
+diff --git a/seaborn/__init__.py b/seaborn/__init__.py
+index d1ca975..cbf810b 100644
+--- a/seaborn/__init__.py
++++ b/seaborn/__init__.py
+@@ -19,3 +19,4 @@ _orig_rc_params = mpl.rcParams.copy()
+ 
+ # Define the seaborn version
+ __version__ = "0.14.0.dev0"
++# no-op comment for the empty-equivalent check

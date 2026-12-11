@@ -1,0 +1,6 @@
+{
+ "I2-B-1": {
+  "last_action_utc": "2026-12-10T20:15:19Z",
+  "reason": "lead called ScheduleWakeup(1800 s) at 20:02:55; work ended 20:15:19 (last transcript event before the idle wait); process exited 20:33:05 after the wakeup fired. e2e = start_utc to last_action_utc."
+ }
+}
