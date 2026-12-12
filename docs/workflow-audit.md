@@ -1,5 +1,7 @@
 # Workflow audit (2026-12-08, revision 2)
 
+> Historical record. The status table below predates the decision card, Phases 4, 5 and 7. For the current state, read [project-context.md](project-context.md).
+
 Read-only audit. No code or config was changed. Tags: **[F]** fact (from a file, a run or a source), **[I]** inference, **[O]** opinion.
 
 Terms: *lead* is the agent you talk to. *Builder* writes the code. *Handoff* is one agent passing a task to another process. *Token* is the unit the providers meter. *Worktree* is a second working folder for the same git repo, on its own branch.

@@ -3,7 +3,7 @@
 Either Claude (Opus or Sonnet) or Codex (Astra or Sol) can lead. The lead picks the builder per task. Copilot estimates and does cheap first-pass review.
 Each role exists on both the Claude and Codex side so a task can switch providers unchanged.
 
-**New machine? Follow [SETUP.md](SETUP.md).**
+**New machine? Follow [SETUP.md](SETUP.md).** What the benchmarks found so far: [Results so far](#results-so-far).
 
 ## Architecture
 ```mermaid
@@ -13,7 +13,7 @@ flowchart TD
     L --> CL
     L --> CX
     subgraph CL["Claude subagents"]
-        C1["software-engineer<br/>Sonnet medium or high"] ~~~ C2["data-engineer<br/>Sonnet medium or high"] ~~~ C3["reviewer<br/>Sonnet high, instructed not to edit"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"]
+        C1["software-engineer<br/>Sonnet medium or high"] ~~~ C2["data-engineer<br/>Sonnet medium or high"] ~~~ C3["reviewer<br/>Sonnet high, Read, Grep, Glob only"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"]
     end
     subgraph CX["Codex subagents"]
         X1["software-engineer<br/>Sol medium or high"] ~~~ X2["data-engineer<br/>Sol medium or high"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high, Astra if needed"]
@@ -21,7 +21,8 @@ flowchart TD
 ```
 The lead picks builder effort per task: medium by default, high for harder work. Reviewer and rescuer
 effort shown is the agent file's setting.
-From a Claude lead, Codex roles are used by pasting their instructions into the plugin call.
+Codex builds and reviews run through `scripts/agent-run.py`, which starts `codex exec` in the task worktree
+with the right sandbox (see "Running agents" below).
 
 ## How it works
 One task, start to finish:
@@ -64,7 +65,8 @@ flowchart LR
     F -->|"only you decide"| M["main"]
 ```
 
-Usage-based routing (the decision card and the 30% rule) is not built yet, so it is not in the charts.
+Two scripts support these choices: `scripts/route.py` (the decision card and the 30% rule) and
+`scripts/plan.py` (direct, single-builder or parallel path per task). Both are described below.
 
 ## Layout
 - `agents/claude/` software-engineer, data-engineer, reviewer, rescuer (Markdown)
@@ -74,7 +76,9 @@ Usage-based routing (the decision card and the 30% rule) is not built yet, so it
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
 - `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits); usage, route, plan, telemetry, agent-run, review-guard (see below)
-- `docs/` workflow audit
+- `docs/` [project context](docs/project-context.md) (read first), feature specs in `docs/specs/`, phase results (below)
+- `benchmarks/phase7/` Phase 7 benchmark harness, run records and reports (kept as a record, not a ready-to-run tool)
+- `project-log/` finished tasks, handoffs, Phase 4 calibration data and analysis
 
 ## Use
 ```
@@ -159,9 +163,27 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
   the lead does. Approve `claude -p` calls when asked. Do not switch the sandbox off.
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).
 
-## Not built yet
-Phase 4: Copilot estimator calibration from the per-task log.
+## Results so far
+Each phase's write-up has the method, numbers and limits. All are exploratory: one run per setup.
+
+| Phase | What was tested | Main finding | Write-up |
+|---|---|---|---|
+| 3 | One Sonnet agent vs the full workflow on Commit0 tinydb and marshmallow | Same score; the workflow took 4 to 6 times as long (2 vs 13 min, 7 vs 29 min) and 2 to 3 times the Claude 5-hour points, plus Codex | [tinydb](docs/phase3-results.md), [marshmallow](docs/phase3-results-marshmallow.md) |
+| 4 | Copilot size and tier estimates on 12 tasks | Size tracked time as well as human sizes (Spearman 0.67 vs 0.66) but added nothing beyond them; tier barely varied. Not expanded | [phase4-results.md](docs/phase4-results.md) |
+| 5 | Operational reliability | Builds run in the right worktree (`agent-run.py`), reviewer is tool-limited and checked (`review-guard.py`), times and tokens logged per run | [spec](docs/specs/phase5-reliability.md) |
+| 7 | A: Sonnet alone. B: Opus lead, one Codex builder, Sonnet reviewer. C: same with 2 to 3 parallel builders. 6 workloads | A solved 4 of 6 and was fastest everywhere. B and C solved 6 of 6 at 2 to 13 times A's time. The gain likely came from the Opus lead's planning (Opus vs Sonnet is a confound). Parallel builders paid off only when the work after the base task was large and divisible (1 of 4) | [phase7-results.md](docs/phase7-results.md) |
+
+What this means for use today: for small, well-specified tasks and familiar code, let the lead do the work
+directly (LEAD.md already sends tier 0 to 1 tasks of one or two files down the direct path). Delegate when a
+task is underspecified and needs planning. Use parallel builders only when the remaining work splits into
+large, similar-sized parts.
+
+## Next
+- Phase 6: run the workflow on real tasks from your own projects, with every delegated run through
+  `agent-run.py` so tokens and times are recorded (see `.workflow/HANDOFF.md`).
+- Phase 7 follow-ups: run Opus alone and Sonnet with a "restore missing dependencies" instruction on the two
+  FeatureBench tasks, to separate the lead model from delegation; repeat B and C there for a spread.
 
 ## Unverified
-Whether `/codex:rescue` can target a named Codex agent (research says no; paste role text into the task).
+Whether `/codex:rescue` can target a named Codex agent (research says no). Builds no longer use it.
 The `claude -p` commands in `.workflow/LEAD.md`. PowerShell deny rules. Copilot flags in `scripts/copilot-estimate.sh`. Astra's exact model ID (see `codex debug models`).
