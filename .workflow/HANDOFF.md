@@ -23,14 +23,19 @@ What changed:
 - The installer skips `.DS_Store` and other OS metadata.
 - The Phase 4 analysis runs from a fresh checkout.
 
-## Next task: Phase 6, real-project evaluation
+## Next task: PR (b), rule changes
 
-Run the workflow on real tasks from Tim's own software and data engineering projects, with sizes from
-Tim. Use `agent-run.py` for every delegated run so tokens and times are recorded. Before starting:
+The 2026-12-11 and 2026-12-14 reviews changed the requirements. Read `docs/project-context.md`
+(Requirements, items marked (b)) and `docs/decisions.md` (2026-12-14) first. PR (b) changes
+`AGENTS.md`, `templates/zone-AGENTS.md`, `LEAD.md` and their templates, adds role instructions to
+Codex runs in `agent-run.py` (with a test), and updates the matching parts of `README.md` and `SETUP.md`.
+
+After (b) is merged, PR (c) runs through the workflow in a fresh local lead session: spec template,
+agents cut from 8 to 4, a `skills/` folder (`/plan`, probe, data engineering) and `install.sh`
+installing the skills (a critical zone). Then Phase 6, real-project evaluation:
 1. Run `install.sh update <project>` on each real project, commit the
    migrated `log.csv` and `runs.csv`, and merge `LEAD.md.new` by hand.
-2. Run `install.sh global` so the installed `reviewer` agent picks up the new tool limits (Claude and
-   Copilot agents are symlinks to this checkout, so they change when `main` changes).
+2. Run `install.sh global` so installed agents and skills match `main`.
 3. Decide with Tim how many tasks and which projects. Do not expand the Phase 4 calibration set.
 
 ## Known limitations (verified 2026-12-10)
@@ -52,6 +57,5 @@ Tim. Use `agent-run.py` for every delegated run so tokens and times are recorded
 ## Context for the next lead
 
 - Read AGENTS.md and LEAD.md before acting. Get Tim's approval before merging to `main`.
-- The duplicate remote branch `feature/phase-4-calibration` is still there; delete only if Tim says so.
 - Disposable smoke-test repos are in `~/Projects/phase5-smoke` on the Mac; task worktrees
   `../Multiagent-workflow-T-16` to `-T-24` can be removed after the PR merges.
