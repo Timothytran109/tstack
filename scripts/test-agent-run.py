@@ -324,6 +324,14 @@ class AgentRunTests(unittest.TestCase):
                 self.assertIn("--role rescuer requires --agent builder", result.stderr)
                 self.assertFalse(self.calls.exists())
 
+    def test_claude_builder_and_reviewer_require_an_agent(self):
+        for role in ("builder", "reviewer"):
+            with self.subTest(role=role):
+                result = self.invoke("claude", role=role)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("--agent is required", result.stderr)
+                self.assertFalse(self.calls.exists())
+
     def test_agent_failure_is_logged_and_status_is_preserved(self):
         result = self.invoke(env={"FAKE_STATUS": "17", "FAKE_BAD_OUTPUT": "1"})
         self.assertEqual(result.returncode, 17, result.stderr)

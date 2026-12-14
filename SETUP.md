@@ -33,7 +33,7 @@ If `claude` is not found on Mac: `echo 'export PATH="$HOME/.local/bin:$PATH"' >>
 - Codex: `codex login` with the ChatGPT account, then `codex login status`.
 - Copilot: run `copilot`, type `/login`, then `/exit`.
 
-## 3. Get this repo and install the agents
+## 3. Get this repo and install the agents and skills
 On Windows run these in Git Bash, and use `python` if `python3` is not found.
 Keep the clone outside synced folders such as OneDrive, and do not move it afterwards.
 
@@ -42,6 +42,14 @@ Keep the clone outside synced folders such as OneDrive, and do not move it after
     ./install.sh global --dry-run     # prints only; changes nothing
     ./install.sh global
 
+`global` links the agents into `~/.claude/agents`, `~/.codex/agents` and `~/.copilot/agents`, and the
+skills (`spec`, `probe`, `data-engineering`) into `~/.claude/skills` and `~/.agents/skills` (Codex).
+It moves any different file already there, and the retired agents (`software-engineer`,
+`data-engineer`, `rescuer`, `estimator`), to `<name>.bak.<timestamp>`.
+
+The `spec` skill needs Matt Pocock's `grilling` skill in both tools. In Claude Code it comes with the
+`mattpocock-skills` plugin; install the same plugin in Codex. Check: in a project, run `/spec` in
+Claude Code and `$spec` in Codex; each says whether `grilling` is available.
 
 ## 4. Settings
 - Claude Code (Sonnet default, deny rules for all projects):
@@ -99,6 +107,10 @@ model, effort, session id, five token columns, token source). Old rows keep thei
 fields, which mean "not recorded"; a backup is kept as `<file>.bak.<timestamp>`. A file with another
 header is listed under "Merge by hand". Commit the migrated files on a feature branch. Then merge
 `.workflow/LEAD.md.new` by hand: Codex builds now go through `scripts/agent-run.py`, not `/codex:rescue`.
+
+After PR (c), rerun `install.sh global` (it installs the skills and backs up the retired agents), and
+merge `.workflow/LEAD.md.new` by hand if the project's `LEAD.md` was edited: it adds the `spec` skill
+at the start and the probe pass. The spec template is replaced the same way as `LEAD.md`.
 
 From 2026-12-14, `LEAD.md` holds the quality-first rules (real-result check, review triggers, model
 choice) and points to step procedures in `procedures/` of this repo. `AGENTS.md` belongs to the project
