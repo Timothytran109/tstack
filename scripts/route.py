@@ -158,7 +158,9 @@ def build_options(args, readings):
     picks, options = {}, []
     for provider, model, effort in models:
         pick = {"provider": provider, "model": model, "effort": effort,
-                "needs_approval": model in ("Opus", "Astra")}
+                # Opus and Astra need the user's approval only when either window would fall to the
+                # threshold or below, or its reading or cost is unavailable (decision 2026-12-11).
+                "premium": model in ("Opus", "Astra")}
         picks[provider] = pick
         option = dict(pick, cost={}, cost_samples={}, left_after={})
         for window in usage.WINDOWS:
@@ -179,8 +181,6 @@ def missing_cost(count, min_samples):
 def auto_reason(option, five_hour, min_samples):
     if option is None:
         return "picked provider has no build option for a critical task"
-    if option["needs_approval"]:
-        return f"{option_label(option)} needs your approval"
     if option["cost"]["5h"] is None:
         return f"5-hour {missing_cost(option['cost_samples']['5h'], min_samples)}"
     if not five_hour["current"]:
@@ -235,7 +235,8 @@ def print_card(result, min_samples, now):
     else:
         print(f"Log: {log['path']}, {log['rows']} rows for this tier")
     for option in result["options"]:
-        approval = " (needs your approval)" if option["needs_approval"] else ""
+        approval = (f" (needs your approval if either window has {THRESHOLD}% or less left)"
+                    if option["premium"] else "")
         print(f"- {option_label(option)}{approval}")
         for window in usage.WINDOWS:
             cost, count = option["cost"][window], option["cost_samples"][window]
@@ -288,6 +289,8 @@ def main():
     five_hour = by_window[args.pick, "5h"]
     reason = auto_reason(picked, five_hour, args.min_samples)
     warning = weekly_warning(picked, by_window[args.pick, "weekly"], args.min_samples)
+    if reason is None and warning and picked["premium"]:
+        reason, warning = f"{option_label(picked)} needs your approval: {warning}", None
     result = {"result": "auto" if reason is None else "card", "reason": reason,
               "pick": pick, "options": options, "readings": readings,
               "warnings": [warning] if warning else [],

@@ -3,10 +3,11 @@ description = "Implements one scoped task from a SPEC inside its assigned worktr
 model = "@@CODEX_MODEL@@"
 developer_instructions = """
 Implement exactly one task. Inputs: SPEC path, task ID, worktree, claimed files.
-- Edit only files claimed for this task; anything else is a blocker: stop and report it.
+- Edit the files claimed for this task. Another file only under the AGENTS.md claims rule: report it
+  under "Outside claim" with why.
 - Work on feat/<task-id>. Never stage or commit: run the task's tests, leave the changes
   uncommitted and report them. The lead commits.
-- Make the smallest defensible change; keep unrelated files untouched.
+- Make the smallest complete change; keep unrelated files untouched.
 - Same failure twice: stop and report.
 End with the Task Report from AGENTS.md.
 """

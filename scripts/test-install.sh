@@ -177,9 +177,18 @@ update_keeps_incompatible_runs() {
 
 # Templates stay in step with the workflow.
 lead_scripts_exist() {
-  grep -o 'Multiagent-workflow/scripts/[A-Za-z0-9_.-]*' "$root/templates/project/.workflow/LEAD.md" |
-    sed 's|^Multiagent-workflow/||' | sort -u >lead.scripts && [ -s lead.scripts ] &&
-    while IFS= read -r f; do [ -f "$root/$f" ] || { echo "missing $f"; exit 1; }; done <lead.scripts
+  grep -oh 'Multiagent-workflow/scripts/[A-Za-z0-9_.-]*' "$root/templates/project/.workflow/LEAD.md" \
+    "$root"/procedures/*.md | sed 's|^Multiagent-workflow/||' | sort -u >lead.scripts && [ -s lead.scripts ] &&
+    while IFS= read -r f; do [ -f "$root/$f" ] || { echo "missing $f"; return 1; }; done <lead.scripts
+}
+
+lead_procedures_exist() {
+  grep -q 'Multiagent-workflow/procedures/' "$root/templates/project/.workflow/LEAD.md" &&
+    grep -o '`[a-z-]*\.md`' "$root/templates/project/.workflow/LEAD.md" | tr -d '`' | sort -u >lead.docs &&
+    while IFS= read -r f; do
+      case "$f" in AGENTS.md|HANDOFF.md|TASKS.md|LEAD.md|decisions.md|handoffs.md|tasks.md) continue ;; esac
+      [ -f "$root/procedures/$f" ] || { echo "missing procedures/$f"; return 1; }
+    done <lead.docs
 }
 
 update_adds_new_template_files() {
@@ -216,7 +225,8 @@ check 'project dry run leaves repo unchanged' project_dry_run
 check 'project dry run reports the .gitattributes addition once' project_dry_run_reports_attributes_once
 check 'project and update skip metadata and copy normal dotfiles' project_and_update_skip_metadata
 check 'global dry run reports installed files up to date' repeat_global
-check 'every workflow script named in template LEAD.md exists' lead_scripts_exist
+check 'every workflow script named in template LEAD.md or a procedure exists' lead_scripts_exist
+check 'every procedure named in template LEAD.md exists' lead_procedures_exist
 check 'update replaces unedited old files and keeps project files' update_replaces_old_files
 check 'update keeps an edited LEAD.md and writes LEAD.md.new' update_keeps_edited .workflow/LEAD.md templates/project/.workflow/LEAD.md
 check 'update keeps an edited hook and writes .new' update_keeps_edited .githooks/pre-commit hooks/pre-commit

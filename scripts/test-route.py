@@ -86,7 +86,7 @@ class DecisionCard(unittest.TestCase):
         self.assertIsNone(result["reason"])
         self.assertEqual(result["warnings"], [])
         self.assertEqual(result["pick"], {"provider": "codex", "model": "Sol", "effort": "medium",
-                                          "needs_approval": False})
+                                          "premium": False})
         self.assertEqual(result["options"][1], dict(result["pick"], cost={"5h": 4, "weekly": 1},
                                                     cost_samples={"5h": 3, "weekly": 3},
                                                     left_after={"5h": 90, "weekly": 98}))
@@ -246,7 +246,7 @@ class DecisionCard(unittest.TestCase):
         result = self.decision("--critical")
         self.assertEqual(result["result"], "auto")
         self.assertEqual(result["pick"], {"provider": "codex", "model": "Sol", "effort": "high",
-                                          "needs_approval": False})
+                                          "premium": False})
         self.assertEqual(len(result["options"]), 1)
         self.assertEqual(result["options"][0]["cost"]["5h"], 4)
         rejected = self.decision("--critical", pick="claude")
@@ -255,15 +255,27 @@ class DecisionCard(unittest.TestCase):
         self.assertEqual(rejected["options"], result["options"])
         self.assertIn("no build option", rejected["reason"])
 
-    def test_tier_three_requires_approval(self):
+    def test_tier_three_is_automatic_when_both_windows_keep_room(self):
         self.codex()
         self.codex_cost(tier=3)
         result = self.decision(tier=3)
-        self.assertEqual(result["result"], "card")
-        self.assertIn("needs your approval", result["reason"])
-        self.assertEqual([(o["model"], o["effort"], o["needs_approval"]) for o in result["options"]],
+        self.assertEqual(result["result"], "auto")
+        self.assertEqual(result["warnings"], [])
+        self.assertEqual([(o["model"], o["effort"], o["premium"]) for o in result["options"]],
                          [("Opus", "medium", True), ("Astra", None, True)])
-        self.assertEqual(self.run_script(tier=3).stdout.count("(needs your approval)"), 2)
+        self.assertTrue(self.run_script(tier=3).stdout.startswith("AUTO: codex Astra"))
+
+    def test_tier_three_needs_approval_when_weekly_is_low_or_unknown(self):
+        self.codex_cost(tier=3)
+        cases = ((31, "weekly after the task: 30% left"), (None, "weekly reading unavailable"))
+        for weekly, message in cases:
+            with self.subTest(weekly=weekly):
+                self.codex(weekly=weekly)
+                result = self.decision(tier=3)
+                self.assertEqual(result["result"], "card")
+                self.assertIn("codex Astra needs your approval: " + message, result["reason"])
+                self.assertEqual(result["warnings"], [])
+                self.assertEqual(self.run_script(tier=3).stdout.count("(needs your approval if"), 2)
 
     def test_weekly_warnings_do_not_block_auto(self):
         self.codex_cost()
