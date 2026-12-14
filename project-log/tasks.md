@@ -26,3 +26,4 @@
 | T-24 | telemetry.py record-run: total-only token figures from tools that report no categories (spec T-24) | claude opus 5.5 (lead; own task); codex reviewer | scripts/ | none | spec T-24 |
 | T-25 | agent-run.py must not write scripts/__pycache__ in the workflow checkout (found in final test run) | claude opus 5.5 (lead; own task) | scripts/ | none | test-agent-run.py checks no bytecode is written |
 | T-26 | agents cut to builder + reviewer, rescuer instructions in rescue.md (docs/specs/planning-agents-skills.md) | tbd | agents/, scripts/, procedures/ | none | criteria 6-10 |
+| T-27 | spec, probe, data-engineering skills and new spec template (docs/specs/planning-agents-skills.md) | tbd | skills/, docs/specs/, templates/ | none | criteria 11-15 |
