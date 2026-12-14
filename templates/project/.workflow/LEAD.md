@@ -9,7 +9,8 @@ reach its step: `calling-agents.md`, `review.md`, `logging.md`, `rescue.md`, `co
 
 ## Starting
 Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md`. They carry state between leads.
-Read the feature's spec. If it has run settings (maturity, check-in level, pace, learning, models),
+Read the feature's spec; if there is none, or the user asks to plan, run the `spec` skill first.
+If the spec has run settings (maturity, check-in level, pace, learning, models),
 follow them. The user owns the goal, acceptance criteria, constraints and non-goals: change them only
 with the user. Record any other deviation, with why, in `docs/decisions.md`.
 Before delegating, write the spec's technical parts, the task row and the claim.
@@ -115,6 +116,13 @@ result), or it is a retry or rescue. Otherwise log the verdict as `none`.
 - Reviewers never edit. Act on a finding only after you confirm it at the file and line, or with a
   failing test.
 - How to run a review and the guard around it: `review.md`. Log its verdict in `verdict`.
+
+## Probe pass (once per feature)
+When every task of a feature is merged into the feature branch and the integration check passes, run
+the `probe` skill on it, unless the spec's maturity is prototype. Use the other provider than the one
+that built most of the feature. Run it as a task of its own: task row, a claim on test files only, a
+worktree from the feature branch, `agent-run.py --role builder` with a prompt that asks for the `probe`
+skill. Each failing test is a finding: confirm it, then fix it through the normal task flow.
 
 ## Logging (every task, including ones you did yourself)
 Add one row to `.workflow/log.csv` and one row per agent run to `.workflow/runs.csv`. Write

@@ -14,13 +14,12 @@ sys.dont_write_bytecode = True
 from telemetry import RUN_HEADER, UNAVAILABLE
 
 RUNNER = pathlib.Path(__file__).resolve().with_name("agent-run.py")
+RESCUE_PROCEDURE = pathlib.Path("procedures/rescue.md")
 PROMPT = "Review this fixture.\nSecond line.\n"
 # First line of each Codex agent file's developer_instructions; agent-run.py puts them before the prompt.
 CODEX_FIRST_LINE = {
-    "software-engineer": "Implement exactly one task. Inputs:",
-    "data-engineer": "Implement exactly one data task.",
+    "builder": "Implement exactly one task. Inputs:",
     "reviewer": "You review; you never edit files, stage, or commit.",
-    "rescuer": "Diagnose before changing anything.",
 }
 FAKE_AGENT = """#!/usr/bin/env python3
 import json
@@ -109,17 +108,16 @@ class AgentRunTests(unittest.TestCase):
         return result.stdout.rstrip("\n")
 
     def invoke(self, provider="codex", role="builder", worktree=None, cwd=None, task="T-22",
-               explicit_runs=True, env=None, model="fixture-model", effort="medium", agent=None):
+               explicit_runs=True, env=None, model="fixture-model", effort="medium", agent=None,
+               runner=RUNNER):
         command = [
-            sys.executable, RUNNER, provider, "--task", task, "--role", role,
+            sys.executable, runner, provider, "--task", task, "--role", role,
             "--worktree", worktree or self.target, "--model", model,
             "--effort", effort, "--prompt-file", self.prompt,
         ]
         if explicit_runs:
             command += ["--runs", self.runs, "--attempt", "2"]
-        if provider == "claude":
-            command += ["--agent", agent or "fixture-agent"]
-        elif agent:
+        if agent is not None:
             command += ["--agent", agent]
         return subprocess.run(command, cwd=cwd or self.lead, env={**self.env, **(env or {})},
                               capture_output=True, text=True)
@@ -128,16 +126,36 @@ class AgentRunTests(unittest.TestCase):
         with (path or self.runs).open(encoding="utf-8", newline="") as stream:
             return list(csv.DictReader(stream))
 
-    def call(self, codex_agent=None):
+    def call(self, codex_agent=None, rescue=False):
         record = json.loads(self.calls.read_text(encoding="utf-8"))
         self.assertEqual(record["cwd"], str(self.target))
+        prompt = record["prompt"]
+        if rescue:
+            procedure = (RUNNER.parents[1] / RESCUE_PROCEDURE).read_text(encoding="utf-8")
+            _, _, section = procedure.partition("\n## Rescuer instructions\n")
+            instructions = section.partition("\n## ")[0].strip()
+            self.assertTrue(instructions.startswith("Diagnose before changing anything."))
+            prefix = instructions + "\n\n"
+            self.assertTrue(prompt.startswith(prefix), prompt)
+            self.assertNotIn("Call the rescuer from the other provider", prompt)
+            prompt = prompt.removeprefix(prefix)
         if record["provider"] == "codex":
-            instructions, separator, prompt = record["prompt"].rpartition("\n\n" + PROMPT)
+            instructions, separator, prompt = prompt.rpartition("\n\n" + PROMPT)
             self.assertEqual((separator, prompt), ("\n\n" + PROMPT, ""), "prompt must end with the file")
             self.assertTrue(instructions.startswith(CODEX_FIRST_LINE[codex_agent]), instructions[:80])
         else:
-            self.assertEqual(record["prompt"], PROMPT)
+            self.assertEqual(prompt, PROMPT)
         return record
+
+    def runner_with_rescue_procedure(self, contents):
+        runner = self.root / "workflow" / "scripts" / RUNNER.name
+        runner.parent.mkdir(parents=True, exist_ok=True)
+        for name in (RUNNER.name, "telemetry.py"):
+            (runner.parent / name).write_bytes(RUNNER.with_name(name).read_bytes())
+        procedure = runner.parents[1] / RESCUE_PROCEDURE
+        procedure.parent.mkdir(exist_ok=True)
+        procedure.write_text(contents, encoding="utf-8")
+        return runner
 
     def test_does_not_write_bytecode_next_to_the_script(self):
         cache = RUNNER.parent / "__pycache__" / f"telemetry.{sys.implementation.cache_tag}.pyc"
@@ -201,7 +219,7 @@ class AgentRunTests(unittest.TestCase):
                 result = self.invoke(role=role)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout)["thread_id"], "fixture-codex")
-                call = self.call({"builder": "software-engineer", "rescuer": "rescuer"}[role])
+                call = self.call("builder", rescue=role == "rescuer")
                 self.assertEqual(call["provider"], "codex")
                 self.assertEqual(call["args"], [
                     "exec", "--json", "--cd", str(self.target), "--sandbox", "workspace-write",
@@ -232,9 +250,9 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(int(row["minutes"]), int(row["seconds"]) // 60)
 
     def test_codex_named_agent_instructions_start_the_prompt(self):
-        result = self.invoke(agent="data-engineer")
+        result = self.invoke(agent="reviewer")
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.call("data-engineer")
+        self.call("reviewer")
 
     def test_codex_unknown_or_invalid_agent_is_refused_before_the_agent_starts(self):
         for agent in ("no-such-agent", "../reviewer"):
@@ -248,10 +266,10 @@ class AgentRunTests(unittest.TestCase):
         runs = self.lead / ".workflow" / "runs.csv"
         runs.parent.mkdir()
         runs.write_bytes(RUN_HEADER + b"\n")
-        result = self.invoke("claude", cwd=runs.parent, explicit_runs=False)
+        result = self.invoke("claude", cwd=runs.parent, explicit_runs=False, agent="builder")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.call()["args"], [
-            "-p", "--output-format", "json", "--agent", "fixture-agent", "--model",
+            "-p", "--output-format", "json", "--agent", "builder", "--model",
             "fixture-model", "--effort", "medium", "--permission-mode", "acceptEdits",
         ])
         row, = self.rows(runs)
@@ -263,13 +281,56 @@ class AgentRunTests(unittest.TestCase):
         }.items():
             self.assertEqual(row[field], expected, field)
 
-    def test_claude_rescuer_accepts_edits(self):
-        result = self.invoke("claude", role="rescuer")
+    def test_claude_rescuer_uses_builder_with_rescue_instructions_and_accepts_edits(self):
+        for agent in (None, "builder"):
+            with self.subTest(agent=agent):
+                result = self.invoke("claude", role="rescuer", agent=agent)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.call(rescue=True)["args"], [
+                    "-p", "--output-format", "json", "--agent", "builder", "--model",
+                    "fixture-model", "--effort", "medium", "--permission-mode", "acceptEdits",
+                ])
+
+    def test_rescue_prompt_stops_at_the_next_level_two_heading(self):
+        instructions = "Diagnose first.\n\n### Details\nReproduce it."
+        runner = self.runner_with_rescue_procedure(
+            f"# Rescue\n\n## Lead steps\nLead before.\n\n## Rescuer instructions\n\n"
+            f"{instructions}\n\n## Verification\nLead after.\n"
+        )
+        result = self.invoke("claude", role="rescuer", agent="builder", runner=runner)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(self.call()["args"], [
-            "-p", "--output-format", "json", "--agent", "fixture-agent", "--model",
-            "fixture-model", "--effort", "medium", "--permission-mode", "acceptEdits",
-        ])
+        call = json.loads(self.calls.read_text(encoding="utf-8"))
+        self.assertEqual(call["prompt"], instructions + "\n\n" + PROMPT)
+
+    def test_rescuer_refuses_missing_or_empty_instructions_before_launch(self):
+        for contents in ("## Lead steps\nLead only.\n",
+                         "## Rescuer instructions\n \n\n## Lead steps\nLead only.\n"):
+            runner = self.runner_with_rescue_procedure(contents)
+            for provider in ("codex", "claude"):
+                with self.subTest(contents=contents, provider=provider):
+                    result = self.invoke(provider, role="rescuer", agent="builder", runner=runner)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn("missing or empty '## Rescuer instructions'", result.stderr)
+                    self.assertIn(str(RESCUE_PROCEDURE), result.stderr)
+                    self.assertFalse(self.calls.exists())
+        self.assertEqual(self.rows(), [])
+        self.assertFalse((self.target / ".agent-tmp").exists())
+
+    def test_rescuer_refuses_an_agent_other_than_builder(self):
+        for provider in ("codex", "claude"):
+            with self.subTest(provider=provider):
+                result = self.invoke(provider, role="rescuer", agent="reviewer")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("--role rescuer requires --agent builder", result.stderr)
+                self.assertFalse(self.calls.exists())
+
+    def test_claude_builder_and_reviewer_require_an_agent(self):
+        for role in ("builder", "reviewer"):
+            with self.subTest(role=role):
+                result = self.invoke("claude", role=role)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("--agent is required", result.stderr)
+                self.assertFalse(self.calls.exists())
 
     def test_agent_failure_is_logged_and_status_is_preserved(self):
         result = self.invoke(env={"FAKE_STATUS": "17", "FAKE_BAD_OUTPUT": "1"})
@@ -296,11 +357,12 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(row["result"], "done")
 
     def test_claude_reviewer_edit_is_rejected_even_if_agent_fails(self):
-        result = self.invoke("claude", role="reviewer", env={"FAKE_EDIT": "1", "FAKE_STATUS": "17"})
+        result = self.invoke("claude", role="reviewer", agent="reviewer",
+                             env={"FAKE_EDIT": "1", "FAKE_STATUS": "17"})
         self.assertEqual(result.returncode, 3, result.stderr)
         self.assertIn("status file changed", result.stderr)
         self.assertEqual(self.call()["args"], [
-            "-p", "--output-format", "json", "--agent", "fixture-agent", "--model",
+            "-p", "--output-format", "json", "--agent", "reviewer", "--model",
             "fixture-model", "--effort", "medium", "--permission-mode", "dontAsk",
             "--allowedTools", "Read,Grep,Glob",
         ])
@@ -311,7 +373,7 @@ class AgentRunTests(unittest.TestCase):
     def test_interrupted_reviewer_is_verified_and_logged_with_exit_130(self):
         for edit in ("", "1"):
             with self.subTest(edit=edit):
-                result = self.invoke("claude", role="reviewer",
+                result = self.invoke("claude", role="reviewer", agent="reviewer",
                                      env={"FAKE_INTERRUPT": "1", "FAKE_EDIT": edit})
                 self.assertEqual(result.returncode, 130, result.stderr)
                 self.assertNotIn("Traceback", result.stderr)

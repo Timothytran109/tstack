@@ -13,14 +13,24 @@ flowchart TD
     L --> CL
     L --> CX
     subgraph CL["Claude subagents"]
-        C1["software-engineer<br/>Sonnet medium or high"] ~~~ C2["data-engineer<br/>Sonnet medium or high"] ~~~ C3["reviewer<br/>Sonnet high, Read, Grep, Glob only"] ~~~ C4["rescuer<br/>Sonnet high, Opus if needed"]
+        C1["builder<br/>Sonnet medium or high"] ~~~ C3["reviewer<br/>Sonnet high, Read, Grep, Glob only"]
     end
     subgraph CX["Codex subagents"]
-        X1["software-engineer<br/>Sol medium or high"] ~~~ X2["data-engineer<br/>Sol medium or high"] ~~~ X3["reviewer<br/>Sol high"] ~~~ X4["rescuer<br/>Sol high, Astra if needed"]
+        X1["builder<br/>Sol medium or high"] ~~~ X3["reviewer<br/>Sol high"]
     end
 ```
-The lead picks builder effort per task: medium by default, high for harder work. Reviewer and rescuer
-effort shown is the agent file's setting.
+The lead picks builder effort per task: medium by default, high for harder work. Reviewer effort shown
+is the agent file's setting. A rescue runs the builder with the rescuer instructions from
+`procedures/rescue.md` (Sonnet high or Sol high, Opus or Astra if it escalates).
+
+Skills cover jobs that happen only sometimes. `install.sh global` installs them into Claude Code and
+Codex:
+- `spec`: plans a feature and writes the user's sections of its spec (`/spec` in Claude, `$spec` in
+  Codex). Needs Matt Pocock's `grilling` skill.
+- `probe`: once per feature, the other provider tries to break the integrated result and writes
+  failing tests only. Off for prototypes.
+- `data-engineering`: rules for schema, migration, pipeline and query tasks. The lead asks the builder
+  to use it in the task prompt.
 Codex builds and reviews run through `scripts/agent-run.py`, which starts `codex exec` in the task worktree
 with the right sandbox and puts the role's instructions from `agents/codex/` into the prompt (see
 "Running agents" below). Copilot has no routine role: open it yourself (`copilot --agent explainer`) to
@@ -31,7 +41,8 @@ One task, start to finish:
 
 ```mermaid
 flowchart TD
-    U["You: describe the task"] --> L["Lead: spec, task row, claim<br/>on feature/name"]
+    U["You: describe the task"] --> SP["spec skill: interview,<br/>your sections of the spec"]
+    SP --> L["Lead: technical sections,<br/>task row, claim on feature/name"]
     L --> P["Lead: pick builder and effort<br/>(small tasks: lead does them itself)"]
     P --> B["Builder: edit and test<br/>in a worktree on feat/task-id"]
     B --> V["Lead: runs the tests and the<br/>real-result check itself"]
@@ -72,9 +83,10 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 `scripts/plan.py` (direct, single-builder or parallel path per task). Both are described below.
 
 ## Layout
-- `agents/claude/` software-engineer, data-engineer, reviewer, rescuer (Markdown)
-- `agents/codex/` the same four roles (TOML, model IDs filled from `config/models.env`)
-- `agents/copilot/` read-only explainer (for you to use directly) and the retired estimator
+- `agents/claude/` builder, reviewer (Markdown)
+- `agents/codex/` the same two roles (TOML, model IDs filled from `config/models.env`)
+- `agents/copilot/` read-only explainer (for you to use directly); `agents/retired/` earlier agents
+- `skills/` spec, probe, data-engineering (installed into `~/.claude/skills` and `~/.agents/skills`)
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
 - `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window)
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
@@ -86,7 +98,7 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 
 ## Use
 ```
-./install.sh global            # agents into ~/.claude, ~/.codex, ~/.copilot
+./install.sh global            # agents into ~/.claude, ~/.codex, ~/.copilot; skills into ~/.claude/skills, ~/.agents/skills
 ./install.sh project ~/code/x  # templates and hooks into a project (needs git init)
 ./scripts/models-check.sh      # every ~2 weeks
 sh scripts/test-hooks.sh       # after changing a hook
@@ -188,8 +200,7 @@ task is underspecified and needs planning. Use parallel builders only when the r
 large, similar-sized parts.
 
 ## Next
-See [project context](docs/project-context.md#next-steps): a planning interview skill, a probe pass and
-fewer agents (PR c), then Phase 6 on real projects.
+See [project context](docs/project-context.md#next-steps): Phase 6 on real projects.
 
 ## Unverified
 Whether `/codex:rescue` can target a named Codex agent (research says no). Builds no longer use it.

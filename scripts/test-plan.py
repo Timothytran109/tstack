@@ -405,10 +405,35 @@ class Templates(unittest.TestCase):
                                "reasoning_tokens,token_source")
         self.assertTrue((self.ROOT / "project-log" / "handoffs.md").is_file())
 
-    def test_spec_template_has_brief_sections(self):
-        spec = (self.ROOT / "docs" / "specs" / "SPEC-TEMPLATE.md").read_text(encoding="utf-8")
-        for heading in ("## Acceptance criteria", "## Relevant files", "## Depends on", "## Tests"):
-            self.assertIn(heading, spec)
+    def test_spec_templates_match_and_have_every_section(self):
+        spec = (self.ROOT / "docs" / "specs" / "SPEC-TEMPLATE.md").read_bytes()
+        self.assertEqual(spec, (SCRIPT.parents[1] / "docs" / "specs" / "SPEC-TEMPLATE.md").read_bytes())
+        text = spec.decode("utf-8")
+        self.assertIn("belong to the user", text)
+        self.assertIn("are the lead's", text)
+        self.assertEqual([line[3:] for line in text.splitlines() if line.startswith("## ")], [
+            "Goal", "Acceptance criteria", "Real-result check", "Out of scope", "Constraints", "Maturity",
+            "Run settings", "Assumptions", "Open questions",
+            "Relevant files", "Depends on", "Interfaces and contracts", "Tasks and claims", "Tests",
+            "Threat model (critical only)"])
+        for setting in ("Check-in level", "Pace", "Learning", "Models"):
+            self.assertIn(setting, text)
+
+    def test_brief_finds_the_template_sections(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = pathlib.Path(temp)
+            (root / "docs" / "specs").mkdir(parents=True)
+            (root / ".workflow").mkdir()
+            (root / "docs" / "specs" / "new.md").write_bytes(
+                (self.ROOT / "docs" / "specs" / "SPEC-TEMPLATE.md").read_bytes())
+            (root / "AGENTS.md").write_text("Commands: test `make test`\n", encoding="utf-8")
+            (root / ".workflow" / "TASKS.md").write_text(
+                HEADER + "| T-1 | docs/specs/new.md |  | 2 | no |  |  |  |  |\n", encoding="utf-8")
+            (root / ".workflow" / "claims.md").write_text("T-1 | a.py\n", encoding="utf-8")
+            result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(root), "--brief", "T-1"],
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotIn("missing", result.stdout)
 
 
 if __name__ == "__main__":

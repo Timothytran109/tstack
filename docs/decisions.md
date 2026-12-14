@@ -2,6 +2,13 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-14: planning, agents and skills (PR c)
+- 2026-12-14: The planning skill is named `spec`, not `plan`. A Claude Code user skill named `plan` replaces the built-in `/plan` (plan mode), and Codex bundles its own `plan` skill, so both would show. `spec` also names what it writes. (User's choice.)
+- 2026-12-14: The builder agent is renamed from `software-engineer` to `builder`, matching `--role builder` now that one builder serves all task kinds. `install.sh global` backs up the retired installed agents. (User's choice.)
+- 2026-12-14: No `--skill` option in `agent-run.py`: `codex exec` and `claude -p` load installed skills on their own when the prompt asks for one (checked in a scratch repo). A Claude agent with a `tools` list needs `Skill` in it, so the builder gets it; the reviewer does not.
+- 2026-12-14: The rescuer's own instructions are a section of `procedures/rescue.md`, and `agent-run.py --role rescuer` sends only that section with the builder agent. One copy of the text, and the rescuer never sees the lead's steps. (User's choice.)
+- 2026-12-14: Codex user skills install into `~/.agents/skills`, the folder the current Codex docs name; Claude skills into `~/.claude/skills`. Both are symlinks to the repo, copies on Windows, like agent files.
+
 ## 2026-12-14: rules update (PR b)
 - 2026-12-14: Step procedures live in `procedures/` of the workflow repo, not in project templates. `install.sh update` copies a new template file once and never refreshes it, while the lead already reads scripts from the workflow repo, so procedures stay current with every pull.
 - 2026-12-14: A single builder that needs an unclaimed file outside the critical zones edits it and lists it under "Outside claim"; the lead extends the claim before committing. The hook (a critical zone) is unchanged and still blocks unclaimed files, so enforcement stays real.

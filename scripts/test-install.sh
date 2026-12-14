@@ -32,9 +32,10 @@ dry_run() {
     ! grep -qE '^  (installed|added|rendered|backing up) ' dry.out
 }
 
-global_dry_run() {
+global_dry_run() (
+  install=$global_install
   dry_run global && entries=$(find "$HOME") && [ "$entries" = "$HOME" ]
-}
+)
 
 snapshot() {
   find "${2:-repo}" >paths && sort paths >"$1.files" &&
@@ -54,10 +55,150 @@ project_dry_run_reports_attributes_once() {
     ! grep -qF "[dry-run] add '" dry.out
 }
 
-repeat_global() {
-  "$install" global >install.out 2>&1 && dry_run global &&
-    grep -q '^  up to date ' dry.out && ! grep -q '^  would ' dry.out
+global_install=$PWD/global-source/install.sh
+retired_agents='.claude/agents/software-engineer.md .claude/agents/data-engineer.md .claude/agents/rescuer.md
+ .codex/agents/software-engineer.toml .codex/agents/data-engineer.toml .codex/agents/rescuer.toml
+ .copilot/agents/estimator.agent.md'
+current_agents='.claude/agents/builder.md .claude/agents/reviewer.md
+ .codex/agents/builder.toml .codex/agents/reviewer.toml .copilot/agents/explainer.agent.md'
+skills='.claude/skills/spec .claude/skills/probe .agents/skills/spec .agents/skills/probe'
+
+agent_fixtures() {
+  mkdir -p global-source/agents/claude global-source/agents/codex global-source/agents/copilot \
+    global-source/agents/retired global-source/config &&
+    cp "$install" "$global_install" &&
+    echo 'CODEX_MODEL=fixture-model' >global-source/config/models.env &&
+    for entry in $current_agents $retired_agents; do
+      provider=${entry%%/*}
+      file=global-source/agents/${provider#.}/${entry##*/}
+      case $file in
+        *.toml) echo 'model = "@@CODEX_MODEL@@"' >"$file" || return 1 ;;
+        *) echo "fixture ${entry##*/}" >"$file" || return 1 ;;
+      esac
+    done &&
+    touch global-source/agents/claude/ignored.toml global-source/agents/codex/ignored.md \
+      global-source/agents/copilot/ignored.toml global-source/agents/retired/hidden.md
 }
+
+skill_fixtures() {
+  mkdir -p global-source/skills/spec/references global-source/skills/probe global-source/skills/ignored &&
+    echo 'fixture spec' >global-source/skills/spec/SKILL.md &&
+    echo 'spec reference' >global-source/skills/spec/references/example.md &&
+    echo 'fixture probe' >global-source/skills/probe/SKILL.md
+}
+
+global_without_skills() (
+  export HOME=$PWD/no-skills-home
+  mkdir "$HOME" && "$global_install" global >install.out 2>&1 &&
+    [ -f "$HOME/.copilot/agents/explainer.agent.md" ] &&
+    [ ! -e "$HOME/.claude/skills" ] && [ ! -e "$HOME/.agents" ]
+)
+
+seed_global_home() {
+  mkdir -p "$HOME/.claude/agents" "$HOME/.codex/agents" "$HOME/.copilot/agents" "$HOME/.claude/skills/spec" &&
+    echo 'local skill' >"$HOME/.claude/skills/spec/SKILL.md" &&
+    echo 'local agent' >"$HOME/.claude/agents/local.md" &&
+    for entry in $retired_agents; do
+      echo "previous $entry" >"$HOME/$entry" || return 1
+    done
+}
+
+global_dry_run_existing() (
+  export HOME=$PWD/dry-home
+  install=$global_install
+  seed_global_home && cp -R "$HOME" dry-home-before && dry_run global --copy &&
+    diff -r dry-home-before "$HOME" &&
+    grep -qxF "  would back up existing $HOME/.claude/skills/spec" dry.out &&
+    for entry in $retired_agents; do
+      grep -qxF "  would back up retired $HOME/$entry" dry.out || return 1
+    done
+)
+
+global_dry_run_after_install() (
+  export HOME=$PWD/$1-home
+  shift
+  install=$global_install
+  mkdir "$HOME" && "$install" global "$@" >install.out 2>&1 &&
+    dry_run global "$@" && ! grep -q '^  would ' dry.out || return 1
+  for entry in $skills $current_agents; do
+    grep -qxF "  up to date $HOME/$entry" dry.out || return 1
+  done
+)
+
+global_installs_and_retires() (
+  export HOME=$PWD/live-home
+  seed_global_home && "$global_install" global >install.out 2>&1 || return 1
+  for entry in $skills; do
+    src=$PWD/global-source/skills/${entry##*/}
+    diff -r "$src" "$HOME/$entry" || return 1
+    case $(uname -s) in
+      MINGW*|MSYS*|CYGWIN*) [ ! -L "$HOME/$entry" ] || return 1 ;;
+      *) [ "$(readlink "$HOME/$entry")" = "$src" ] || return 1 ;;
+    esac
+  done
+  for entry in $current_agents; do
+    case $entry in
+      *.toml) grep -qxF 'model = "fixture-model"' "$HOME/$entry" || return 1 ;;
+      *) grep -qxF "fixture ${entry##*/}" "$HOME/$entry" || return 1 ;;
+    esac
+  done
+  for entry in $retired_agents; do
+    [ ! -e "$HOME/$entry" ] && [ ! -L "$HOME/$entry" ] &&
+      grep -qxF "  backing up retired $HOME/$entry" install.out &&
+      set -- "$HOME/$entry".bak.* && [ "$#" -eq 1 ] &&
+      grep -qxF "previous $entry" "$1" || return 1
+  done
+  set -- "$HOME/.claude/skills/spec".bak.*
+  [ "$#" -eq 1 ] && grep -qxF 'local skill' "$1/SKILL.md" &&
+    grep -qxF 'local agent' "$HOME/.claude/agents/local.md" &&
+    [ -z "$(find "$HOME" \( -name 'ignored*' -o -name hidden.md \))" ] &&
+    "$global_install" global >repeat.out 2>&1 &&
+    ! grep -qE '^  (installed|rendered|backing up) ' repeat.out || return 1
+  for entry in $skills $current_agents; do
+    grep -qxF "  up to date $HOME/$entry" repeat.out || return 1
+  done
+)
+
+global_copies_skills() (
+  export HOME=$PWD/$1-home
+  shift
+  mkdir "$HOME" && "$global_install" global "$@" >install.out 2>&1 || return 1
+  for entry in $skills; do
+    [ ! -L "$HOME/$entry" ] && diff -r "global-source/skills/${entry##*/}" "$HOME/$entry" || return 1
+  done
+  "$global_install" global "$@" >repeat.out 2>&1 || return 1
+  for entry in $skills; do
+    grep -qxF "  up to date $HOME/$entry" repeat.out || return 1
+  done
+  copy=$HOME/.claude/skills/spec
+  echo 'local reference' >"$copy/references/example.md" &&
+    "$global_install" global "$@" >install.out 2>&1 &&
+    diff -r global-source/skills/spec "$copy" &&
+    set -- "$copy".bak.* && [ "$#" -eq 1 ] &&
+    grep -qxF 'local reference' "$1/references/example.md"
+)
+
+global_git_bash() (
+  mkdir fake-bin && printf '#!/bin/sh\necho MINGW64_NT\n' >fake-bin/uname && chmod +x fake-bin/uname &&
+    PATH=$PWD/fake-bin:$PATH global_copies_skills windows
+)
+
+global_preserves_older_backups() (
+  export HOME=$PWD/collision-home
+  mkdir -p date-bin && printf '#!/bin/sh\necho 20261214123456\n' >date-bin/date && chmod +x date-bin/date &&
+    export PATH=$PWD/date-bin:$PATH && seed_global_home || return 1
+  skill=$HOME/.claude/skills/spec
+  retired=$HOME/.copilot/agents/estimator.agent.md
+  prior=.bak.20261214123456
+  mkdir "$skill$prior" &&
+    echo 'older skill' >"$skill$prior/SKILL.md" && echo 'older agent' >"$retired$prior" &&
+    "$global_install" global --copy >install.out 2>&1 &&
+    grep -qxF 'older skill' "$skill$prior/SKILL.md" &&
+    grep -qxF 'local skill' "$skill$prior.1/SKILL.md" &&
+    grep -qxF 'older agent' "$retired$prior" &&
+    grep -qxF 'previous .copilot/agents/estimator.agent.md' "$retired$prior.1" &&
+    [ ! -e "$retired" ] && diff -r global-source/skills/spec "$skill"
+)
 
 # Safe update. A fixture project gets the current install, then the oldest committed version of
 # each workflow-owned file, as if it had been installed long ago.
@@ -220,11 +361,20 @@ EOF
     grep -qF '"waves": [["T-7"]]' plan.out
 }
 
+agent_fixtures || exit 1
+check 'global install works without a skills folder' global_without_skills
+skill_fixtures || exit 1
 check 'global dry run leaves HOME empty' global_dry_run
+check 'global dry run preserves existing skills and retired agents' global_dry_run_existing
+check 'global dry run reports installed agents and skills up to date' global_dry_run_after_install dry-symlink
+check 'global --copy dry run reports installed agents and skills up to date' global_dry_run_after_install dry-copy --copy
+check 'global installs current agents and skills, backs up conflicts, and reports up to date on rerun' global_installs_and_retires
+check 'global --copy copies complete skills and reports up to date on rerun' global_copies_skills copy --copy
+check 'global copies skills automatically on Git Bash' global_git_bash
+check 'global preserves older backups with the same timestamp' global_preserves_older_backups
 check 'project dry run leaves repo unchanged' project_dry_run
 check 'project dry run reports the .gitattributes addition once' project_dry_run_reports_attributes_once
 check 'project and update skip metadata and copy normal dotfiles' project_and_update_skip_metadata
-check 'global dry run reports installed files up to date' repeat_global
 check 'every workflow script named in template LEAD.md or a procedure exists' lead_scripts_exist
 check 'every procedure named in template LEAD.md exists' lead_procedures_exist
 check 'update replaces unedited old files and keeps project files' update_replaces_old_files
