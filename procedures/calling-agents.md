@@ -36,6 +36,10 @@ Needs network approval. The build call is untested with the installed agents:
   diff and test output files in the prompt.
 - `--role rescuer --agent builder` runs a rescue. The runner starts the prompt with the Rescuer
   instructions from `rescue.md`.
+- Claude builders and rescuers may edit files and run the project's test command (each part of the
+  `Commands: test` line in `AGENTS.md`, with any arguments), nothing else. The runner refuses to start
+  without that line, and tells the agent not to commit: check the changed files and commit yourself,
+  as for Codex.
 - Use the installed agents by name with `--agent`. Never pass `--agents`: it replaces them. Do not
   search for their files first (they may be links that searches skip). If `claude` says an agent is
   missing, stop and tell the user.

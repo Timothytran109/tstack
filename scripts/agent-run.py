@@ -49,6 +49,30 @@ def rescuer_instructions():
     return match.group(1).strip()
 
 
+TEST_COMMAND = re.compile(r"^Commands: test `([^`]+)`", re.MULTILINE)
+CLAUDE_BUILD_NOTE = (
+    "In this run you may run only the project's test command, in whole or in part (for example one "
+    "test file). Do not stage or commit: leave the changes for the lead, who commits."
+)
+
+
+def test_command_rules(root):
+    """Bash allow rules for each part of the test command in the worktree's AGENTS.md."""
+    try:
+        text = (root / "AGENTS.md").read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise ValueError("no AGENTS.md in the worktree, so the test command is unknown") from None
+    match = TEST_COMMAND.search(text)
+    command = match.group(1).strip() if match else ""
+    if not command or "<" in command:
+        raise ValueError("AGENTS.md has no filled-in test command ('Commands: test `...`')")
+    parts = [part.strip() for part in re.split(r"&&|\|\||;|\|", command)]
+    if not all(parts):
+        raise ValueError(f"cannot split the test command into parts: {command}")
+    # A trailing " *" also matches the part with no extra arguments.
+    return ",".join(f"Bash({part} *)" for part in dict.fromkeys(parts))
+
+
 def validate_run(args, runs):
     for value in (args.task, args.model, args.effort, DONE, FAILED, REJECTED):
         if any(character in value for character in ",\n\r"):
@@ -134,7 +158,8 @@ def agent_command(args, root, env):
     if reviewer:
         command += ["--permission-mode", "dontAsk", "--allowedTools", "Read,Grep,Glob"]
     else:
-        command += ["--permission-mode", "acceptEdits"]
+        # Builders and rescuers may edit files and run the test command, nothing else.
+        command += ["--permission-mode", "acceptEdits", "--allowedTools", test_command_rules(root)]
     return command
 
 
@@ -249,6 +274,8 @@ def main():
             instructions.append(rescuer_instructions().encode())
         if args.provider == "codex":
             instructions.append(codex_instructions(args.agent).encode())
+        elif args.role != "reviewer":
+            instructions.append(CLAUDE_BUILD_NOTE.encode())
         prompt = b"\n\n".join([*instructions, prompt])
         runs = args.runs or caller / ".workflow" / "runs.csv"
         validate_run(args, runs)

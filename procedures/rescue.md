@@ -29,9 +29,8 @@ summary of prior attempts. On Claude, use absolute paths and `git -C <worktree>`
 1. Reproduce the failure with the failing test.
 2. Write the root cause, the evidence and why earlier attempts failed. Separate confirmed facts from
    hypotheses.
-3. If the fix is small and inside the claim, apply the minimal fix and rerun the tests. On Codex,
-   never stage or commit. The lead commits. On Claude, commit to `feat/<task-id>` only if the tests
-   pass.
+3. If the fix is small and inside the claim, apply the minimal fix and rerun the tests. Never stage
+   or commit: the lead commits.
 4. If the spec is wrong or ambiguous, or the fix needs a redesign, stop and return the diagnosis
    with 1 to 3 options.
 5. If the problem is beyond you at high effort, report `ESCALATE: Opus` or `ESCALATE: Astra` with why

@@ -29,15 +29,14 @@ What PR (c) changes:
    - Decide with Tim how many tasks and which projects. Do not expand the Phase 4 calibration set.
 
 ## Known limitations (verified 2026-12-14 unless dated)
-- `claude -p` builders run through `agent-run.py` cannot run Bash test commands without approval
-  (T-27's builder wrote files but could not test or commit; the lead did). Codex builders were not
-  affected.
+- `claude -p` builders and rescuers run through `agent-run.py` may run only the test command from
+  `AGENTS.md` (fixed 2026-12-14, untested with a real run); the lead commits their work.
 - `codex exec` waits on stdin when started from a background shell; pass `</dev/null`.
 - Skills loading in headless runs was checked with project-level skills only; user-level folders are
   assumed to behave the same (`/spec` was checked in both CLIs at project level).
 - `scripts/copilot-estimate.sh` needs the retired estimator agent.
-- Task ID T-25 was used twice (2026-12-10 and 2026-12-14); rows are told apart by date. Check
-  `project-log/tasks.md` before picking the next ID.
+- Task ID T-25 was used twice (2026-12-10 and 2026-12-14); rows are told apart by date. `plan.py` now
+  refuses a task ID that is already in `project-log/tasks.md`.
 - From 2026-12-10: Claude Agent-tool subagents report one token total; a Claude builder started with
   the Agent tool and `isolation: worktree` gets a worktree from the default branch; the review guard
   detects changes but does not prevent them; Codex session logs are not a documented format;
