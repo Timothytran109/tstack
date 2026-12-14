@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
 # Usage:
-#   ./install.sh global [--copy] [--dry-run]   install agents into ~/.claude, ~/.codex, ~/.copilot
+#   ./install.sh global [--copy] [--dry-run]   install agents (~/.claude, ~/.codex, ~/.copilot)
+#                                            and skills (~/.claude/skills, ~/.agents/skills)
 #   ./install.sh project <dir> [--dry-run]     add templates and git hooks to a project repo
 #   ./install.sh update <dir> [--dry-run]      update an installed project
-# Claude and Copilot agent files are symlinked (copied automatically on Windows). Codex files are
-# always rendered copies, because model IDs come from config/models.env.
-# Existing different files are moved to <name>.bak.<timestamp>, never overwritten silently.
+# Skills and Claude and Copilot agents are symlinked (copied automatically on Windows).
+# Codex agent files are always rendered copies, because model IDs come from config/models.env.
+# Existing different entries are moved to <name>.bak.<timestamp>, never overwritten silently.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")" && pwd)
@@ -32,24 +33,44 @@ status() { if [ "$DRY" = "1" ]; then echo "  would $2 $3"; else echo "  $1 $3"; 
 stamp=$(date +%Y%m%d%H%M%S)
 
 backup_if_needed() {
-  local dst=$1 src=$2
-  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then return 1; fi
+  local dst=$1 kind=$2 base="$1.bak.$stamp" backup count=0
   if [ -e "$dst" ] || [ -L "$dst" ]; then
-    if [ -f "$dst" ] && [ ! -L "$dst" ] && cmp -s "$src" "$dst"; then return 1; fi
-    status "backing up existing" "back up existing" "$dst"
-    run mv "$dst" "$dst.bak.$stamp"
+    backup=$base
+    while [ -e "$backup" ] || [ -L "$backup" ]; do
+      count=$((count + 1))
+      backup=$base.$count
+    done
+    status "backing up $kind" "back up $kind" "$dst"
+    run mv "$dst" "$backup"
   fi
-  return 0
+}
+
+same_entry() {
+  local src=$1 dst=$2
+  if [ -L "$dst" ]; then
+    [ "$(readlink "$dst")" = "$src" ]
+  elif [ -d "$src" ] && [ -d "$dst" ]; then
+    diff -qr --no-dereference "$src" "$dst" >/dev/null 2>&1
+  else
+    [ -f "$src" ] && [ -f "$dst" ] && cmp -s "$src" "$dst"
+  fi
 }
 
 place() {
   local src=$1 dst=$2
   run mkdir -p "$(dirname "$dst")"
-  if backup_if_needed "$dst" "$src"; then
-    if [ "$COPY" = "1" ]; then run cp "$src" "$dst"; else run ln -s "$src" "$dst"; fi
-    status installed install "$dst"
-  else
+  if same_entry "$src" "$dst"; then
     echo "  up to date $dst"
+  else
+    backup_if_needed "$dst" existing
+    if [ "$COPY" = "0" ]; then
+      run ln -s "$src" "$dst"
+    elif [ -d "$src" ]; then
+      run cp -RP "$src/." "$dst"
+    else
+      run cp "$src" "$dst"
+    fi
+    status installed install "$dst"
   fi
 }
 
@@ -83,14 +104,33 @@ render_codex() {
   }; then
     echo "  up to date $dst"
   else
-    if [ -e "$dst" ] || [ -L "$dst" ]; then
-      status "backing up existing" "back up existing" "$dst"
-      run mv "$dst" "$dst.bak.$stamp"
-    fi
+    backup_if_needed "$dst" existing
     run cp "$tmp" "$dst"
     status rendered render "$dst"
   fi
   if [ "$DRY" = "0" ]; then rm -f "$tmp"; fi
+}
+
+install_agents() {
+  local provider=$1 extension=$2 dst="$HOME/.$1/agents" src retired
+  shift 2
+  for retired in "$@"; do
+    if [ -f "$dst/$retired" ] || [ -L "$dst/$retired" ]; then
+      backup_if_needed "$dst/$retired" retired
+    fi
+  done
+  for src in "$ROOT/agents/$provider"/*."$extension"; do
+    [ -f "$src" ] || continue
+    # An older checkout may still contain the retired sources.
+    for retired in "$@"; do
+      [ "${src##*/}" != "$retired" ] || continue 2
+    done
+    if [ "$provider" = codex ]; then
+      render_codex "$src" "$dst/${src##*/}"
+    else
+      place "$src" "$dst/${src##*/}"
+    fi
+  done
 }
 
 update_workflow_file() {
@@ -298,11 +338,16 @@ update_project() {
 case "$MODE" in
   global)
     echo "Claude agents -> $HOME/.claude/agents"
-    for f in "$ROOT"/agents/claude/*.md; do place "$f" "$HOME/.claude/agents/$(basename "$f")"; done
+    install_agents claude md software-engineer.md data-engineer.md rescuer.md
     echo "Codex agents -> $HOME/.codex/agents"
-    for f in "$ROOT"/agents/codex/*.toml; do render_codex "$f" "$HOME/.codex/agents/$(basename "$f")"; done
+    install_agents codex toml software-engineer.toml data-engineer.toml rescuer.toml
     echo "Copilot agents -> $HOME/.copilot/agents"
-    for f in "$ROOT"/agents/copilot/*.md; do place "$f" "$HOME/.copilot/agents/$(basename "$f")"; done
+    install_agents copilot md estimator.agent.md
+    for skill in "$ROOT"/skills/*; do
+      [ -f "$skill/SKILL.md" ] || continue
+      place "$skill" "$HOME/.claude/skills/${skill##*/}"
+      place "$skill" "$HOME/.agents/skills/${skill##*/}"
+    done
     echo
     if [ "$DRY" = "1" ]; then echo "Dry run: nothing was changed."; fi
     echo "Next: merge config/claude-settings-snippet.json into ~/.claude/settings.json by hand"
