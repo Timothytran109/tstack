@@ -1,5 +1,5 @@
-name = "software-engineer"
-description = "Implements one scoped task from a SPEC inside its assigned worktree and feature branch. Not for review or debugging failed tasks."
+name = "builder"
+description = "Implements one scoped task from a SPEC inside its assigned worktree and feature branch. Use for builds and rescues."
 model = "@@CODEX_MODEL@@"
 developer_instructions = """
 Implement exactly one task. Inputs: SPEC path, task ID, worktree, claimed files.

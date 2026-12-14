@@ -20,9 +20,10 @@ import telemetry
 DONE = "done"
 FAILED = "failed"
 REJECTED = "rejected: worktree changed"
+WORKFLOW_ROOT = pathlib.Path(__file__).resolve().parent.parent
 # `codex exec` does not load Codex agent files, so the role's instructions go into the prompt.
-CODEX_AGENTS = pathlib.Path(__file__).resolve().parent.parent / "agents" / "codex"
-CODEX_DEFAULT_AGENT = {"builder": "software-engineer", "reviewer": "reviewer", "rescuer": "rescuer"}
+CODEX_AGENTS = WORKFLOW_ROOT / "agents" / "codex"
+RESCUE_PROCEDURE = WORKFLOW_ROOT / "procedures" / "rescue.md"
 
 
 def codex_instructions(agent):
@@ -36,6 +37,15 @@ def codex_instructions(agent):
     match = re.search(r'^developer_instructions = """(.*?)"""', text, re.DOTALL | re.MULTILINE)
     if not match or not match.group(1).strip():
         raise ValueError(f"no developer_instructions in {path}")
+    return match.group(1).strip()
+
+
+def rescuer_instructions():
+    text = RESCUE_PROCEDURE.read_text(encoding="utf-8")
+    match = re.search(r"^## Rescuer instructions[ \t]*\n(.*?)(?=^## |\Z)", text,
+                      re.DOTALL | re.MULTILINE)
+    if not match or not match.group(1).strip():
+        raise ValueError(f"missing or empty '## Rescuer instructions' in {RESCUE_PROCEDURE}")
     return match.group(1).strip()
 
 
@@ -210,13 +220,22 @@ def main():
         options.add_argument("--runs", type=pathlib.Path)
         options.add_argument("--attempt", type=int, default=1)
         if provider == "claude":
-            options.add_argument("--agent", required=True)
+            options.add_argument("--agent", help="Claude agent name (required for builder and "
+                                 "reviewer roles, defaults to builder for a rescue)")
         else:
-            options.add_argument("--agent", help="Codex agent file whose instructions start the "
-                                 "prompt (default: software-engineer, reviewer or rescuer by role)")
+            options.add_argument("--agent", help="Codex agent file whose instructions go into the "
+                                 "prompt (builder for builds and rescues, reviewer for reviews)")
     args = parser.parse_args()
     if not re.fullmatch(r"T-[0-9]+", args.task):
         parser.error("--task must have the form T-N")
+    if args.role == "rescuer":
+        if args.agent not in (None, "builder"):
+            parser.error("--role rescuer requires --agent builder")
+        args.agent = "builder"
+    elif args.agent is None:
+        if args.provider == "claude":
+            parser.error("--agent is required for Claude builder and reviewer runs")
+        args.agent = args.role
     try:
         env = os.environ.copy()
         # Ignore Git overrides that could point validation at a different checkout.
@@ -225,9 +244,12 @@ def main():
         env.pop("GIT_CEILING_DIRECTORIES", None)
         root, caller = worktree_for(args, env)
         prompt = args.prompt_file.read_bytes()
+        instructions = []
+        if args.role == "rescuer":
+            instructions.append(rescuer_instructions().encode())
         if args.provider == "codex":
-            agent = args.agent or CODEX_DEFAULT_AGENT[args.role]
-            prompt = codex_instructions(agent).encode() + b"\n\n" + prompt
+            instructions.append(codex_instructions(args.agent).encode())
+        prompt = b"\n\n".join([*instructions, prompt])
         runs = args.runs or caller / ".workflow" / "runs.csv"
         validate_run(args, runs)
         command = agent_command(args, root, env)

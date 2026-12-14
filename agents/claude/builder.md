@@ -1,7 +1,7 @@
 ---
-name: software-engineer
-description: Implements one scoped build task from a SPEC in its own worktree. Use only when the lead assigns a build task to Claude. Not for review, data pipelines, or failed tasks.
-tools: Read, Grep, Glob, Edit, Write, Bash
+name: builder
+description: Implements one scoped task from a SPEC in its own worktree. Use when the lead assigns a build or rescue to Claude.
+tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 effort: medium
 isolation: worktree
