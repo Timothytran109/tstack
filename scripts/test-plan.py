@@ -222,6 +222,17 @@ class Plan(unittest.TestCase):
         self.write([("T-2", "T-9", 2, "no")], {"T-2": "src/cart.py"})
         self.assertIn("unknown dependency: T-2 -> T-9", self.run_plan("--root", str(root), status=2).stderr)
 
+    def test_a_task_id_already_archived_is_refused(self):
+        root, _ = self.project()
+        log = root / "project-log" / "tasks.md"
+        log.parent.mkdir()
+        log.write_text("# Finished tasks\n\n| ID | What |\n|----|------|\n| T-1 | money |\n", encoding="utf-8")
+        self.write([("T-1", "", 1, "no"), ("T-2", "", 1, "no")], {"T-1": "a/**", "T-2": "b/**"})
+        for args in ((), ("--brief", "T-2")):
+            with self.subTest(args=args):
+                error = self.run_plan("--root", str(root), *args, status=2).stderr
+                self.assertIn("task ID already used in project-log/tasks.md: T-1", error)
+
 
 class Archive(unittest.TestCase):
     """plan.py --archive moves merged tasks and releases their claims (Phase 5, T-20)."""

@@ -9,7 +9,8 @@ reach its step: `calling-agents.md`, `review.md`, `logging.md`, `rescue.md`, `co
 
 ## Starting
 Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md`. They carry state between leads.
-Read the feature's spec; if there is none, or the user asks to plan, run the `spec` skill first.
+Read the feature's spec. If there is none, ask the user to run `/spec` (`$spec` in Codex) first;
+only the user can start it.
 If the spec has run settings (maturity, check-in level, pace, learning, models),
 follow them. The user owns the goal, acceptance criteria, constraints and non-goals: change them only
 with the user. Record any other deviation, with why, in `docs/decisions.md`.

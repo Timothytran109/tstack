@@ -461,7 +461,11 @@ def main():
         return
     try:
         rows, claims = read_tasks(tasks_path), read_claims(claims_path)
-        completed = read_completed_tasks(root) - {row["id"] for row in rows}
+        reused = sorted(read_completed_tasks(root) & {row["id"] for row in rows})
+        if reused:
+            raise PlanError(f"task ID already used in {FINISHED_TASKS_FILE}: {', '.join(reused)}; "
+                            "give the task the next free ID")
+        completed = read_completed_tasks(root)
         result = plan(rows, claims, completed)
         text = brief(args.brief, rows, claims, result, root, completed) if args.brief else None
     except (OSError, UnicodeDecodeError, PlanError) as error:

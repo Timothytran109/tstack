@@ -16,6 +16,12 @@ from telemetry import RUN_HEADER, UNAVAILABLE
 RUNNER = pathlib.Path(__file__).resolve().with_name("agent-run.py")
 RESCUE_PROCEDURE = pathlib.Path("procedures/rescue.md")
 PROMPT = "Review this fixture.\nSecond line.\n"
+AGENTS_MD = "# Rules\n\nCommands: test `python3 -m unittest -q && sh check.sh` · lint none\n"
+TEST_RULES = "Bash(python3 -m unittest -q *),Bash(sh check.sh *)"
+CLAUDE_NOTE = (
+    "In this run you may run only the project's test command, in whole or in part (for example one "
+    "test file). Do not stage or commit: leave the changes for the lead, who commits."
+)
 # First line of each Codex agent file's developer_instructions; agent-run.py puts them before the prompt.
 CODEX_FIRST_LINE = {
     "builder": "Implement exactly one task. Inputs:",
@@ -96,7 +102,8 @@ class AgentRunTests(unittest.TestCase):
         template.mkdir()
         self.git(self.root, "init", f"--template={template}", "-b", "main", str(self.main))
         (self.main / "tracked.txt").write_text("fixture\n", encoding="utf-8")
-        self.git(self.main, "add", "tracked.txt")
+        (self.main / "AGENTS.md").write_text(AGENTS_MD, encoding="utf-8")
+        self.git(self.main, "add", "tracked.txt", "AGENTS.md")
         self.git(self.main, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
                  "commit", "-m", "Add fixture")
         self.git(self.main, "worktree", "add", "-b", "lead", str(self.lead))
@@ -143,8 +150,10 @@ class AgentRunTests(unittest.TestCase):
             instructions, separator, prompt = prompt.rpartition("\n\n" + PROMPT)
             self.assertEqual((separator, prompt), ("\n\n" + PROMPT, ""), "prompt must end with the file")
             self.assertTrue(instructions.startswith(CODEX_FIRST_LINE[codex_agent]), instructions[:80])
-        else:
+        elif "Read,Grep,Glob" in record["args"]:
             self.assertEqual(prompt, PROMPT)
+        else:
+            self.assertEqual(prompt, CLAUDE_NOTE + "\n\n" + PROMPT)
         return record
 
     def runner_with_rescue_procedure(self, contents):
@@ -271,6 +280,7 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(self.call()["args"], [
             "-p", "--output-format", "json", "--agent", "builder", "--model",
             "fixture-model", "--effort", "medium", "--permission-mode", "acceptEdits",
+            "--allowedTools", TEST_RULES,
         ])
         row, = self.rows(runs)
         for field, expected in {
@@ -289,7 +299,27 @@ class AgentRunTests(unittest.TestCase):
                 self.assertEqual(self.call(rescue=True)["args"], [
                     "-p", "--output-format", "json", "--agent", "builder", "--model",
                     "fixture-model", "--effort", "medium", "--permission-mode", "acceptEdits",
+                    "--allowedTools", TEST_RULES,
                 ])
+
+    def test_claude_builder_refuses_without_a_filled_in_test_command(self):
+        for contents in (None, "# Rules\n\nCommands: test `<TEST_CMD>` · lint none\n", "# Rules\n"):
+            with self.subTest(contents=contents):
+                agents = self.target / "AGENTS.md"
+                if contents is None:
+                    agents.unlink()
+                else:
+                    agents.write_text(contents, encoding="utf-8")
+                result = self.invoke("claude", agent="builder")
+                self.assertEqual(result.returncode, 2)
+                self.assertIn("test command", result.stderr)
+                self.assertFalse(self.calls.exists())
+                self.assertEqual(self.rows(), [])
+
+    def test_codex_runs_do_not_need_a_test_command(self):
+        (self.target / "AGENTS.md").unlink()
+        result = self.invoke(agent="builder")
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_rescue_prompt_stops_at_the_next_level_two_heading(self):
         instructions = "Diagnose first.\n\n### Details\nReproduce it."
@@ -300,7 +330,7 @@ class AgentRunTests(unittest.TestCase):
         result = self.invoke("claude", role="rescuer", agent="builder", runner=runner)
         self.assertEqual(result.returncode, 0, result.stderr)
         call = json.loads(self.calls.read_text(encoding="utf-8"))
-        self.assertEqual(call["prompt"], instructions + "\n\n" + PROMPT)
+        self.assertEqual(call["prompt"], instructions + "\n\n" + CLAUDE_NOTE + "\n\n" + PROMPT)
 
     def test_rescuer_refuses_missing_or_empty_instructions_before_launch(self):
         for contents in ("## Lead steps\nLead only.\n",

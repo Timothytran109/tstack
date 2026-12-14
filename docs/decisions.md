@@ -2,6 +2,12 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-14: fixes after PR (c)
+- 2026-12-14: Claude builders and rescuers run through `agent-run.py` may run only the project's test command: each part of the `Commands: test` line in `AGENTS.md`, with any arguments. They could not run tests at all, which also broke the probe pass on the Claude side. Narrower than allowing all shell commands, which would make Claude builders less restricted than sandboxed Codex builders. (User's choice.) The runner tells them not to commit; the lead commits, as for Codex.
+- 2026-12-14: The lead asks the user to run `/spec` instead of starting it. The skill is user-only (`disable-model-invocation`), and Claude Code blocks a model call to it unless the user's message names it.
+- 2026-12-14: `spec` checks for `grilling` only when it is about to interview, so small tasks work without the plugin.
+- 2026-12-14: `plan.py` refuses a task ID already in `project-log/tasks.md`; T-25 had been reused.
+
 ## 2026-12-14: planning, agents and skills (PR c)
 - 2026-12-14: The planning skill is named `spec`, not `plan`. A Claude Code user skill named `plan` replaces the built-in `/plan` (plan mode), and Codex bundles its own `plan` skill, so both would show. `spec` also names what it writes. (User's choice.)
 - 2026-12-14: The builder agent is renamed from `software-engineer` to `builder`, matching `--role builder` now that one builder serves all task kinds. `install.sh global` backs up the retired installed agents. (User's choice.)
