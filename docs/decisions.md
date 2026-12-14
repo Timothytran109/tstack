@@ -1,3 +1,68 @@
 # Decisions (why, not what; one short entry each)
 
-- YYYY-MM-DD: decision, reason.
+Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
+
+## 2026-12-14: design review (Claude, with a `grilling` interview)
+- 2026-12-14: Specs name models optionally; named models are binding, otherwise the engineer chooses. Keeps the 2026-12-11 default and lets the user take control on a project, for example to save Claude allowance.
+- 2026-12-14: The planning interview runs in rounds (numbered questions, each with a recommended answer). The user can accept recommendations in bulk, so it takes fewer turns than one question at a time.
+- 2026-12-14: Claims are enforced only when tasks run in parallel; a single agent may edit other files that correctness needs and says why. The hard stop blocked fixes the task needed (requirement 13); critical-zone files stay protected.
+- 2026-12-14: The lead never calls the Copilot explainer; it explains things itself, and the user opens Copilot directly for codebase questions. The lead already holds the context, and a direct session keeps follow-up questions and costs no Claude tokens.
+- 2026-12-14: One shared spec per feature in the project's repo: planning writes the user's sections, the lead writes the technical sections and never edits the user's without them. The planner knows the intent, the lead knows the code, and git shows any change.
+- 2026-12-14: The chatroom planner (Opus, Astra, maybe Perplexity) waits. It is a project of its own, and AI-to-AI debate has not been shown to beat one cross-provider read of the spec.
+- 2026-12-14: Agents only where isolation or permissions differ: one builder and one read-only reviewer per provider. The data engineer becomes a skill and the rescuer a procedure file. Follows "build skills, not agents" (Anthropic, Barry Zhang and Mahesh Murag) while keeping worktree isolation and a reviewer that cannot edit.
+- 2026-12-14: Rescue is a procedure file, not a skill. The same instructions in two places would drift.
+- 2026-12-14: Matt Pocock's other skills stay installed and available on demand; the workflow rules win any conflict. None run unless called.
+- 2026-12-14: Our own skills live in the workflow repo and `install.sh` installs them into Claude Code and Codex. A Codex lead needs `/plan` too.
+- 2026-12-14: Matt Pocock's plugin is installed in Codex as well (the user's choice over a pinned copy of `grilling`). `/plan` checks that `grilling` exists and stops with a clear message if not, so a rename fails loudly.
+- 2026-12-14: `agent-run.py` adds the role instructions to Codex builder and reviewer runs. `codex exec` does not load Codex agent files, so a Sol reviewer otherwise ran without its rules; a script is reliable where a reminder in `LEAD.md` is not.
+- 2026-12-14: `LEAD.md` keeps the routing rules; step procedures move into files the lead opens only when it reaches that step. Superpowers and pstack organize the same kind of work this way. No fixed line target: cross-provider routing needs its rules.
+- 2026-12-14: The Copilot estimator and its first-pass review are retired from the workflow; the script stays. In Phase 4 no estimate changed a plan, and file-finding would save the lead only a small, hard-to-measure share of its tokens.
+- 2026-12-14: Every spec names at least one check of the real result, and the lead pastes its output; passing tests alone is not done. Scaled by maturity. Tests can pass while the real result is wrong.
+- 2026-12-14: A probe pass per feature: the other provider tries to break the integrated result and writes failing tests only. Off for prototypes; reviewed after 3 to 5 features against `defects_later`. Finds bugs nobody predicted, across data, software and applications, with no new install. gstack `/qa-only` is to be tried once on a real web or API project first.
+- 2026-12-14: Karpathy-style coding rules plus "smallest complete change" go in `AGENTS.md`. Phase 7's Sonnet failures came from stopping at the given interface, so the rule says complete, not just small.
+- 2026-12-14: pstack's verification habits are adopted: reproduce first, "inconclusive" is not a pass, skipped steps are written down. poteto-mode itself is not, because it is a second orchestrator.
+- 2026-12-14: No multi-reviewer panel for now. gstack's own preregistered test found the panel did not beat two plain reads plus a second-model reviewer, which is close to the existing cross-provider review.
+- 2026-12-14: Add a skill only for a recurring problem that no current skill or rule covers; app-specific skills go in that project. Many skills raise the chance of picking the wrong one.
+- 2026-12-14: The changes ship as three PRs: (a) records, (b) rules, (c) planning, agents and skills. (a) and (b) by a single agent; (c) through the workflow because `install.sh` is a critical zone, and it tests the new rules.
+
+## 2026-12-11: requirements interview (GPT) and review (Claude)
+- 2026-12-11: The goal is quality first, replacing token efficiency first. Spend more allowance only for a meaningful quality gain; if quality cannot be met, pause and say so. From the user's interview with GPT.
+- 2026-12-11: Per-project settings are reduced to maturity, check-in level, pace and learning; the rest are inferred. Eighteen independent settings would turn every interview into a form.
+- 2026-12-11: Every task gets baseline verification by the lead; independent review is added for critical zones, production maturity, weak tests, uncertain tasks and retries. No separate validator agent. Reviews found real defects on harder tasks and almost none on easy ones (Phases 3 and 7).
+- 2026-12-11: If Claude is unavailable for a critical review, the user chooses between a Codex review and waiting. Replaces "the merge waits".
+- 2026-12-11: The engineer chooses Opus or Astra with a one-line reason the user can override; approval is needed when under 30% is left in either window, weekly included. Replaces approval every time, and makes a low weekly reading more than a warning for these two models.
+- 2026-12-11: Planning is an on-demand skill whose output is the extended spec template, not a separate planner agent. A skill keeps the conversation context and needs no handoff.
+- 2026-12-11: Copilot allowance is 200 AI credits a month (63 used on 2026-12-11); measure a build's cost before giving Copilot a bigger role.
+- 2026-12-11: Operational permissions: local work and commits are autonomous; merging to main, production deployment, destructive operations and extra spending need approval; pushing and development deployment are configurable.
+
+## Before 2026-12-11 (moved from `project-context.md`; dates not recorded per entry)
+- Lead picks the builder (replaces "Codex builds all non-critical work"). The lead can judge complexity and context. Tie-break to Sol because Claude's allowance is scarcest.
+- Tier ladder: tier 0 Sol low / Haiku for mechanical work; tier 1 (default) Sol medium / Sonnet medium; tier 2 Sol high (xhigh if causes interact) / Sonnet high; tier 3 Astra / Opus medium. Raise effort before switching model on the OpenAI side; on the Claude side go to Opus medium instead of pushing Sonnet to xhigh or max. (Tier 3 approval superseded 2026-12-11.)
+- Hybrid routing: hard rules first; Copilot labels can only raise the tier; usage then filters options. (Copilot labels superseded 2026-12-14.)
+- The lead may choose Sonnet high or Sol high itself: Sol high for a clear spec or when Claude is tight, Sonnet high to trace existing code or run many command-line steps. Evidence is weak; revisit with own tasks.
+- The lead commits for Codex: its sandbox protects `.git`, including a worktree's Git folder. Widening `writable_roots` would let Codex alter hooks or move `main`.
+- Reviewers never commit.
+- The lead picks builder effort per task; Codex builder files set no effort, because a file value would override the lead's request.
+- GPT-6 Luna is dropped: not in the user's Codex plan.
+- No rule requiring approval before building critical tasks (user declined).
+- Coordination files live in `.workflow/`, not `.agents/`, because Codex's default sandbox keeps `.agents` and `.git` read-only.
+- Write the role prompts ourselves as short prompts. Public libraries are mostly generic, give reviewers write access, and add context to every session. (Refined 2026-12-14: individual external skills may be adopted.)
+- Enforce rules in git hooks, not prompts. Prompts are not guarantees, and one hook covers every agent.
+- Codex reviewers are read-only by how Codex is launched, because `sandbox_mode` in a Codex agent file does not override the parent session.
+- The Codex plugin cannot target a named Codex custom agent, so role instructions must be in the task text. (Automated in `agent-run.py`, 2026-12-14.)
+- Keep the Codex plugin's review gate off: OpenAI's README warns it can drain usage.
+- Pin Claude Code's default model to Sonnet: Pro defaults to Opus 5.5.
+- Codex model IDs live in `config/models.env` and are written at install time; Claude agents use aliases. Pin full model names during a project so log comparisons stay valid.
+- Free tools: ccusage, git hooks (gitleaks and Semgrep later), each CLI's guardrails, Worktrunk (optional), Playwright CLI and Stripe CLI only when needed. Skipped: Context7 (security flaw) and the plugin's review gate.
+- Commit the project install on main before creating worktrees: hooks run in a worktree only if `.githooks` is committed.
+- File handling: `project-context.md` is read first; every fact lives in one file; new `.md` files are named by topic and listed in the file index; stale or overlapping files are merged or deleted. The user's standing instruction; keeps token use low.
+- The lead keeps small tasks (not critical, tier 0 or 1, one or two files) unless the user asks it to delegate or its allowance is low. Each handoff has a large fixed startup cost.
+- The lead runs the full tests before review and confirms each finding at file and line, or with a failing test, before acting.
+- The push deny rule also matches branches like `maintenance`; left as is because it errs on the safe side.
+- Plan in the claude.ai project, build in a local Claude Code session. (Refined 2026-12-14: discussion can happen anywhere; the spec is written into the repo.)
+- Copilot usage is not read by a script: `/usage` shows it, and the SDK route would add a dependency.
+- Log what each task costs before trusting the decision card; gather at least 3 tasks per tier and provider.
+- Build in phases: 1 basics, 2 usage readers and card, 3 first comparisons, 4 Copilot calibration, 5 reliability, 6 real-project evaluation, 7 controlled benchmark.
+- Codex builds and reviews go through `scripts/agent-run.py`, not `/codex:rescue`: the plugin's forwarder ran Codex in the lead's checkout instead of the task worktree.
+- The Claude reviewer has only Read, Grep and Glob, and `review-guard.py` checks the worktree before and after each review: a prompt rule alone did not stop edits.
+- Do not expand the Copilot calibration set until builder tokens are recorded and real tasks are used (Phase 4).
