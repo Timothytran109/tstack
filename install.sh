@@ -343,6 +343,7 @@ case "$MODE" in
     install_agents codex toml software-engineer.toml data-engineer.toml rescuer.toml
     echo "Copilot agents -> $HOME/.copilot/agents"
     install_agents copilot md estimator.agent.md
+    echo "Skills -> $HOME/.claude/skills, $HOME/.agents/skills"
     for skill in "$ROOT"/skills/*; do
       [ -f "$skill/SKILL.md" ] || continue
       place "$skill" "$HOME/.claude/skills/${skill##*/}"

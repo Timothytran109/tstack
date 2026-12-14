@@ -114,6 +114,17 @@ global_dry_run_existing() (
     done
 )
 
+global_dry_run_after_install() (
+  export HOME=$PWD/$1-home
+  shift
+  install=$global_install
+  mkdir "$HOME" && "$install" global "$@" >install.out 2>&1 &&
+    dry_run global "$@" && ! grep -q '^  would ' dry.out || return 1
+  for entry in $skills $current_agents; do
+    grep -qxF "  up to date $HOME/$entry" dry.out || return 1
+  done
+)
+
 global_installs_and_retires() (
   export HOME=$PWD/live-home
   seed_global_home && "$global_install" global >install.out 2>&1 || return 1
@@ -355,6 +366,8 @@ check 'global install works without a skills folder' global_without_skills
 skill_fixtures || exit 1
 check 'global dry run leaves HOME empty' global_dry_run
 check 'global dry run preserves existing skills and retired agents' global_dry_run_existing
+check 'global dry run reports installed agents and skills up to date' global_dry_run_after_install dry-symlink
+check 'global --copy dry run reports installed agents and skills up to date' global_dry_run_after_install dry-copy --copy
 check 'global installs current agents and skills, backs up conflicts, and reports up to date on rerun' global_installs_and_retires
 check 'global --copy copies complete skills and reports up to date on rerun' global_copies_skills copy --copy
 check 'global copies skills automatically on Git Bash' global_git_bash
