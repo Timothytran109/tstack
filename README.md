@@ -1,7 +1,8 @@
 # Multiagent workflow
 
-Either Claude (Opus or Sonnet) or Codex (Astra or Sol) can lead. The lead picks the builder per task. Copilot estimates and does cheap first-pass review.
-Each role exists on both the Claude and Codex side so a task can switch providers unchanged.
+Either Claude (Opus or Sonnet) or Codex (Astra or Sol) can lead. Quality comes first: the lead picks the
+builder per task, checks every result itself, and adds a review by the other provider when the risk calls
+for it. Each role exists on both the Claude and Codex side so a task can switch providers unchanged.
 
 **New machine? Follow [SETUP.md](SETUP.md).** What the benchmarks found so far: [Results so far](#results-so-far).
 
@@ -9,7 +10,6 @@ Each role exists on both the Claude and Codex side so a task can switch provider
 ```mermaid
 flowchart TD
     U["You"] --> L["Lead: Astra or Opus<br/>(Sonnet or Sol can also lead)"]
-    L -.->|"estimate, first pass,<br/>explanations"| CP["Copilot estimator and explainer<br/>read-only"]
     L --> CL
     L --> CX
     subgraph CL["Claude subagents"]
@@ -22,7 +22,9 @@ flowchart TD
 The lead picks builder effort per task: medium by default, high for harder work. Reviewer and rescuer
 effort shown is the agent file's setting.
 Codex builds and reviews run through `scripts/agent-run.py`, which starts `codex exec` in the task worktree
-with the right sandbox (see "Running agents" below).
+with the right sandbox and puts the role's instructions from `agents/codex/` into the prompt (see
+"Running agents" below). Copilot has no routine role: open it yourself (`copilot --agent explainer`) to
+have a codebase explained.
 
 ## How it works
 One task, start to finish:
@@ -30,12 +32,13 @@ One task, start to finish:
 ```mermaid
 flowchart TD
     U["You: describe the task"] --> L["Lead: spec, task row, claim<br/>on feature/name"]
-    L -.->|optional| E["Copilot: size and tier estimate"]
-    E -.-> P
     L --> P["Lead: pick builder and effort<br/>(small tasks: lead does them itself)"]
     P --> B["Builder: edit and test<br/>in a worktree on feat/task-id"]
-    B --> C["Commit on feat/task-id<br/>(lead commits for Codex)"]
-    C --> R["Reviewer from the other provider<br/>(read-only)"]
+    B --> V["Lead: runs the tests and the<br/>real-result check itself"]
+    V --> C["Commit on feat/task-id<br/>(lead commits for Codex)"]
+    C --> Q{"Critical, production, weak tests,<br/>uncertain, or a retry?"}
+    Q -->|yes| R["Reviewer from the other provider<br/>(read-only)"]
+    Q -->|no| H
     R --> H["Lead: write HANDOFF.md"]
     H --> M{"You approve the merge?"}
     M -->|yes| G["Merge"]
@@ -53,7 +56,7 @@ flowchart TD
     D -->|"mechanical"| T0["Sol low, or Haiku if low risk"]
     D -->|"normal"| T1["Sol or Sonnet, medium<br/>tie: Sol"]
     D -->|"harder"| T2["Sol high: clear spec<br/>Sonnet high: must trace code,<br/>or many command-line steps"]
-    D -->|"hardest"| T3["Astra or Opus medium<br/>ask you first"]
+    D -->|"hardest"| T3["Astra or Opus medium<br/>asks you first only if under 30% left"]
 ```
 
 Branches:
@@ -71,8 +74,9 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 ## Layout
 - `agents/claude/` software-engineer, data-engineer, reviewer, rescuer (Markdown)
 - `agents/codex/` the same four roles (TOML, model IDs filled from `config/models.env`)
-- `agents/copilot/` read-only estimator and first-pass reviewer, and the explainer both leads call
+- `agents/copilot/` read-only explainer (for you to use directly) and the retired estimator
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
+- `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window)
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
 - `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits); usage, route, plan, telemetry, agent-run, review-guard (see below)
@@ -109,8 +113,9 @@ Test with `python3 scripts/test-statusline.py`. Not yet run inside Claude Code; 
 ### Decision card
 
 Before assigning a task, run `python3 scripts/route.py --tier 1 --pick codex` with its tier and
-preferred provider. The route is automatic when the option needs no approval and a current
-5-hour reading and logged median cost leave more than 30%. Weekly limits can trigger a warning.
+preferred provider. The route is automatic when a current 5-hour reading and logged median cost
+leave more than 30%. For Opus and Astra the weekly window must leave more than 30% too; otherwise the
+card asks for your approval. For other models, weekly limits only trigger a warning.
 Otherwise the card shows the options, known costs and readings, and reset times. Use `--critical`
 for critical tasks and `--json` for structured output. Readings older than 15 minutes
 (`--max-age`) are not used. Enter Claude figures with `--claude-5h-left` and `--claude-weekly-left`
@@ -157,8 +162,12 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
 
 ## Rules in short
 - One feature branch per feature; one `feat/<task-id>` branch per task. Agents never touch main.
-- Each task lists its files in `.workflow/claims.md`; the pre-commit hook enforces it.
-- Opus, Astra and real data always need your approval. Merging needs your approval.
+- Each task lists its files in `.workflow/claims.md`; the pre-commit hook enforces it. A builder that needs
+  another file (unclaimed, outside critical zones) reports it, and the lead extends the claim.
+- The lead chooses models; Opus and Astra need your approval only when under 30% is left in either window.
+  Real data and merging always need your approval.
+- Every task: the lead runs the tests and a check of the real result itself. Review by the other provider
+  for critical, production, weakly tested, uncertain or retried work.
 - Codex's default sandbox blocks writes to `.git` and blocks network. Codex helpers do not commit;
   the lead does. Approve `claude -p` calls when asked. Do not switch the sandbox off.
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).
@@ -179,11 +188,9 @@ task is underspecified and needs planning. Use parallel builders only when the r
 large, similar-sized parts.
 
 ## Next
-- Phase 6: run the workflow on real tasks from your own projects, with every delegated run through
-  `agent-run.py` so tokens and times are recorded (see `.workflow/HANDOFF.md`).
-- Phase 7 follow-ups: run Opus alone and Sonnet with a "restore missing dependencies" instruction on the two
-  FeatureBench tasks, to separate the lead model from delegation; repeat B and C there for a spread.
+See [project context](docs/project-context.md#next-steps): a planning interview skill, a probe pass and
+fewer agents (PR c), then Phase 6 on real projects.
 
 ## Unverified
 Whether `/codex:rescue` can target a named Codex agent (research says no). Builds no longer use it.
-The `claude -p` commands in `.workflow/LEAD.md`. PowerShell deny rules. Copilot flags in `scripts/copilot-estimate.sh`. Astra's exact model ID (see `codex debug models`).
+The `claude -p` commands in `procedures/calling-agents.md`. PowerShell deny rules. Astra's exact model ID (see `codex debug models`).

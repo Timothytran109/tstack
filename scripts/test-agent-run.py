@@ -15,6 +15,13 @@ from telemetry import RUN_HEADER, UNAVAILABLE
 
 RUNNER = pathlib.Path(__file__).resolve().with_name("agent-run.py")
 PROMPT = "Review this fixture.\nSecond line.\n"
+# First line of each Codex agent file's developer_instructions; agent-run.py puts them before the prompt.
+CODEX_FIRST_LINE = {
+    "software-engineer": "Implement exactly one task. Inputs:",
+    "data-engineer": "Implement exactly one data task.",
+    "reviewer": "You review; you never edit files, stage, or commit.",
+    "rescuer": "Diagnose before changing anything.",
+}
 FAKE_AGENT = """#!/usr/bin/env python3
 import json
 import os
@@ -102,7 +109,7 @@ class AgentRunTests(unittest.TestCase):
         return result.stdout.rstrip("\n")
 
     def invoke(self, provider="codex", role="builder", worktree=None, cwd=None, task="T-22",
-               explicit_runs=True, env=None, model="fixture-model", effort="medium"):
+               explicit_runs=True, env=None, model="fixture-model", effort="medium", agent=None):
         command = [
             sys.executable, RUNNER, provider, "--task", task, "--role", role,
             "--worktree", worktree or self.target, "--model", model,
@@ -111,7 +118,9 @@ class AgentRunTests(unittest.TestCase):
         if explicit_runs:
             command += ["--runs", self.runs, "--attempt", "2"]
         if provider == "claude":
-            command += ["--agent", "fixture-agent"]
+            command += ["--agent", agent or "fixture-agent"]
+        elif agent:
+            command += ["--agent", agent]
         return subprocess.run(command, cwd=cwd or self.lead, env={**self.env, **(env or {})},
                               capture_output=True, text=True)
 
@@ -119,10 +128,15 @@ class AgentRunTests(unittest.TestCase):
         with (path or self.runs).open(encoding="utf-8", newline="") as stream:
             return list(csv.DictReader(stream))
 
-    def call(self):
+    def call(self, codex_agent=None):
         record = json.loads(self.calls.read_text(encoding="utf-8"))
         self.assertEqual(record["cwd"], str(self.target))
-        self.assertEqual(record["prompt"], PROMPT)
+        if record["provider"] == "codex":
+            instructions, separator, prompt = record["prompt"].rpartition("\n\n" + PROMPT)
+            self.assertEqual((separator, prompt), ("\n\n" + PROMPT, ""), "prompt must end with the file")
+            self.assertTrue(instructions.startswith(CODEX_FIRST_LINE[codex_agent]), instructions[:80])
+        else:
+            self.assertEqual(record["prompt"], PROMPT)
         return record
 
     def test_does_not_write_bytecode_next_to_the_script(self):
@@ -187,7 +201,7 @@ class AgentRunTests(unittest.TestCase):
                 result = self.invoke(role=role)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(json.loads(result.stdout)["thread_id"], "fixture-codex")
-                call = self.call()
+                call = self.call({"builder": "software-engineer", "rescuer": "rescuer"}[role])
                 self.assertEqual(call["provider"], "codex")
                 self.assertEqual(call["args"], [
                     "exec", "--json", "--cd", str(self.target), "--sandbox", "workspace-write",
@@ -216,6 +230,19 @@ class AgentRunTests(unittest.TestCase):
         self.assertGreaterEqual(row["ended_at"], row["started_at"])
         self.assertGreaterEqual(int(row["seconds"]), 0)
         self.assertEqual(int(row["minutes"]), int(row["seconds"]) // 60)
+
+    def test_codex_named_agent_instructions_start_the_prompt(self):
+        result = self.invoke(agent="data-engineer")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.call("data-engineer")
+
+    def test_codex_unknown_or_invalid_agent_is_refused_before_the_agent_starts(self):
+        for agent in ("no-such-agent", "../reviewer"):
+            with self.subTest(agent=agent):
+                result = self.invoke(agent=agent)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(self.calls.exists())
+                self.assertEqual(self.rows(), [])
 
     def test_claude_builder_flags_and_default_log(self):
         runs = self.lead / ".workflow" / "runs.csv"
@@ -257,7 +284,7 @@ class AgentRunTests(unittest.TestCase):
         self.git(self.target, "checkout", "--detach")
         result = self.invoke(role="reviewer")
         self.assertEqual(result.returncode, 0, result.stderr)
-        call = self.call()
+        call = self.call("reviewer")
         self.assertEqual(call["args"], [
             "exec", "--json", "--cd", str(self.target), "--sandbox", "read-only",
             "-m", "fixture-model", "-c", "model_reasoning_effort=medium",

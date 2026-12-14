@@ -20,6 +20,23 @@ import telemetry
 DONE = "done"
 FAILED = "failed"
 REJECTED = "rejected: worktree changed"
+# `codex exec` does not load Codex agent files, so the role's instructions go into the prompt.
+CODEX_AGENTS = pathlib.Path(__file__).resolve().parent.parent / "agents" / "codex"
+CODEX_DEFAULT_AGENT = {"builder": "software-engineer", "reviewer": "reviewer", "rescuer": "rescuer"}
+
+
+def codex_instructions(agent):
+    if not re.fullmatch(r"[a-z][a-z0-9-]*", agent):
+        raise ValueError(f"invalid agent name: {agent}")
+    path = CODEX_AGENTS / f"{agent}.toml"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        raise ValueError(f"no Codex agent file: {path}") from None
+    match = re.search(r'^developer_instructions = """(.*?)"""', text, re.DOTALL | re.MULTILINE)
+    if not match or not match.group(1).strip():
+        raise ValueError(f"no developer_instructions in {path}")
+    return match.group(1).strip()
 
 
 def validate_run(args, runs):
@@ -194,6 +211,9 @@ def main():
         options.add_argument("--attempt", type=int, default=1)
         if provider == "claude":
             options.add_argument("--agent", required=True)
+        else:
+            options.add_argument("--agent", help="Codex agent file whose instructions start the "
+                                 "prompt (default: software-engineer, reviewer or rescuer by role)")
     args = parser.parse_args()
     if not re.fullmatch(r"T-[0-9]+", args.task):
         parser.error("--task must have the form T-N")
@@ -205,6 +225,9 @@ def main():
         env.pop("GIT_CEILING_DIRECTORIES", None)
         root, caller = worktree_for(args, env)
         prompt = args.prompt_file.read_bytes()
+        if args.provider == "codex":
+            agent = args.agent or CODEX_DEFAULT_AGENT[args.role]
+            prompt = codex_instructions(agent).encode() + b"\n\n" + prompt
         runs = args.runs or caller / ".workflow" / "runs.csv"
         validate_run(args, runs)
         command = agent_command(args, root, env)

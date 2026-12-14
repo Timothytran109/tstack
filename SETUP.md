@@ -52,7 +52,8 @@ Keep the clone outside synced folders such as OneDrive, and do not move it after
       claude plugin marketplace add openai/codex-plugin-cc
       claude plugin install codex@openai-codex
 
-- Codex default model: run `codex`, `/model`, choose Sol with medium effort. Astra is by approval only.
+- Codex default model: run `codex`, `/model`, choose Sol with medium effort. The lead picks Astra itself
+  when a task needs it, and asks you first when 30% or less is left in either window.
   Check: `grep '^model' ~/.codex/config.toml`
 - Review gate off, once per project folder: inside `claude`, run `/codex:setup --disable-review-gate`.
 
@@ -69,17 +70,16 @@ A `codex exec` warning about approvals is expected: it cannot stop to ask.
     cd <project>                       # new project: git init -b main <project> first
     ~/Projects/Multiagent-workflow/install.sh project "$PWD"
 
-Then fill the `<TEST_CMD>`, `<LINT_CMD>`, `<BUILD_CMD>` and zone placeholders in `AGENTS.md`
-(and `<TEST_CMD>` in `.workflow/LEAD.md`), review the changes, and commit on main with
+Then fill the `<TEST_CMD>`, `<LINT_CMD>`, `<BUILD_CMD>` and zone placeholders in `AGENTS.md`, review the changes, and commit on main with
 `ALLOW_MAIN=1 git commit`. That override is for the user, not for agents.
 
 ## 7. Use it
 Open Claude Code (terminal, or the desktop Code tab: Local, project folder, worktree off) or Codex
 in the project, and start with: "You are the lead. Follow .workflow/LEAD.md." Then give the task.
 
-Estimate a task by hand:
+To have Copilot explain a codebase to you (read-only profile), open it in the project folder:
 
-    copilot --agent estimator -p "Estimate: <task>" --deny-tool='write' --deny-tool='shell'
+    copilot --agent explainer
 
 ## Updating
     git -C ~/Projects/Multiagent-workflow pull
@@ -99,3 +99,8 @@ model, effort, session id, five token columns, token source). Old rows keep thei
 fields, which mean "not recorded"; a backup is kept as `<file>.bak.<timestamp>`. A file with another
 header is listed under "Merge by hand". Commit the migrated files on a feature branch. Then merge
 `.workflow/LEAD.md.new` by hand: Codex builds now go through `scripts/agent-run.py`, not `/codex:rescue`.
+
+From 2026-12-14, `LEAD.md` holds the quality-first rules (real-result check, review triggers, model
+choice) and points to step procedures in `procedures/` of this repo. `AGENTS.md` belongs to the project
+and is never replaced, so copy the new "How to work" section, the claims rule and the "Outside claim"
+report line from [the template](templates/project/AGENTS.md) by hand.

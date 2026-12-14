@@ -379,12 +379,19 @@ class Templates(unittest.TestCase):
 
     def test_lead_names_the_new_steps_and_keeps_retry_rules(self):
         lead = (self.ROOT / ".workflow" / "LEAD.md").read_text(encoding="utf-8")
+        procedures = SCRIPT.parents[1] / "procedures"
+        steps = lead + "".join(path.read_text(encoding="utf-8") for path in sorted(procedures.glob("*.md")))
         for needle in ("scripts/plan.py", "plan.py --brief", "--check-range", "runs.csv",
                        "project-log/handoffs.md", "`tests`", "`verdict` is the AI review only",
-                       "After two failures or about 2x the estimate, call the rescuer",
-                       "once, on Sonnet high or Sol high", "Only after a yes, run one more rescue"):
+                       "After two failures or about 2x the estimate, follow `rescue.md`",
+                       "once, on Sonnet high or Sol high", "you may run one more rescue on that model",
+                       "Ask the user first only if under 30%", '"Inconclusive" is not a pass',
+                       '"Outside claim"'):
             with self.subTest(needle=needle):
-                self.assertIn(needle, lead)
+                self.assertIn(needle, steps)
+        for needle in ("estimator", "explainer"):
+            with self.subTest(absent=needle):
+                self.assertNotIn(needle, steps)
 
     def test_log_and_runs_headers(self):
         log = (self.ROOT / ".workflow" / "log.csv").read_text(encoding="utf-8").splitlines()[0].split(",")

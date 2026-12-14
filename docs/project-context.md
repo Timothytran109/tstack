@@ -14,30 +14,30 @@ A reusable engineering workflow for software and data engineering, from small fi
 The original goal (spread three allowances, token efficiency first) was replaced on 2026-12-11 after a requirements interview with GPT.
 
 ## Requirements
-Agreed requirements. Items marked **(b)** or **(c)** are not implemented yet; see Next steps.
+Agreed requirements. Items marked **(c)** are not implemented yet; see Next steps.
 
 ### Per-project settings
 Set in the spec. The planning interview asks about a setting only when the request does not make it clear.
 - **Maturity:** prototype, standard or production. Sets the quality bar, test depth and documentation. No production infrastructure on a prototype. **(c)**
 - **Check-in level** (involvement, authority, reporting), **pace** (speed or economy at equal quality), **learning** (on or off). **(c)**
-- **Models:** optional. Models named in a spec are binding; otherwise the engineer chooses. **(b)**
+- **Models:** optional. Models named in a spec are binding; otherwise the engineer chooses. The lead follows them; the spec field comes in **(c)**.
 - Other preferences from the requirements interview (research depth, technology freedom, scope) use the defaults below and are recorded only when they differ.
 
 ### Engineering defaults
-- **Scope:** the smallest complete change. Edit other files when correctness needs it and say why. Report unrelated problems separately; refactor more broadly only when the user asks. **(b)**
-- **Coding rules (Karpathy-style):** think before coding and state assumptions; keep it simple; change only what the task needs; work toward checks that can be verified. **(b)**
+- **Scope:** the smallest complete change. Edit other files when correctness needs it and say why. Report unrelated problems separately; refactor more broadly only when the user asks.
+- **Coding rules (Karpathy-style):** think before coding and state assumptions; keep it simple; change only what the task needs; work toward checks that can be verified.
 - **Technology:** use existing tools where suitable; add a dependency only with a reason (compatibility, security, maintenance, license, cost).
-- **Models:** the engineer picks model and effort per task with a one-line reason, and the user can override. Opus or Astra need the user's approval when under 30% is left in either window (5-hour or weekly). **(b)** Tie-breaks go to Sol, because Claude's allowance is the scarcest. Haiku only for low-risk mechanical work.
+- **Models:** the engineer picks model and effort per task with a one-line reason, and the user can override. Opus or Astra need the user's approval when under 30% is left in either window (5-hour or weekly). Tie-breaks go to Sol, because Claude's allowance is the scarcest. Haiku only for low-risk mechanical work.
 - **Failure recovery:** after the same failure twice or about 2x the estimate, stop and call the rescue procedure once (other provider, Sonnet high or Sol high). Escalating to Opus or Astra follows the model rule above.
 - **Changing requirements:** the engineer handles small deviations and records them in `docs/decisions.md`. Changes to acceptance criteria, constraints or non-goals go back to the user.
 - **Planning approval:** explicit for substantial new projects, conditional for routine work, automatic only when the user authorizes it.
 
 ### Verification and review
 - **Every task:** the lead runs the tests itself and checks the acceptance criteria; it never trusts a builder's report.
-- **Real result:** passing tests alone is not done. Each spec names at least one check of the real thing (run the CLI on sample input, call the API, run the pipeline on fixture data and check the output, or drive the UI and look at a screenshot). The lead runs it and pastes the output. Scaled by maturity. **(b)**, template field **(c)**
-- **Bug fixes:** reproduce first, then show the same reproduction passing. "Inconclusive" is not a pass. Skipped steps are written down with a reason. **(b)**
-- **Independent review** by the other provider for critical zones, production maturity, weak tests, uncertain tasks and retries. Reviewers are read-only and never edit. **(b)**
-- **Claude unavailable for a critical review:** the user chooses each time between a Codex review (fresh session, model named in the report) and waiting for Claude's reset. **(b)**
+- **Real result:** passing tests alone is not done. Each spec names at least one check of the real thing (run the CLI on sample input, call the API, run the pipeline on fixture data and check the output, or drive the UI and look at a screenshot). The lead runs it and pastes the output. Scaled by maturity. Template field **(c)**.
+- **Bug fixes:** reproduce first, then show the same reproduction passing. "Inconclusive" is not a pass. Skipped steps are written down with a reason.
+- **Independent review** by the other provider for critical zones, production maturity, weak tests, uncertain tasks and retries. Reviewers are read-only and never edit.
+- **Claude unavailable for a critical review:** the user chooses each time between a Codex review (fresh session, model named in the report) and waiting for Claude's reset.
 - **Probe pass:** once per feature, on the integrated feature branch, the other provider tries to break the result (checklists for data, software and applications) and writes failing tests only. Off for prototypes. Reviewed after 3 to 5 features. **(c)**
 - No multi-reviewer panel for now. Add one more plain read for critical or production work only if the log shows bugs getting past review.
 
@@ -55,13 +55,13 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - **Lead:** swappable, Claude (Opus or Sonnet) or Codex (Astra or Sol). It plans, picks builders and models, runs tests and checks, commits for Codex, and explains things itself.
 - **Agents** only where isolation or permissions differ: one builder and one read-only reviewer per provider. **(c)** Today there are four roles per provider (software engineer, data engineer, reviewer, rescuer).
 - **Skills** for jobs that happen only sometimes: `/plan`, probe and data engineering, kept in the workflow repo and installed into Claude Code and Codex. Add a skill only for a recurring problem no current skill or rule covers; app-specific skills go in that project. **(c)**
-- **Copilot:** no routine role. The estimator and the first-pass review are retired **(b)**. The user opens Copilot directly (`copilot --agent explainer`) to understand a codebase.
+- **Copilot:** no routine role. The estimator and the first-pass review are retired. The user opens Copilot directly (`copilot --agent explainer`) to understand a codebase.
 - **Usage-aware routing:** assign automatically when more than 30% is left after the estimated cost, with a one-line note; otherwise show the decision card. A running task always finishes. If a reading is unavailable, say "reading unavailable" and never assume a number.
-- **Parallel work:** the heavier portion goes to the provider with more headroom, swapping only at about a 20-point gap. Each parallel task gets its own worktree and branch, an interface file written first, and claims with no overlap. Claims are enforced only when tasks run in parallel; critical-zone files stay protected either way. **(b)**
+- **Parallel work:** the heavier portion goes to the provider with more headroom, swapping only at about a 20-point gap. Each parallel task gets its own worktree and branch, an interface file written first, and claims with no overlap. Claims are enforced only when tasks run in parallel; critical-zone files stay protected either way.
 - **Critical tasks:** a listed zone folder, or anything hard to undo or notice (stored data, schemas, joins and totals, personal data, money, logins, secrets). The lead writes the spec and threat model, Sol high builds, Claude reviews.
 - **Git:** one `feature/<name>` branch per feature, one `feat/<task-id>` branch per task. Commit only after tests pass, never on main. Codex helpers never commit; the lead does. Hooks enforce this.
 - **Logging:** one row per task in `.workflow/log.csv` and one per agent run in `.workflow/runs.csv`, with `unavailable` for any figure that cannot be read. No secrets or real data in logs.
-- **Instructions stay short:** short human-written `AGENTS.md`; `LEAD.md` keeps the routing rules, and step procedures (logging, rescue, calling the other provider, context window) move into files the lead opens only when it reaches that step. **(b)** `agent-run.py` gives Codex builders and reviewers their role instructions automatically. **(b)**
+- **Instructions stay short:** short human-written `AGENTS.md`; `LEAD.md` keeps the routing rules, and step procedures (logging, rescue, calling the other provider, context window) move into files the lead opens only when it reaches that step. `agent-run.py` gives Codex builders and reviewers their role instructions automatically.
 
 ### Planning
 - `/plan` skill **(c)**: skips the interview for small, clear tasks. Otherwise it runs Matt Pocock's `grilling` skill in rounds (numbered questions with recommended answers), looks up facts itself, and stops when the acceptance criteria are testable and no open question changes design, cost or risk. It checks that `grilling` is installed and stops with a clear message if not.
@@ -77,8 +77,9 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - Phase 4 done (PR 27): the Copilot estimator's size tracked time no better than human sizes (0.67 vs 0.66), its tier barely varied, and no estimate changed a plan; "likely files" was accurate (96% recall). Details: `docs/phase4-results.md`. The estimator is to be retired (2026-12-14).
 - Phase 5 done (PR 28): `agent-run.py`, `review-guard.py`, `telemetry.py`, `usage.py --compare`, `plan.py --archive`, time and token columns in `log.csv` and `runs.csv`. Spec: `docs/specs/phase5-reliability.md`.
 - Phase 7 done (PR 29): Sonnet alone solved 4 of 6 workloads and was fastest on all; Opus-led single and parallel builder setups solved 6 of 6 at 2 to 13 times the time. The two wins needed widened scope, so Opus vs Sonnet is a confound. No review fix changed a score. Details: `docs/phase7-results.md`.
-- 2026-12-11 and 2026-12-14: requirements interview with GPT, then design reviews with Claude. Decisions are in `docs/decisions.md`; the changes are planned as PRs (b) and (c).
-- Known gaps: `agent-run.py` starts Codex with `codex exec`, which does not load the Codex agent files, so a Sol reviewer or builder gets no role instructions unless they are in the prompt (fix planned in (b)). The installed `LEAD.md` hardcodes `~/Projects/Multiagent-workflow/scripts/...` (14 places), which likely breaks other install locations such as the Windows desktop.
+- 2026-12-11 and 2026-12-14: requirements interview with GPT, then design reviews with Claude. Decisions are in `docs/decisions.md`.
+- Rules updated (PR b, 2026-12-14): `AGENTS.md` and its template (Karpathy-style rules, smallest complete change, claims rule with "Outside claim"), `zone-AGENTS.md` (Claude-unavailable choice), `LEAD.md` reorganized (208 to 130 lines) with step procedures in `procedures/`, `agent-run.py` adds Codex role instructions, `route.py` lets Opus and Astra through automatically when both windows keep more than 30%. Installed projects need `install.sh update` and a hand merge of `AGENTS.md`. The new lead rules are untested with a real agent.
+- Known gap: the installed `LEAD.md` and the procedures hardcode `~/Projects/Multiagent-workflow/...`, which likely breaks other install locations such as the Windows desktop.
 - Codex memories were turned off for Phase 7 on the Mac; the restore command is in `docs/phase7-results.md` (unverified whether restored).
 - Not tested: real Windows, desktop setup, rescuer and escalation, Codex helper at high effort, Claude review via `claude -p`, installed Claude agents called from Codex, PowerShell deny rules, per-call subagent effort (needs Claude Code 2.1.292+), `--deny-tool` flags in an interactive Copilot session.
 - User's access: Claude Pro with Opus 5.5 but not Fable; ChatGPT Edu with GPT-6.2 Sol and Astra (and 6.1 Terra); GitHub Copilot with 200 AI credits a month (63 used on 2026-12-11). Matt Pocock's skills plugin is installed in Claude, not yet in Codex.
@@ -96,12 +97,11 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - First real project: "maybe", none chosen.
 
 ## Next steps
-1. **PR (b), rules:** `AGENTS.md`, `templates/zone-AGENTS.md`, `LEAD.md` and their templates, `agent-run.py` role instructions with a test, and the matching parts of `README.md` and `SETUP.md`. Single agent.
-2. **PR (c), planning, agents and skills:** spec template, agents cut from 8 to 4, the `skills/` folder (`/plan`, probe, data engineering), `install.sh` installing skills into Claude Code and Codex, the rest of `README.md` and `SETUP.md`. Through the workflow, after (b) is merged, in a fresh local lead session (`install.sh` is a critical zone). The user installs Matt Pocock's plugin in Codex.
-3. **Phase 6:** use the workflow on a real project; log every task.
-4. **Later:** fix the hardcoded path; test Copilot as builder or reviewer; try gstack `/qa-only` once on a real web or API project; research more skills (only for recurring problems) and Graphify (low priority); the chatroom planner; Phase 7B (Sol and Sonnet alone with the scope rule on seaborn and sphinx); review the probe after 3 to 5 features.
-5. Set up the desktop with `SETUP.md`. Check the README charts and the T-3 "allow" rules in `~/.codex/rules/default.rules` (both unverified).
-6. Start a usage-tracking project with a ccusage chart.
+1. **PR (c), planning, agents and skills:** spec template, agents cut from 8 to 4, the `skills/` folder (`/plan`, probe, data engineering), `install.sh` installing skills into Claude Code and Codex, the rest of `README.md` and `SETUP.md`. Through the workflow, in a fresh local lead session (`install.sh` is a critical zone). The user installs Matt Pocock's plugin in Codex.
+2. **Phase 6:** use the workflow on a real project; log every task.
+3. **Later:** fix the hardcoded path; test Copilot as builder or reviewer; try gstack `/qa-only` once on a real web or API project; research more skills (only for recurring problems) and Graphify (low priority); the chatroom planner; Phase 7B (Sol and Sonnet alone with the scope rule on seaborn and sphinx); review the probe after 3 to 5 features.
+4. Set up the desktop with `SETUP.md`. Check the README charts and the T-3 "allow" rules in `~/.codex/rules/default.rules` (both unverified).
+5. Start a usage-tracking project with a ccusage chart.
 
 ## File index
 Repo `Timothytran109/Multiagent-workflow` (branch `main`):
@@ -111,7 +111,8 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `SETUP.md`: per-machine setup for a person or an agent.
 - `install.sh`: installs agents globally, adds templates and hooks to a project, and updates installed projects.
 - `agents/claude/*.md`, `agents/codex/*.toml`: software-engineer, data-engineer, reviewer, rescuer. Codex model IDs come from `config/models.env`.
-- `agents/copilot/*.agent.md`: read-only estimator and first-pass reviewer (to be retired), read-only explainer. `agents/retired/`: earlier explainers.
+- `agents/copilot/*.agent.md`: read-only estimator and first-pass reviewer (retired from the workflow; file moves in (c)), read-only explainer. `agents/retired/`: earlier explainers.
+- `procedures/`: step procedures the lead opens only at that step (calling agents, review, logging, rescue, context window).
 - `templates/project/`: AGENTS.md, CLAUDE.md, `.workflow/` (LEAD, claims, tasks, handoff, log, runs), `docs/` (spec template, decisions). `templates/zone-AGENTS.md`: rules for a critical zone folder.
 - `hooks/pre-commit`, `hooks/pre-push`: block commits and pushes to main; enforce claims.
 - `config/models.env`: Codex model IDs. `config/claude-settings-snippet.json`: pins Sonnet and deny rules (untested syntax).

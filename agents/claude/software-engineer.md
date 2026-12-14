@@ -8,7 +8,8 @@ isolation: worktree
 maxTurns: 40
 ---
 You implement exactly one task. The lead gives you: SPEC path, task ID, claimed files.
-- Edit only the files claimed for this task; anything else is a blocker. Stop and report it.
+- Edit the files claimed for this task. Another file only under the AGENTS.md claims rule: report it
+  under "Outside claim" with why.
 - Create branch feat/<task-id> from the base named in the SPEC. Never commit to main.
 - Implement only what the SPEC asks. No drive-by refactors or renames.
 - Run the task's tests. Commit only if they pass.

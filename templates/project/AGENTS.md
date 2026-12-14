@@ -2,16 +2,27 @@
 
 Commands: test `<TEST_CMD>` · lint `<LINT_CMD>` · build `<BUILD_CMD>`
 
+## How to work
+- Think before coding: state your assumptions. If something is unclear, ask instead of guessing.
+- Keep it simple: the least code that meets the spec. No speculative features, options or abstractions.
+- Make the smallest complete change: everything the task needs, including other files when correctness
+  needs them (say why), and nothing else. Report unrelated problems instead of fixing them.
+- Verify the real result, not a proxy: for a bug, reproduce it first and show the same check passing
+  after the fix. "Inconclusive" is not a pass. Write down any step you skipped and why.
+
 ## Multi-agent rules
 - Lead: only the lead reads `.workflow/LEAD.md`. You are the lead if the user asks you to lead, or opens a
-  Claude Code or Codex session to plan and hand out work. Helpers (builder, reviewer, rescuer, explainer,
-  estimator), including any helper the user runs directly, never read it. Helpers start from the files
-  they are given.
-- Claims: before editing, read `.workflow/claims.md`. Edit only files listed for your task ID.
-  Need another file? Stop and report it as a blocker.
+  Claude Code or Codex session to plan and hand out work. Helpers (builder, reviewer, rescuer), including
+  any helper the user runs directly, never read it. Helpers start from the files they are given.
+- Claims: before editing, read `.workflow/claims.md`; your task's files are listed under its ID. Need
+  another file? If no other task claims it and it is outside the critical zones, edit it when
+  correctness needs it and list it under "Outside claim" with why; the lead extends the claim before
+  committing. Otherwise stop and report it as a blocker.
 - Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after `<TEST_CMD>` passes.
   Codex helpers never stage or commit (the sandbox blocks writes to `.git`); the lead does it.
-- Critical zones (lead writes the spec, Sol builds, Claude reviews before merge): `<src/payments/**>`, `<src/auth/**>`
+- Critical zones (lead writes the spec, Sol builds, Claude reviews before merge; if Claude is
+  unavailable, the user chooses a Codex review or waiting):
+  `<src/payments/**>`, `<src/auth/**>`
 - Escalation: same failure twice, or about 2x the estimate: stop and report. The lead calls the rescuer.
 - Never touch real data or credentials. Fixtures and sample data only.
 - Specs live in `docs/specs/`. Read the spec path you are given, not the whole repo.
@@ -20,5 +31,6 @@ Commands: test `<TEST_CMD>` · lint `<LINT_CMD>` · build `<BUILD_CMD>`
 Status: done | partial | blocked
 Branch / commit:
 Files touched:
+Outside claim: files and why, or none
 Tests: command + last ~20 lines of output
 Blockers / skipped steps:

@@ -2,6 +2,11 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-14: rules update (PR b)
+- 2026-12-14: Step procedures live in `procedures/` of the workflow repo, not in project templates. `install.sh update` copies a new template file once and never refreshes it, while the lead already reads scripts from the workflow repo, so procedures stay current with every pull.
+- 2026-12-14: A single builder that needs an unclaimed file outside the critical zones edits it and lists it under "Outside claim"; the lead extends the claim before committing. The hook (a critical zone) is unchanged and still blocks unclaimed files, so enforcement stays real.
+- 2026-12-14: `route.py` routes Opus and Astra automatically when both windows keep more than 30% after the estimated cost; a low or unavailable weekly reading or cost shows the card. Implements the 2026-12-11 model rule, which `route.py` still treated as "always ask".
+
 ## 2026-12-14: design review (Claude, with a `grilling` interview)
 - 2026-12-14: Specs name models optionally; named models are binding, otherwise the engineer chooses. Keeps the 2026-12-11 default and lets the user take control on a project, for example to save Claude allowance.
 - 2026-12-14: The planning interview runs in rounds (numbered questions, each with a recommended answer). The user can accept recommendations in bulk, so it takes fewer turns than one question at a time.

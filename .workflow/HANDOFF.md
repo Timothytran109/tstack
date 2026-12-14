@@ -23,18 +23,17 @@ What changed:
 - The installer skips `.DS_Store` and other OS metadata.
 - The Phase 4 analysis runs from a fresh checkout.
 
-## Next task: PR (b), rule changes
+## Next task: PR (c), planning, agents and skills
 
-The 2026-12-11 and 2026-12-14 reviews changed the requirements. Read `docs/project-context.md`
-(Requirements, items marked (b)) and `docs/decisions.md` (2026-12-14) first. PR (b) changes
-`AGENTS.md`, `templates/zone-AGENTS.md`, `LEAD.md` and their templates, adds role instructions to
-Codex runs in `agent-run.py` (with a test), and updates the matching parts of `README.md` and `SETUP.md`.
-
-After (b) is merged, PR (c) runs through the workflow in a fresh local lead session: spec template,
-agents cut from 8 to 4, a `skills/` folder (`/plan`, probe, data engineering) and `install.sh`
-installing the skills (a critical zone). Then Phase 6, real-project evaluation:
+PR (b) (rules) is merged: see `docs/project-context.md` (Current state) and `docs/decisions.md`.
+Run (c) through the workflow in a fresh local lead session, following the new `LEAD.md`: spec template
+(maturity, run settings, assumptions, open questions, real-result check, section owners), agents cut
+from 8 to 4, a `skills/` folder (`/plan`, probe, data engineering), and `install.sh` installing the
+skills into Claude Code and Codex (a critical zone: the lead writes the spec, Sol builds, Claude
+reviews). Tim installs Matt Pocock's plugin in Codex. Then Phase 6, real-project evaluation:
 1. Run `install.sh update <project>` on each real project, commit the
-   migrated `log.csv` and `runs.csv`, and merge `LEAD.md.new` by hand.
+   migrated `log.csv` and `runs.csv`, merge `LEAD.md.new` by hand, and copy the new `AGENTS.md`
+   sections from the template.
 2. Run `install.sh global` so installed agents and skills match `main`.
 3. Decide with Tim how many tasks and which projects. Do not expand the Phase 4 calibration set.
 
