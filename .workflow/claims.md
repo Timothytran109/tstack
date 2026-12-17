@@ -4,5 +4,4 @@
 # Example:
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
-T-30 | scripts/agent-run.py, scripts/test-agent-run.py, scripts/review-guard.py, scripts/test-review-guard.py, scripts/telemetry.py, scripts/test-telemetry.py
 T-31 | README.md, SETUP.md, procedures/calling-agents.md, procedures/review.md, procedures/playbooks/, docs/specs/SPEC-TEMPLATE.md, templates/project/docs/specs/SPEC-TEMPLATE.md, templates/project/AGENTS.md, scripts/test-plan.py

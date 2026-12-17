@@ -30,3 +30,4 @@
 | T-27 | spec, probe, data-engineering skills and new spec template (docs/specs/planning-agents-skills.md) | claude/sonnet/medium | skills/, docs/specs/, templates/ | none | criteria 11-15 |
 | T-28 | Roles, generator, researcher agent, retire Copilot (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | roles agents scripts install.sh | install.sh | test-gen-agents and test-install pass |
 | T-29 | Pre-commit lint and dependency rules (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | hooks .githooks scripts | hooks | test-hooks pass |
+| T-30 | agent-run researcher, verifier, web_search (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | scripts | none | test-agent-run and test-review-guard pass |
