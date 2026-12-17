@@ -166,7 +166,7 @@ def agent_command(args, root, env):
     elif args.role == "researcher":
         command += [
             "--permission-mode", "dontAsk", "--tools", "Read,Grep,Glob,Write,WebSearch,WebFetch",
-            "--allowedTools", f"Read,Grep,Glob,Write({RESEARCH_DIR}**),WebSearch,WebFetch",
+            "--allowedTools", f"Read,Grep,Glob,Edit({RESEARCH_DIR}**),WebSearch,WebFetch",
         ]
     elif args.role == "verifier":
         command += [
@@ -174,10 +174,10 @@ def agent_command(args, root, env):
             "--allowedTools", f"Read,Grep,Glob,{test_command_rules(root)}",
         ]
     else:
-        # In print mode, acceptEdits also needs explicit edit tool permissions.
+        # In print mode, acceptEdits needs an explicit Edit rule, which also covers Write.
         command += [
             "--permission-mode", "acceptEdits",
-            "--allowedTools", f"Edit,Write,NotebookEdit,{test_command_rules(root)}",
+            "--allowedTools", f"Edit(./**),{test_command_rules(root)}",
         ]
     return command
 
@@ -254,10 +254,8 @@ def run(args, command, root, env, prompt, runs, snapshot=None):
             verify.extend(("--allow", RESEARCH_DIR))
         check = subprocess.run(verify, env=env, stdout=sys.stderr)
         changed = check.returncode == 1
-        if changed and (not interrupted or args.role != "reviewer"):
-            status = 3
-        elif not interrupted:
-            status = status or check.returncode
+        if not interrupted:
+            status = 3 if changed else status or check.returncode
     result = FAILED if status else DONE
     if changed:
         result = REJECTED_RESEARCH if args.role == "researcher" else REJECTED

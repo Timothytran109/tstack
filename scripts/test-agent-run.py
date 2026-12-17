@@ -18,7 +18,7 @@ RESCUE_PROCEDURE = pathlib.Path("procedures/rescue.md")
 PROMPT = "Review this fixture.\nSecond line.\n"
 AGENTS_MD = "# Rules\n\nCommands: test `python3 -m unittest -q && sh check.sh` · lint none\n"
 TEST_RULES = "Bash(python3 -m unittest -q *),Bash(sh check.sh *)"
-CLAUDE_EDIT_RULES = f"Edit,Write,NotebookEdit,{TEST_RULES}"
+CLAUDE_EDIT_RULES = f"Edit(./**),{TEST_RULES}"
 CLAUDE_NOTE = (
     "In this run you may run only the project's test command, in whole or in part (for example one "
     "test file). Do not stage or commit: leave the changes for the lead, who commits."
@@ -410,7 +410,7 @@ class AgentRunTests(unittest.TestCase):
                         "-p", "--output-format", "json", "--agent", "researcher", "--model",
                         "fixture-model", "--effort", "medium", "--permission-mode", "dontAsk",
                         "--tools", "Read,Grep,Glob,Write,WebSearch,WebFetch", "--allowedTools",
-                        "Read,Grep,Glob,Write(docs/research/**),WebSearch,WebFetch",
+                        "Read,Grep,Glob,Edit(docs/research/**),WebSearch,WebFetch",
                     ])
         self.assertEqual([(row["role"], row["result"]) for row in self.rows()],
                          [("researcher", "done")] * 3)
@@ -465,6 +465,15 @@ class AgentRunTests(unittest.TestCase):
                 self.assertIn("status file changed: 'docs/research/note.md'", result.stderr)
         self.assertEqual([(row["role"], row["result"]) for row in self.rows()],
                          [("verifier", "rejected: worktree changed")] * 2)
+
+    def test_interrupted_verifier_with_change_is_rejected_with_exit_130(self):
+        result = self.invoke("claude", role="verifier",
+                             env={"FAKE_INTERRUPT": "1", "FAKE_EDIT": "1"})
+        self.assertEqual(result.returncode, 130, result.stderr)
+        self.assertIn("status file changed: 'tracked.txt'", result.stderr)
+        row, = self.rows()
+        self.assertEqual((row["role"], row["result"]),
+                         ("verifier", "rejected: worktree changed"))
 
     def test_researcher_and_verifier_require_task_branch_and_role_agent(self):
         for role in ("researcher", "verifier"):
