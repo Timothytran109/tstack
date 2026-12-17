@@ -429,6 +429,8 @@ class Templates(unittest.TestCase):
             "Threat model (critical only)"])
         for setting in ("Check-in level", "Pace", "Learning", "Models"):
             self.assertIn(setting, text)
+        run_settings = text.split("## Run settings\n", 1)[1].split("\n## ", 1)[0]
+        self.assertIn("Web (cached or off): cached", run_settings.splitlines())
 
     def test_brief_finds_the_template_sections(self):
         with tempfile.TemporaryDirectory() as temp:

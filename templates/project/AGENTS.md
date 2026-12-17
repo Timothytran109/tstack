@@ -1,6 +1,8 @@
 # Project rules (all agents)
 
 Commands: test `<TEST_CMD>` · lint `<LINT_CMD>` · build `<BUILD_CMD>`
+Set `lint` to a command in backticks or to `none`. The pre-commit hook blocks if lint fails or its tool is missing.
+Optional `deps:` line: comma-separated names or globs for extra dependency files. Entries with `/` match the full path.
 
 ## How to work
 - Think before coding: state your assumptions. If something is unclear, ask instead of guessing.
@@ -14,8 +16,11 @@ Commands: test `<TEST_CMD>` · lint `<LINT_CMD>` · build `<BUILD_CMD>`
   it, write the assumption in your report instead of guessing.
 
 ## Multi-agent rules
+- Roles are builder, researcher and reviewer. `scripts/gen-agents.py` generates their agent files
+  from `roles/` in the workflow repo.
 - Lead: only the lead reads `.workflow/LEAD.md`. You are the lead if the user asks you to lead, or opens a
-  Claude Code or Codex session to plan and hand out work. Helpers (builder, reviewer, rescuer), including
+  Claude Code or Codex session to plan and hand out work. Helpers (builder, researcher, reviewer,
+  rescuer, verifier), including
   any helper the user runs directly, never read it. Helpers start from the files they are given.
 - Claims: before editing, read `.workflow/claims.md`; your task's files are listed under its ID. Need
   another file? If no other task claims it and it is outside the critical zones, edit it when

@@ -13,10 +13,10 @@ flowchart TD
     L --> CL
     L --> CX
     subgraph CL["Claude subagents"]
-        C1["builder<br/>Sonnet medium or high"] ~~~ C3["reviewer<br/>Sonnet high, Read, Grep, Glob only"]
+        C1["builder<br/>Sonnet medium or high"] ~~~ C2["researcher"] ~~~ C3["reviewer<br/>Sonnet high, Read, Grep, Glob only"]
     end
     subgraph CX["Codex subagents"]
-        X1["builder<br/>Sol medium or high"] ~~~ X3["reviewer<br/>Sol high"]
+        X1["builder<br/>Sol medium or high"] ~~~ X2["researcher"] ~~~ X3["reviewer<br/>Sol high"]
     end
 ```
 The lead picks builder effort per task: medium by default, high for harder work. Reviewer effort shown
@@ -38,10 +38,8 @@ Codex:
   installed (see SETUP.md).
 The lead also matches each request to a playbook in `procedures/playbooks/` (feature, bug fix, data
 change, investigation) and opens it only then.
-Codex builds and reviews run through `scripts/agent-run.py`, which starts `codex exec` in the task worktree
-with the right sandbox and puts the role's instructions from `agents/codex/` into the prompt (see
-"Running agents" below). Copilot has no routine role: open it yourself (`copilot --agent explainer`) to
-have a codebase explained.
+Codex runs through `scripts/agent-run.py`, which starts `codex exec` in the task worktree with the
+right sandbox and puts the role's instructions from `agents/codex/` into the prompt.
 
 ## How it works
 One task, start to finish:
@@ -90,9 +88,9 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 `scripts/plan.py` (direct, single-builder or parallel path per task). Both are described below.
 
 ## Layout
-- `agents/claude/` builder, reviewer (Markdown)
-- `agents/codex/` the same two roles (TOML, model IDs filled from `config/models.env`)
-- `agents/copilot/` read-only explainer (for you to use directly); `agents/retired/` earlier agents
+- `roles/` source for builder, researcher and reviewer. Run `python3 scripts/gen-agents.py` to
+  regenerate `agents/claude/` (Markdown) and `agents/codex/` (TOML). Use `--check` to check for drift.
+- `agents/retired/` earlier agents, including the Copilot explainer
 - `skills/` spec, probe, data-engineering, correct, playwright-cli (installed into `~/.claude/skills` and `~/.agents/skills`)
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
 - `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window); `procedures/playbooks/` one playbook per kind of request
@@ -105,7 +103,7 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 
 ## Use
 ```
-./install.sh global            # agents into ~/.claude, ~/.codex, ~/.copilot; skills into ~/.claude/skills, ~/.agents/skills
+./install.sh global            # agents into ~/.claude and ~/.codex, skills into ~/.claude/skills and ~/.agents/skills
 ./install.sh project ~/code/x  # templates and hooks into a project (needs git init)
 ./scripts/models-check.sh      # every ~2 weeks
 sh scripts/test-hooks.sh       # after changing a hook
@@ -153,10 +151,15 @@ different waves. `--json` for structured output. Test with `python3 scripts/test
 
 ### Running agents, reviews, and measurement
 
-- `python3 scripts/agent-run.py codex|claude --task T-N --role builder|reviewer|rescuer --worktree DIR ...`
+- `python3 scripts/agent-run.py codex|claude --task T-N --role builder|researcher|reviewer|rescuer|verifier --worktree DIR ...`
   runs one agent in its task worktree and refuses the lead's own checkout or the main worktree.
   Codex builds get `--sandbox workspace-write`, reviews `--sandbox read-only`. It appends one row with
   times and tokens to `.workflow/runs.csv`. Test with `python3 scripts/test-agent-run.py`.
+- The researcher reads the repo and writes notes only in `docs/research/`. Codex uses cached search
+  by default. Approve live search in chat before it runs, including all Claude researcher runs.
+  The guard rejects changes outside `docs/research/`. Other Codex roles run with web search disabled.
+- The verifier runs the builder agent with instructions to run the tests and the spec's real-result
+  check, then report the output. The review guard rejects any worktree change it detects.
 - `python3 scripts/review-guard.py snapshot|verify WORKTREE FILE` detects any change a reviewer makes
   to HEAD, branches, the index, or tracked and untracked files. Ignored files are not checked.
   Test with `python3 scripts/test-review-guard.py`.
@@ -183,10 +186,15 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
 - One feature branch per feature; one `feat/<task-id>` branch per task. Agents never touch main.
 - Each task lists its files in `.workflow/claims.md`; the pre-commit hook enforces it. A builder that needs
   another file (unclaimed, outside critical zones) reports it, and the lead extends the claim.
+- The pre-commit hook runs the configured `lint` command in `AGENTS.md` and blocks on failure or a
+  missing tool. Dependency file changes, including files on an optional `deps:` line, require
+  `feat/<task-id>` with `Critical` set to `yes` for that task. Merge commits skip the dependency check.
 - The lead chooses models; Opus and Astra need your approval only when under 30% is left in either window.
   Real data and merging always need your approval.
 - Every task: the lead runs the tests and a check of the real result itself. Review by the other provider
-  for critical, production, weakly tested, uncertain or retried work.
+  for critical, production, weakly tested, uncertain or retried work. Work based on live research
+  counts as uncertain. At tier 2 or above, if the builder and lead use the same provider, run a review
+  by the other provider and a verifier.
 - Codex's default sandbox blocks writes to `.git` and blocks network. Codex helpers do not commit;
   the lead does. Approve `claude -p` calls when asked. Do not switch the sandbox off.
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).

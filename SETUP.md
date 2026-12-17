@@ -42,16 +42,17 @@ Keep the clone outside synced folders such as OneDrive, and do not move it after
     ./install.sh global --dry-run     # prints only; changes nothing
     ./install.sh global
 
-`global` links the agents into `~/.claude/agents`, `~/.codex/agents` and `~/.copilot/agents`, and the
-skills (`spec`, `probe`, `data-engineering`, `correct`, `playwright-cli`) into `~/.claude/skills` and `~/.agents/skills` (Codex).
-It moves any different file already there, and the retired agents (`software-engineer`,
-`data-engineer`, `rescuer`, `estimator`), to `<name>.bak.<timestamp>`.
+`global` installs builder, researcher and reviewer into `~/.claude/agents` and `~/.codex/agents`,
+and skills into `~/.claude/skills` and `~/.agents/skills` (Codex). The agent files come from `roles/`.
+After changing a role, run `python3 scripts/gen-agents.py` and rerun `./install.sh global`. The
+installer backs up conflicting files and retired agents, including the Copilot explainer, as
+`<name>.bak.<timestamp>`.
 
 The `spec` skill needs Matt Pocock's `grilling` skill in both tools. In Claude Code it comes with the
 `mattpocock-skills` plugin; install the same plugin in Codex. Check: in a project, run `/spec` in
 Claude Code and `$spec` in Codex; each says whether `grilling` is available.
 
-The playbooks use Matt Pocock's `research`, `tdd` and `diagnosing-bugs` skills from the same plugin.
+The playbooks use Matt Pocock's `tdd` and `diagnosing-bugs` skills from the same plugin.
 For UI work, install the Playwright CLI once per machine: `npm install -g @playwright/cli@0.1.26`.
 Copied skills keep their upstream license and an `UPSTREAM.md` with the source and commit.
 
@@ -85,13 +86,19 @@ A `codex exec` warning about approvals is expected: it cannot stop to ask.
 Then fill the `<TEST_CMD>`, `<LINT_CMD>`, `<BUILD_CMD>` and zone placeholders in `AGENTS.md`, review the changes, and commit on main with
 `ALLOW_MAIN=1 git commit`. That override is for the user, not for agents.
 
+Set `lint` to a command in backticks or to `none`. The pre-commit hook blocks on lint failure or a
+missing lint tool. An optional `deps:` line adds dependency names or globs to check. A dependency
+file change needs a `feat/<task-id>` branch with `Critical` set to `yes` for the task in
+`.workflow/TASKS.md`. Merge commits skip the dependency check.
+
 ## 7. Use it
 Open Claude Code (terminal, or the desktop Code tab: Local, project folder, worktree off) or Codex
 in the project, and start with: "You are the lead. Follow .workflow/LEAD.md." Then give the task.
 
-To have Copilot explain a codebase to you (read-only profile), open it in the project folder:
-
-    copilot --agent explainer
+The researcher uses cached search by default on Codex and writes notes under `docs/research/`.
+Approve live search in chat before it runs. Claude researchers require live search. The runner
+rejects changes outside the notes directory. The verifier runs the tests and the spec's real-result
+check with the builder agent. The review guard rejects detected changes. [Agent commands](procedures/calling-agents.md)
 
 ## Updating
     git -C ~/Projects/Multiagent-workflow pull
