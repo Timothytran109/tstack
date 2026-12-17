@@ -31,6 +31,13 @@ Codex:
   failing tests only. Off for prototypes.
 - `data-engineering`: rules for schema, migration, pipeline and query tasks. The lead asks the builder
   to use it in the task prompt.
+- `correct` (from Lauren Tan's pstack): turns a mistake agents keep repeating into a check (types, a
+  lint, a test) and proves the check fails on a past mistake. Runs only when you type `/correct`
+  (`$correct` in Codex).
+- `playwright-cli` (from Microsoft's Playwright CLI): drives a browser for UI checks. Needs the CLI
+  installed (see SETUP.md).
+The lead also matches each request to a playbook in `procedures/playbooks/` (feature, bug fix, data
+change, investigation) and opens it only then.
 Codex builds and reviews run through `scripts/agent-run.py`, which starts `codex exec` in the task worktree
 with the right sandbox and puts the role's instructions from `agents/codex/` into the prompt (see
 "Running agents" below). Copilot has no routine role: open it yourself (`copilot --agent explainer`) to
@@ -86,9 +93,9 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 - `agents/claude/` builder, reviewer (Markdown)
 - `agents/codex/` the same two roles (TOML, model IDs filled from `config/models.env`)
 - `agents/copilot/` read-only explainer (for you to use directly); `agents/retired/` earlier agents
-- `skills/` spec, probe, data-engineering (installed into `~/.claude/skills` and `~/.agents/skills`)
+- `skills/` spec, probe, data-engineering, correct, playwright-cli (installed into `~/.claude/skills` and `~/.agents/skills`)
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
-- `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window)
+- `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window); `procedures/playbooks/` one playbook per kind of request
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
 - `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits); usage, route, plan, telemetry, agent-run, review-guard (see below)

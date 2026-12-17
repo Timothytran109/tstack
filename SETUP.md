@@ -43,13 +43,17 @@ Keep the clone outside synced folders such as OneDrive, and do not move it after
     ./install.sh global
 
 `global` links the agents into `~/.claude/agents`, `~/.codex/agents` and `~/.copilot/agents`, and the
-skills (`spec`, `probe`, `data-engineering`) into `~/.claude/skills` and `~/.agents/skills` (Codex).
+skills (`spec`, `probe`, `data-engineering`, `correct`, `playwright-cli`) into `~/.claude/skills` and `~/.agents/skills` (Codex).
 It moves any different file already there, and the retired agents (`software-engineer`,
 `data-engineer`, `rescuer`, `estimator`), to `<name>.bak.<timestamp>`.
 
 The `spec` skill needs Matt Pocock's `grilling` skill in both tools. In Claude Code it comes with the
 `mattpocock-skills` plugin; install the same plugin in Codex. Check: in a project, run `/spec` in
 Claude Code and `$spec` in Codex; each says whether `grilling` is available.
+
+The playbooks use Matt Pocock's `research`, `tdd` and `diagnosing-bugs` skills from the same plugin.
+For UI work, install the Playwright CLI once per machine: `npm install -g @playwright/cli@0.1.26`.
+Copied skills keep their upstream license and an `UPSTREAM.md` with the source and commit.
 
 ## 4. Settings
 - Claude Code (Sonnet default, deny rules for all projects):

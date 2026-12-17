@@ -7,6 +7,20 @@ would lower the quality the task needs, stop and tell the user the trade-off. Ne
 Step-by-step procedures are in `~/Projects/Multiagent-workflow/procedures/`. Open one only when you
 reach its step: `calling-agents.md`, `review.md`, `logging.md`, `rescue.md`, `context-window.md`.
 
+## Playbooks
+Match each request to one playbook in `~/Projects/Multiagent-workflow/procedures/playbooks/` and open it only then. It adds steps to
+the flow below and replaces none. No match: use the flow below as it is.
+
+| Request | Playbook |
+|---|---|
+| New behavior or a change to it | `feature.md` |
+| Something is broken | `bug-fix.md` |
+| Pipeline, schema, migration or query change | `data-change.md` |
+| A question, no change | `investigation.md` |
+
+When the user corrects the same kind of mistake a second time, suggest they run `/correct`
+(`$correct` in Codex). It only runs when they ask.
+
 ## Starting
 Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md`. They carry state between leads.
 Read the feature's spec. If there is none, ask the user to run `/spec` (`$spec` in Codex) first;
