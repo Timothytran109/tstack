@@ -1,14 +1,57 @@
 #!/usr/bin/env python3
 """Read agent telemetry and record run timing."""
 import argparse
+import contextlib
 import csv
 import datetime
-import fcntl
+import errno
 import io
 import json
 import os
 import pathlib
 import re
+import sys
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
+
+# Windows locks a byte range, and a locked range cannot be read by other programs. Lock one byte
+# far past the end of the file: it does not exist, so nothing that reads the file is blocked.
+LOCK_OFFSET = 2**30
+
+
+@contextlib.contextmanager
+def exclusive_lock(stream):
+    """Hold an exclusive lock on an open file until the block ends. Waits for other holders."""
+    if sys.platform != "win32":
+        fcntl.flock(stream, fcntl.LOCK_EX)  # released when the file closes
+        yield
+        return
+    fd = stream.fileno()
+    position = os.lseek(fd, 0, os.SEEK_CUR)
+    os.lseek(fd, LOCK_OFFSET, os.SEEK_SET)
+    try:
+        while True:
+            try:
+                msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # tries for about 10 seconds, then raises
+                break
+            except OSError as error:
+                if error.errno != errno.EDEADLOCK:
+                    raise
+    finally:
+        os.lseek(fd, position, os.SEEK_SET)
+    try:
+        yield
+    finally:
+        stream.flush()
+        position = os.lseek(fd, 0, os.SEEK_CUR)
+        os.lseek(fd, LOCK_OFFSET, os.SEEK_SET)
+        try:
+            msvcrt.locking(fd, msvcrt.LK_UNLCK, 1)
+        finally:
+            os.lseek(fd, position, os.SEEK_SET)
 
 UNAVAILABLE = "unavailable"
 RUN_COLUMNS = (
@@ -167,8 +210,7 @@ def append_run(path, row):
     csv.writer(line, lineterminator="\n").writerow(values)
     data = line.getvalue().encode("utf-8")
     try:
-        with open(path, "r+b") as stream:
-            fcntl.flock(stream, fcntl.LOCK_EX)
+        with open(path, "r+b") as stream, exclusive_lock(stream):
             if stream.readline().rstrip(b"\r\n") != RUN_HEADER:
                 raise ValueError(HEADER_ERROR)
             stream.seek(-1, os.SEEK_END)

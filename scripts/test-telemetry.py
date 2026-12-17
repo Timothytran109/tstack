@@ -24,6 +24,44 @@ START = "2026-12-10T03:30:00Z"
 END = "2026-12-10T03:31:00Z"
 
 
+# Run in a child process as if on Windows: no fcntl, a fake msvcrt that reports "busy" twice.
+WINDOWS_PROBE = """
+import argparse, csv, datetime, errno, importlib.util, io, json, os, pathlib, re
+import subprocess, sys, tempfile, types
+sys.dont_write_bytecode = True
+calls = []
+busy = [2]
+fake = types.ModuleType("msvcrt")
+fake.LK_UNLCK, fake.LK_LOCK, fake.LK_NBLCK = 0, 1, 2
+def locking(fd, mode, nbytes):
+    calls.append([mode, os.lseek(fd, 0, os.SEEK_CUR), nbytes])
+    if mode == fake.LK_LOCK and busy[0]:
+        busy[0] -= 1
+        raise OSError(errno.EDEADLOCK, "locked")
+fake.locking = locking
+sys.modules["msvcrt"] = fake
+sys.modules["fcntl"] = None
+sys.platform = "win32"
+scripts = pathlib.Path(sys.argv[1])
+sys.path.insert(0, str(scripts))
+import telemetry
+telemetry.append_run(pathlib.Path(sys.argv[2]), {"task_id": "T-1"})
+spec = importlib.util.spec_from_file_location("agent_run", scripts / "agent-run.py")
+spec.loader.exec_module(importlib.util.module_from_spec(spec))
+print(json.dumps(calls))
+"""
+
+# Run in a child process: append many rows at once.
+APPEND_PROBE = """
+import pathlib, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import telemetry
+for number in range(int(sys.argv[4])):
+    telemetry.append_run(pathlib.Path(sys.argv[2]), {"task_id": sys.argv[3] + "-" + str(number), "session_id": "x" * 400})
+"""
+
+
 class Telemetry(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -297,6 +335,36 @@ class Telemetry(unittest.TestCase):
         self.assertEqual(telemetry.task_summary(self.runs, "T-16"), {
             "started_at": START, "ended_at": END, "elapsed_seconds": 60, "agent_seconds": UNAVAILABLE,
         })
+
+    def test_windows_uses_msvcrt_without_fcntl(self):
+        self.runs.write_text(HEADER, encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, "-I", "-c", WINDOWS_PROBE, str(SCRIPT.parent), str(self.runs)],
+            capture_output=True, text=True,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lock, unlock = 1, 0
+        offset = telemetry.LOCK_OFFSET
+        self.assertEqual(json.loads(result.stdout), [[lock, offset, 1]] * 3 + [[unlock, offset, 1]])
+        row, = self.read_runs()
+        self.assertEqual(row["task_id"], "T-1")
+
+    def test_simultaneous_appends_keep_every_row_whole(self):
+        self.runs.write_text(HEADER, encoding="utf-8")
+        writers = [
+            subprocess.Popen(
+                [sys.executable, "-I", "-c", APPEND_PROBE, str(SCRIPT.parent), str(self.runs), name, "25"],
+                stderr=subprocess.PIPE, text=True,
+            )
+            for name in ("a", "b", "c", "d")
+        ]
+        for writer in writers:
+            _, error = writer.communicate()
+            self.assertEqual(writer.returncode, 0, error)
+        rows = self.read_runs()
+        self.assertEqual(len(rows), 100)
+        self.assertEqual(len({row["task_id"] for row in rows}), 100)
+        self.assertTrue(all(row["session_id"] == "x" * 400 for row in rows))
 
     def test_loading_test_suite_does_not_write_bytecode(self):
         test_script = pathlib.Path(__file__)

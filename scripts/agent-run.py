@@ -3,7 +3,6 @@
 
 import argparse
 import datetime
-import fcntl
 import json
 import os
 import pathlib
@@ -129,8 +128,7 @@ def codex_temp_dir(root, env):
     )))
     exclude = root / exclude
     exclude.parent.mkdir(parents=True, exist_ok=True)
-    with exclude.open("a+b") as stream:
-        fcntl.flock(stream, fcntl.LOCK_EX)
+    with exclude.open("a+b") as stream, telemetry.exclusive_lock(stream):
         stream.seek(0)
         contents = stream.read()
         if b".agent-tmp/" not in contents.splitlines():
