@@ -121,13 +121,112 @@ search.
 None.
 
 ## Relevant files
+T-28: `agents/`, `install.sh` (`install_agents`, `global`), `scripts/test-install.sh`,
+`scripts/agent-run.py` (`codex_instructions`, which parses `developer_instructions`).
+T-29: `hooks/pre-commit`, `.githooks/pre-commit` (identical copies), `scripts/test-hooks.sh`,
+`templates/project/AGENTS.md` (the `Commands:` line format).
+T-30: `scripts/agent-run.py`, `scripts/test-agent-run.py`, `scripts/review-guard.py`,
+`scripts/test-review-guard.py`, `scripts/telemetry.py` (`record-run --role` choices),
+`scripts/test-telemetry.py`, `agents/codex/*.toml` and `agents/claude/*.md` (from T-28).
+T-31: `README.md`, `SETUP.md`, `procedures/calling-agents.md`, `procedures/review.md`,
+`procedures/playbooks/*.md`, `docs/specs/SPEC-TEMPLATE.md` and its copy in
+`templates/project/docs/specs/`, `templates/project/AGENTS.md`, `scripts/test-plan.py`.
+Python 3.9 is the installed Python on the Mac: no 3.10+ syntax (no `match`, no `X | Y` types).
 
 ## Depends on
+Wave 1: T-28, T-29, T-31 in parallel (no shared files). Wave 2: T-30 after T-28 merges (it reads the
+generated `agents/codex/researcher.toml` and `agents/claude/researcher.md`).
+Lead, direct: `.workflow/LEAD.md` and `templates/project/.workflow/LEAD.md` (helpers never read
+`LEAD.md`), `AGENTS.md` test command, `docs/decisions.md`, after the wave 1 merges.
 
 ## Interfaces and contracts
+- `roles/<role>.md`: one file per role. A front-matter block holds the per-tool settings (Claude:
+  `description`, `tools`, `disallowedTools`, `model`, `effort` and any other key the Claude agent has
+  today; Codex: `description`, `model_reasoning_effort` when set today). The body holds the
+  instructions. A line that applies to only one tool is marked so in the body (T-28 picks the marker
+  and documents it at the top of the generator). Builder and reviewer text stays as today except for
+  the web-search line; differences that exist today (the Claude builder commits, the Codex builder
+  does not) stay.
+- Generator: `python3 scripts/gen-agents.py` writes `agents/claude/<role>.md` and
+  `agents/codex/<role>.toml`; `--check` writes nothing and exits 1 listing every file that differs or
+  is missing. Codex files keep `name`, `description`, `model = "@@CODEX_MODEL@@"` and
+  `developer_instructions = """..."""` (parsed by `agent-run.py` and rendered by `install.sh`). Each
+  generated file starts with a comment that says it is generated from `roles/<role>.md`
+  (Claude: an HTML comment after the front matter).
+- Copilot: `agents/copilot/explainer.agent.md` moves to `agents/retired/copilot-explainer.agent.md`.
+  `install.sh global` installs no Copilot agents and backs up an installed
+  `~/.copilot/agents/explainer.agent.md` (and `estimator.agent.md`) like other retired agents.
+- `agent-run.py` (T-30):
+  - `--role` choices: builder, reviewer, rescuer, researcher, verifier. `--live` is allowed only with
+    `--role researcher`.
+  - Codex: every role except researcher passes `-c web_search="disabled"`. Researcher passes
+    `-c web_search="cached"`, or `"live"` with `--live`; sandbox `workspace-write`.
+  - Claude researcher: refused without `--live` (exit 2 before any run, message says Claude has no
+    cached search). With `--live`: `--agent researcher`, `--permission-mode dontAsk`, allowed tools
+    `Read,Grep,Glob,Write,WebSearch,WebFetch` (narrow `Write` to `docs/research/` if the installed
+    Claude Code supports a path rule; the guard is the real check).
+  - Researcher and verifier need a linked worktree on `feat/<task-id>`, like a builder.
+  - Researcher guard: snapshot before the run with `review-guard.py`; after it, any change outside
+    `docs/research/` (files, index, HEAD, refs, stash) rejects the run: exit 3, `runs.csv` result
+    `rejected: changed outside docs/research`. Changes inside `docs/research/` are kept.
+    `review-guard.py verify` gains `--allow <dir>/` for this; without it, behaviour is unchanged.
+  - Verifier: the builder agent (Codex: `builder.toml` instructions; Claude: `--agent builder`), with
+    the verify instructions first in the prompt; inside the review guard exactly as a reviewer
+    (any change rejects, result `rejected: worktree changed`); role `verifier` in `runs.csv`. Codex
+    sandbox `workspace-write` so tests can write temp files (ignored files are out of the guard's
+    scope); Claude allowed tools: `Read,Grep,Glob` plus the test command rules, `--permission-mode
+    dontAsk`.
+  - `telemetry.py record-run --role` accepts `researcher` and `verifier`.
+- Pre-commit hook (T-29), both copies identical, POSIX `sh` (Git Bash):
+  - Reads `AGENTS.md` from the index (`git show :AGENTS.md`); no `AGENTS.md` means no lint and no
+    extra dependency files.
+  - Lint: the `lint` value on the `Commands:` line (backquoted command, or `none`). `none` or a
+    `<placeholder>` skips lint (placeholder: one warning line). Otherwise run it with `sh -c` from
+    the repository top. If its first word is not found by `command -v`, block with
+    `BLOCKED: lint tool '<word>' is not installed.` If it fails, show its output and block. Runs on
+    every commit the hook checks (any branch, after the main-branch check), not with `--check-range`.
+    Merge commits are linted too.
+  - Dependency files: staged paths (added, copied, modified, deleted, renamed, both sides) whose
+    basename matches the spec's list, or a `deps:` entry. `deps:` line in `AGENTS.md`:
+    `deps: <name or glob>, <name or glob>`; an entry with `/` matches the whole path, otherwise the
+    basename. A merge commit (`MERGE_HEAD` exists) passes this check. Otherwise the commit passes
+    only on `feat/<task-id>` when that task's row in `.workflow/TASKS.md` at `HEAD` has `yes` in its
+    `Critical` column; else `BLOCKED: <files> are dependency files. Make <task> a critical task
+    (Critical yes in .workflow/TASKS.md) ...`. `SKIP_CLAIMS=1` does not skip lint or the dependency
+    rule.
+- Spec template run settings: `Web (cached or off): cached` line.
 
 ## Tasks and claims
+- T-28 (critical: `install.sh`; tier 2): `roles/**`, `scripts/gen-agents.py`,
+  `scripts/test-gen-agents.py`, `agents/**`, `install.sh`, `scripts/test-install.sh`.
+- T-29 (critical: `hooks/**`, `.githooks/**`; tier 2): `hooks/pre-commit`, `.githooks/pre-commit`,
+  `scripts/test-hooks.sh`.
+- T-30 (tier 2, guard logic): `scripts/agent-run.py`, `scripts/test-agent-run.py`,
+  `scripts/review-guard.py`, `scripts/test-review-guard.py`, `scripts/telemetry.py`,
+  `scripts/test-telemetry.py`.
+- T-31 (tier 1, docs): `README.md`, `SETUP.md`, `procedures/calling-agents.md`,
+  `procedures/review.md`, `procedures/playbooks/**`, `docs/specs/SPEC-TEMPLATE.md`,
+  `templates/project/docs/specs/SPEC-TEMPLATE.md`, `templates/project/AGENTS.md`,
+  `scripts/test-plan.py`.
 
 ## Tests
+- T-28: `scripts/test-gen-agents.py`: the committed files match the generator; a changed or missing
+  generated file makes `--check` exit 1 and name it; researcher permissions are as in criterion 3.
+  `scripts/test-install.sh`: no Copilot agent installed; an installed explainer is backed up.
+- T-29: `scripts/test-hooks.sh`: lint pass, lint fail (output shown, blocked), missing lint tool,
+  `none` and placeholder skip; dependency file blocked on a non-feat branch and on a non-critical
+  task, passes on a critical task and on a merge commit; `deps:` entry; both hook copies identical.
+- T-30: `scripts/test-agent-run.py`: web_search value per role and provider; `--live` only with
+  researcher; Claude researcher refused without `--live`; researcher writing outside `docs/research/`
+  rejected and logged, inside kept; verifier prompt starts with the verify instructions, runs under
+  the guard, a change rejects it. `scripts/test-review-guard.py`: `--allow`.
+- T-31: `scripts/test-plan.py`: both spec templates identical and hold the `Web` run setting.
 
 ## Threat model (critical only)
+- Hook: a lint command from `AGENTS.md` runs on every commit. It is the project's own file, read from
+  the index, so it runs what the committer staged; no new trust beyond the existing test command.
+- Hook bypass: an agent edits `TASKS.md` to mark its own task critical. `TASKS.md` is read at `HEAD`,
+  and the claims rule already blocks a builder's change to files outside its claim.
+- Hook false block on Windows: CRLF in `AGENTS.md` or `TASKS.md`; strip `\r` when parsing.
+- Installer: only the exact retired Copilot paths are moved, to `.bak.<timestamp>`; unrelated files
+  in `~/.copilot/agents` stay (test it).
