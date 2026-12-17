@@ -1,0 +1,8 @@
+# Playbook: bug fix (lead only)
+
+1. Reproduce before delegating: a failing test or command that shows the bug. Put it in the brief.
+   If you cannot reproduce it, say so to the user and stop; do not guess at a fix.
+2. Builder prompt: ask for Matt Pocock's `diagnosing-bugs` skill when the cause is not obvious.
+3. Verification: the reproduction fails before the fix and passes after it. Keep both outputs.
+4. If this kind of bug has happened before in this project, suggest the user run `/correct`
+   (`$correct` in Codex) after the merge, so a check stops it next time.

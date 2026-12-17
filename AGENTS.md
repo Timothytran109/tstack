@@ -9,6 +9,9 @@ Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py &
   needs them (say why), and nothing else. Report unrelated problems instead of fixing them.
 - Verify the real result, not a proxy: for a bug, reproduce it first and show the same check passing
   after the fix. "Inconclusive" is not a pass. Write down any step you skipped and why.
+- Reuse before building: look for an existing function in this repo or a library the project already
+  uses. If you are unsure how an API behaves, check its installed source or docs; if you cannot check
+  it, write the assumption in your report instead of guessing.
 
 ## Multi-agent rules
 - Lead: only the lead reads `.workflow/LEAD.md`. You are the lead if the user asks you to lead, or opens a

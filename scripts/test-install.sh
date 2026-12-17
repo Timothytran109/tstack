@@ -328,7 +328,8 @@ lead_procedures_exist() {
     grep -o '`[a-z-]*\.md`' "$root/templates/project/.workflow/LEAD.md" | tr -d '`' | sort -u >lead.docs &&
     while IFS= read -r f; do
       case "$f" in AGENTS.md|HANDOFF.md|TASKS.md|LEAD.md|decisions.md|handoffs.md|tasks.md) continue ;; esac
-      [ -f "$root/procedures/$f" ] || { echo "missing procedures/$f"; return 1; }
+      [ -f "$root/procedures/$f" ] || [ -f "$root/procedures/playbooks/$f" ] ||
+        { echo "missing procedures/$f or procedures/playbooks/$f"; return 1; }
     done <lead.docs
 }
 
@@ -376,7 +377,7 @@ check 'project dry run leaves repo unchanged' project_dry_run
 check 'project dry run reports the .gitattributes addition once' project_dry_run_reports_attributes_once
 check 'project and update skip metadata and copy normal dotfiles' project_and_update_skip_metadata
 check 'every workflow script named in template LEAD.md or a procedure exists' lead_scripts_exist
-check 'every procedure named in template LEAD.md exists' lead_procedures_exist
+check 'every procedure and playbook named in template LEAD.md exists' lead_procedures_exist
 check 'update replaces unedited old files and keeps project files' update_replaces_old_files
 check 'update keeps an edited LEAD.md and writes LEAD.md.new' update_keeps_edited .workflow/LEAD.md templates/project/.workflow/LEAD.md
 check 'update keeps an edited hook and writes .new' update_keeps_edited .githooks/pre-commit hooks/pre-commit
