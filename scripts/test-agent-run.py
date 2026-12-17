@@ -18,6 +18,7 @@ RESCUE_PROCEDURE = pathlib.Path("procedures/rescue.md")
 PROMPT = "Review this fixture.\nSecond line.\n"
 AGENTS_MD = "# Rules\n\nCommands: test `python3 -m unittest -q && sh check.sh` · lint none\n"
 TEST_RULES = "Bash(python3 -m unittest -q *),Bash(sh check.sh *)"
+CLAUDE_EDIT_RULES = f"Edit,Write,NotebookEdit,{TEST_RULES}"
 CLAUDE_NOTE = (
     "In this run you may run only the project's test command, in whole or in part (for example one "
     "test file). Do not stage or commit: leave the changes for the lead, who commits."
@@ -41,6 +42,12 @@ pathlib.Path(os.environ["FAKE_CALL"]).write_text(json.dumps({
 }))
 if os.environ.get("FAKE_EDIT"):
     pathlib.Path("tracked.txt").write_text("reviewer edit")
+if os.environ.get("FAKE_NOTE"):
+    note = pathlib.Path("docs/research/note.md")
+    note.parent.mkdir(parents=True, exist_ok=True)
+    note.write_bytes(b"fixture research note")
+if os.environ.get("FAKE_TEMP"):
+    (pathlib.Path(os.environ["TMPDIR"]) / "test-result.txt").touch()
 if os.environ.get("FAKE_INTERRUPT"):
     os.kill(os.getppid(), signal.SIGINT)
     sys.exit(130)
@@ -116,7 +123,7 @@ class AgentRunTests(unittest.TestCase):
 
     def invoke(self, provider="codex", role="builder", worktree=None, cwd=None, task="T-22",
                explicit_runs=True, env=None, model="fixture-model", effort="medium", agent=None,
-               runner=RUNNER):
+               runner=RUNNER, live=False):
         command = [
             sys.executable, runner, provider, "--task", task, "--role", role,
             "--worktree", worktree or self.target, "--model", model,
@@ -126,6 +133,8 @@ class AgentRunTests(unittest.TestCase):
             command += ["--runs", self.runs, "--attempt", "2"]
         if agent is not None:
             command += ["--agent", agent]
+        if live:
+            command.append("--live")
         return subprocess.run(command, cwd=cwd or self.lead, env={**self.env, **(env or {})},
                               capture_output=True, text=True)
 
@@ -233,7 +242,7 @@ class AgentRunTests(unittest.TestCase):
                 self.assertEqual(call["args"], [
                     "exec", "--json", "--cd", str(self.target), "--sandbox", "workspace-write",
                     "-m", "fixture-model", "-c", "model_reasoning_effort=medium",
-                    "-c", "approval_policy=never", "-",
+                    "-c", "approval_policy=never", "-c", 'web_search="disabled"', "-",
                 ])
                 self.assertEqual(call["tmpdir"], str(self.target / ".agent-tmp"))
                 self.assertTrue(pathlib.Path(call["tmpdir"]).is_dir())
@@ -280,7 +289,7 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(self.call()["args"], [
             "-p", "--output-format", "json", "--agent", "builder", "--model",
             "fixture-model", "--effort", "medium", "--permission-mode", "acceptEdits",
-            "--allowedTools", TEST_RULES,
+            "--allowedTools", CLAUDE_EDIT_RULES,
         ])
         row, = self.rows(runs)
         for field, expected in {
@@ -299,7 +308,7 @@ class AgentRunTests(unittest.TestCase):
                 self.assertEqual(self.call(rescue=True)["args"], [
                     "-p", "--output-format", "json", "--agent", "builder", "--model",
                     "fixture-model", "--effort", "medium", "--permission-mode", "acceptEdits",
-                    "--allowedTools", TEST_RULES,
+                    "--allowedTools", CLAUDE_EDIT_RULES,
                 ])
 
     def test_claude_builder_refuses_without_a_filled_in_test_command(self):
@@ -362,6 +371,113 @@ class AgentRunTests(unittest.TestCase):
                 self.assertIn("--agent is required", result.stderr)
                 self.assertFalse(self.calls.exists())
 
+    def test_live_is_only_allowed_for_researchers(self):
+        for provider in ("codex", "claude"):
+            for role in ("builder", "reviewer", "rescuer", "verifier"):
+                with self.subTest(provider=provider, role=role):
+                    result = self.invoke(provider, role=role, live=True)
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn("--live is allowed only with --role researcher", result.stderr)
+                    self.assertFalse(self.calls.exists())
+        self.assertEqual(self.rows(), [])
+
+    def test_claude_researcher_requires_live_before_launch(self):
+        result = self.invoke("claude", role="researcher", agent="researcher")
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Claude has no cached search", result.stderr)
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(self.rows(), [])
+
+    def test_researcher_uses_requested_search_mode_and_keeps_notes(self):
+        for provider, live, mode in (("codex", False, "cached"), ("codex", True, "live"),
+                                     ("claude", True, "live")):
+            with self.subTest(provider=provider, mode=mode):
+                note = self.target / "docs/research/note.md"
+                note.unlink(missing_ok=True)
+                result = self.invoke(provider, role="researcher", live=live, env={"FAKE_NOTE": "1"})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(note.read_bytes(), b"fixture research note")
+                call = json.loads(self.calls.read_text(encoding="utf-8"))
+                self.assertTrue(call["prompt"].startswith(
+                    f"Search mode: {mode}.\n\nResearch the question from the lead."
+                ), call["prompt"])
+                self.assertTrue(call["prompt"].endswith("\n\n" + PROMPT))
+                if provider == "codex":
+                    self.assertIn(f'web_search="{mode}"', call["args"])
+                    self.assertIn("workspace-write", call["args"])
+                else:
+                    self.assertEqual(call["args"], [
+                        "-p", "--output-format", "json", "--agent", "researcher", "--model",
+                        "fixture-model", "--effort", "medium", "--permission-mode", "dontAsk",
+                        "--tools", "Read,Grep,Glob,Write,WebSearch,WebFetch", "--allowedTools",
+                        "Read,Grep,Glob,Write(docs/research/**),WebSearch,WebFetch",
+                    ])
+        self.assertEqual([(row["role"], row["result"]) for row in self.rows()],
+                         [("researcher", "done")] * 3)
+
+    def test_researcher_edit_outside_notes_rejects_even_if_agent_fails(self):
+        for provider in ("codex", "claude"):
+            with self.subTest(provider=provider):
+                tracked = self.target / "tracked.txt"
+                tracked.write_bytes(b"already dirty")
+                result = self.invoke(provider, role="researcher", live=provider == "claude",
+                                     env={"FAKE_EDIT": "1", "FAKE_NOTE": "1", "FAKE_STATUS": "17"})
+                self.assertEqual(result.returncode, 3, result.stderr)
+                self.assertIn("status file changed: 'tracked.txt'", result.stderr)
+                self.assertNotIn("docs/research/note.md", result.stderr)
+        self.assertEqual([(row["role"], row["result"]) for row in self.rows()],
+                         [("researcher", "rejected: changed outside docs/research")] * 2)
+
+    def test_verifier_uses_builder_with_verify_instructions_first(self):
+        for provider in ("codex", "claude"):
+            with self.subTest(provider=provider):
+                result = self.invoke(provider, role="verifier", env={"FAKE_TEMP": "1"})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                call = json.loads(self.calls.read_text(encoding="utf-8"))
+                verify, _, rest = call["prompt"].partition("\n\n")
+                self.assertTrue(verify.startswith("Verifier instructions"), call["prompt"])
+                for instruction in ("task's tests", "spec's real-result check",
+                                    "commands and their actual output", "no edits, no staging, no commits",
+                                    "Verdict line: VERIFIED or NOT VERIFIED, and why"):
+                    self.assertIn(instruction, verify)
+                self.assertTrue(call["prompt"].endswith("\n\n" + PROMPT))
+                if provider == "codex":
+                    self.assertTrue(rest.startswith(CODEX_FIRST_LINE["builder"]))
+                    self.assertIn("workspace-write", call["args"])
+                    self.assertIn('web_search="disabled"', call["args"])
+                    self.assertTrue((self.target / ".agent-tmp" / "test-result.txt").is_file())
+                else:
+                    self.assertEqual(call["args"], [
+                        "-p", "--output-format", "json", "--agent", "builder", "--model",
+                        "fixture-model", "--effort", "medium", "--permission-mode", "dontAsk",
+                        "--tools", "Read,Grep,Glob,Bash", "--allowedTools", f"Read,Grep,Glob,{TEST_RULES}",
+                    ])
+        self.assertEqual([(row["role"], row["result"]) for row in self.rows()],
+                         [("verifier", "done")] * 2)
+
+    def test_verifier_change_under_research_directory_is_rejected(self):
+        note = self.target / "docs/research/note.md"
+        for provider in ("codex", "claude"):
+            with self.subTest(provider=provider):
+                note.unlink(missing_ok=True)
+                result = self.invoke(provider, role="verifier", env={"FAKE_NOTE": "1"})
+                self.assertEqual(result.returncode, 3, result.stderr)
+                self.assertIn("status file changed: 'docs/research/note.md'", result.stderr)
+        self.assertEqual([(row["role"], row["result"]) for row in self.rows()],
+                         [("verifier", "rejected: worktree changed")] * 2)
+
+    def test_researcher_and_verifier_require_task_branch_and_role_agent(self):
+        for role in ("researcher", "verifier"):
+            with self.subTest(role=role):
+                result = self.invoke(role=role, task="T-23")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn("worktree must be on branch feat/T-23", result.stderr)
+                result = self.invoke(role=role, agent="reviewer")
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(f"--role {role} requires --agent", result.stderr)
+                self.assertFalse(self.calls.exists())
+        self.assertEqual(self.rows(), [])
+
     def test_agent_failure_is_logged_and_status_is_preserved(self):
         result = self.invoke(env={"FAKE_STATUS": "17", "FAKE_BAD_OUTPUT": "1"})
         self.assertEqual(result.returncode, 17, result.stderr)
@@ -379,7 +495,7 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(call["args"], [
             "exec", "--json", "--cd", str(self.target), "--sandbox", "read-only",
             "-m", "fixture-model", "-c", "model_reasoning_effort=medium",
-            "-c", "approval_policy=never", "-",
+            "-c", "approval_policy=never", "-c", 'web_search="disabled"', "-",
         ])
         self.assertEqual(call["tmpdir"], str(self.root))
         self.assertFalse((self.target / ".agent-tmp").exists())

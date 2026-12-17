@@ -38,7 +38,7 @@ def exclusive_lock(stream):
                 msvcrt.locking(fd, msvcrt.LK_LOCK, 1)  # tries for about 10 seconds, then raises
                 break
             except OSError as error:
-                if error.errno != errno.EDEADLOCK:
+                if error.errno != getattr(errno, "EDEADLOCK", errno.EDEADLK):
                     raise
     finally:
         os.lseek(fd, position, os.SEEK_SET)
@@ -319,7 +319,8 @@ def main():
     for option in ("runs", "task", "model", "effort", "started", "ended", "result"):
         record.add_argument("--" + option, required=True)
     record.add_argument("--role", required=True,
-                        choices=("lead", "builder", "reviewer", "rescuer", "estimator", "explainer"))
+                        choices=("lead", "builder", "reviewer", "rescuer", "estimator", "explainer",
+                                 "researcher", "verifier"))
     record.add_argument("--provider", required=True, choices=("codex", "claude", "copilot"))
     record.add_argument("--attempt", required=True, type=int)
     record.add_argument("--session")
