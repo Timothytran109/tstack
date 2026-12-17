@@ -31,3 +31,4 @@
 | T-28 | Roles, generator, researcher agent, retire Copilot (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | roles agents scripts install.sh | install.sh | test-gen-agents and test-install pass |
 | T-29 | Pre-commit lint and dependency rules (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | hooks .githooks scripts | hooks | test-hooks pass |
 | T-30 | agent-run researcher, verifier, web_search (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | scripts | none | test-agent-run and test-review-guard pass |
+| T-31 | Docs for roles and rules (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/medium | docs procedures templates | none | test-plan pass |
