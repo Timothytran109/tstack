@@ -29,3 +29,4 @@
 | T-26 | agents cut to builder + reviewer, rescuer instructions in rescue.md (docs/specs/planning-agents-skills.md) | codex/gpt-6.2-sol/high; claude sonnet reviewer | agents/, scripts/, procedures/ | none | criteria 6-10 |
 | T-27 | spec, probe, data-engineering skills and new spec template (docs/specs/planning-agents-skills.md) | claude/sonnet/medium | skills/, docs/specs/, templates/ | none | criteria 11-15 |
 | T-28 | Roles, generator, researcher agent, retire Copilot (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | roles agents scripts install.sh | install.sh | test-gen-agents and test-install pass |
+| T-29 | Pre-commit lint and dependency rules (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | hooks .githooks scripts | hooks | test-hooks pass |
