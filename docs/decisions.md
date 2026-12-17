@@ -2,6 +2,14 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-17: roles, researcher, guards and hooks
+- 2026-12-17: Agent files are generated from `roles/<role>.md` by `scripts/gen-agents.py`, with `[claude]` and `[codex]` line markers for text that differs between tools. One source per role; a test fails when a committed agent file drifts from it.
+- 2026-12-17: The researcher writes only under `docs/research/` and runs no commands. Codex researcher runs use cached search by default; Claude has no cached search, so a Claude researcher run needs `--live`, which the lead uses only after the user approves in chat. Every other Codex role runs with web search disabled. The guard after a researcher run rejects any change outside `docs/research/`, the same snapshot approach as the review guard.
+- 2026-12-17: The verifier is the builder agent with verify instructions first, run inside the review guard. No new agent file: a fourth role would duplicate the builder's permissions.
+- 2026-12-17: The pre-commit hook reads `AGENTS.md` from the index, so lint and `deps:` match what is being committed. A `<placeholder>` lint value skips lint with a warning, so a fresh install can still make its first commit (lead's choice; the spec covered only a command and `none`).
+- 2026-12-17: A dependency file change passes only on `feat/<task-id>` when that task's row in `.workflow/TASKS.md` at `HEAD` is critical. `HEAD`, not the index, so a builder cannot mark its own task critical in the same commit. Merge commits pass, which leaves a forged merge (`git merge --no-commit` plus a staged dependency file) as a residual risk; the lead's merge review is the control.
+- 2026-12-17: The lead fixed a pre-existing test failure in T-30's claim: `errno.EDEADLOCK` does not exist in macOS Python 3.9, so `test-telemetry.py` failed on the Mac and the test command could never pass there.
+
 ## 2026-12-17: Windows file locking
 - 2026-12-17: `agent-run.py` and `telemetry.py` imported `fcntl`, which Windows Python lacks, so neither could start on Windows. A shared `telemetry.exclusive_lock` now uses `fcntl.flock` on Mac and Linux and `msvcrt.locking` on Windows. No package was added: the scripts use only the standard library, and `filelock` or a copied single file would add setup for two lock sites. The Windows version locks one imaginary byte far past the end of the file (a locked range blocks other programs from reading it) and retries, because `msvcrt.locking` gives up after about 10 seconds. Checked on Windows with Python 3.12.10: a second process waited 13 seconds and then got the lock, and the file stayed readable while locked.
 
