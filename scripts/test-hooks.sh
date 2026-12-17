@@ -2,7 +2,7 @@
 # Tests hooks/pre-commit and hooks/pre-push in a throwaway repo. Usage: sh scripts/test-hooks.sh
 unset ALLOW_MAIN SKIP_CLAIMS GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 hooks=$(cd "$(dirname "$0")/../hooks" && pwd) || exit 1
-tmp=$(mktemp -d) || exit 1
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/test-hooks.XXXXXXXXXX") || exit 1
 cd "$tmp" || exit 1
 fails=0
 
@@ -72,7 +72,85 @@ check "range check, claims edited on branch" block range_hook
 git reset -q --hard HEAD~1
 git checkout -q main
 check "range check off a task branch"    block range_hook
+
+# Lint uses the staged command, even outside task branches.
+git checkout -qb development feat/T-1
+lint_config() {
+  printf 'Commands: test `printf " · lint ignored "` · lint %s · build none\r\n' "$1" > AGENTS.md
+  git -c core.autocrlf=false add AGENTS.md
+}
+hook_blocked_with() {
+  if hook_output=$(commit_hook 2>&1); then return 1; fi
+  for message do
+    printf '%s\n' "$hook_output" | grep -qF -- "$message" || return 1
+  done
+}
+skip_claims() ( export SKIP_CLAIMS=1; "$@"; )
+lint_from_subdir() (
+  cd .workflow && hook_output=$(commit_hook) && [ "$hook_output" = 'lint ran' ]
+)
+lint_config '`test -f .workflow/claims.md && echo lint ran`'
+check "lint passes from repo root"       pass  lint_from_subdir
+lint_config '`printf "lint found an error\n"; exit 1`'
+printf 'Commands: lint none\n' > AGENTS.md
+check "lint failure shows output and blocks" pass hook_blocked_with 'lint found an error' 'BLOCKED:'
+check "claims override still runs lint"  pass skip_claims hook_blocked_with 'lint found an error'
+lint_config '`workflow-test-missing-linter --check`'
+check "missing lint tool is named"       pass hook_blocked_with "BLOCKED: lint tool 'workflow-test-missing-linter' is not installed."
+lint_config none
+printf 'Commands: lint `false`\n' > AGENTS.md
+check "lint none skips unstaged command" pass commit_hook
+lint_config '`<LINT_CMD>`'
+lint_placeholder() {
+  hook_output=$(commit_hook 2>&1) &&
+    [ "$(printf '%s\n' "$hook_output" | grep -ci 'warning.*<LINT_CMD>')" = 1 ]
+}
+check "lint placeholder warns and skips" pass lint_placeholder
+
+printf 'Commands: lint none\r\ndeps: custom.lock, config/*/deps list\r\n' > AGENTS.md
+printf '%s\r\n' '| What | ID | Depends | Tier | Critical |' '|------|----|---------|------|----------|' \
+  '| Parse A \| B | T-1 | | 2 | no |' > .workflow/TASKS.md
+git -c core.autocrlf=false add AGENTS.md .workflow/TASKS.md
+git commit -qm "add lint and task settings"
+staged "dependency on a non-task branch" block "src/nested dir/requirements-dev.txt"
+staged "custom dependency basename"      block src/custom.lock
+staged "custom dependency path glob"     block "config/test/deps list"
+staged "custom path glob outside config" pass "src/test/deps list"
+printf 'Commands: lint none\ndeps: \n' > AGENTS.md
+staged "unstaged deps edit grants nothing" block src/custom.lock
+git checkout -q -- AGENTS.md
+
 git checkout -q feat/T-1
+git merge -q --ff-only development
+mkdir -p src && echo x > src/package.json && git add src/package.json
+check "dependency on non-critical task" pass hook_blocked_with src/package.json 'Make T-1 a critical task'
+sed 's/| no |/| yes |/' .workflow/TASKS.md > tasks.tmp && mv tasks.tmp .workflow/TASKS.md
+git -c core.autocrlf=false add .workflow/TASKS.md
+check "staged critical flag and claims override cannot grant permission" pass \
+  skip_claims hook_blocked_with src/package.json 'Make T-1 a critical task'
+git reset -q -- src/package.json && rm -f src/package.json
+git commit -qm "mark T-1 critical"
+staged "dependency on critical task"    pass src/package.json
+lint_config '`false`'
+check "range check skips lint"          pass sh "$hooks/pre-commit" --check-range HEAD
+git reset -q --hard
+
+git checkout -qb merge-source development
+mkdir -p src && echo x > src/go.mod && git add src/go.mod && git commit -qm "add dependency"
+git checkout -q development
+git merge -q --no-commit --no-ff merge-source
+lint_config '`false`'
+check "merge still runs lint"            block git -c core.hooksPath="$hooks" commit -qm "merge dependency"
+git reset -q -- AGENTS.md && git checkout -q -- AGENTS.md
+check "merge with dependency"           pass git -c core.hooksPath="$hooks" commit -qm "merge dependency"
+git mv src/go.mod src/ordinary.txt
+check "rename away from dependency"      block commit_hook
+git reset -q --hard
+git rm -q src/go.mod
+check "delete dependency"                block commit_hook
+git reset -q --hard
+
+check "pre-commit copies match"          pass cmp "$hooks/pre-commit" "$hooks/../.githooks/pre-commit"
 
 check "push to main"                     block push_hook refs/heads/main
 check "push to master"                   block push_hook refs/heads/master
