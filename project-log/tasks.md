@@ -28,3 +28,4 @@
 | T-25 | (2026-12-14; ID reused) install.sh installs skills, backs up retired agents (docs/specs/planning-agents-skills.md) | codex/gpt-6.2-sol/high; claude sonnet reviewer | install.sh, scripts/ | install.sh | criteria 1-5, real-result check |
 | T-26 | agents cut to builder + reviewer, rescuer instructions in rescue.md (docs/specs/planning-agents-skills.md) | codex/gpt-6.2-sol/high; claude sonnet reviewer | agents/, scripts/, procedures/ | none | criteria 6-10 |
 | T-27 | spec, probe, data-engineering skills and new spec template (docs/specs/planning-agents-skills.md) | claude/sonnet/medium | skills/, docs/specs/, templates/ | none | criteria 11-15 |
+| T-28 | Roles, generator, researcher agent, retire Copilot (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | roles agents scripts install.sh | install.sh | test-gen-agents and test-install pass |
