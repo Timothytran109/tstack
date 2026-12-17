@@ -2,6 +2,9 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-17: Windows file locking
+- 2026-12-17: `agent-run.py` and `telemetry.py` imported `fcntl`, which Windows Python lacks, so neither could start on Windows. A shared `telemetry.exclusive_lock` now uses `fcntl.flock` on Mac and Linux and `msvcrt.locking` on Windows. No package was added: the scripts use only the standard library, and `filelock` or a copied single file would add setup for two lock sites. The Windows version locks one imaginary byte far past the end of the file (a locked range blocks other programs from reading it) and retries, because `msvcrt.locking` gives up after about 10 seconds. Checked on Windows with Python 3.12.10: a second process waited 13 seconds and then got the lock, and the file stayed readable while locked.
+
 ## 2026-12-14: fixes after PR (c)
 - 2026-12-14: Claude builders and rescuers run through `agent-run.py` may run only the project's test command: each part of the `Commands: test` line in `AGENTS.md`, with any arguments. They could not run tests at all, which also broke the probe pass on the Claude side. Narrower than allowing all shell commands, which would make Claude builders less restricted than sandboxed Codex builders. (User's choice.) The runner tells them not to commit; the lead commits, as for Codex.
 - 2026-12-14: The lead asks the user to run `/spec` instead of starting it. The skill is user-only (`disable-model-invocation`), and Claude Code blocks a model call to it unless the user's message names it.
