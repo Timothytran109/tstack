@@ -37,7 +37,7 @@ def locking(fd, mode, nbytes):
     calls.append([mode, os.lseek(fd, 0, os.SEEK_CUR), nbytes])
     if mode == fake.LK_LOCK and busy[0]:
         busy[0] -= 1
-        raise OSError(errno.EDEADLOCK, "locked")
+        raise OSError(getattr(errno, "EDEADLOCK", errno.EDEADLK), "locked")
 fake.locking = locking
 sys.modules["msvcrt"] = fake
 sys.modules["fcntl"] = None
@@ -104,9 +104,9 @@ class Telemetry(unittest.TestCase):
         return result
 
     def record(self, provider, *args, started="2026-12-09T19:30:00.8-08:00",
-               ended="2026-12-10T03:31:01.2Z", status=0):
+               ended="2026-12-10T03:31:01.2Z", status=0, role="builder"):
         return self.run_script(
-            "record-run", "--runs", str(self.runs), "--task", "T-16", "--role", "builder",
+            "record-run", "--runs", str(self.runs), "--task", "T-16", "--role", role,
             "--provider", provider, "--model", "requested-model", "--effort", "medium",
             "--attempt", "2", "--started", started, "--ended", ended, "--result", "done",
             *args, status=status,
@@ -236,6 +236,11 @@ class Telemetry(unittest.TestCase):
         for key in ("date", "started_at", "seconds", "minutes", "session_id", "tokens",
                     "token_source", *TOKEN_COLUMNS):
             self.assertEqual(copilot[key], UNAVAILABLE)
+
+    def test_record_run_accepts_researcher_and_verifier(self):
+        for role in ("researcher", "verifier"):
+            self.record("codex", role=role)
+        self.assertEqual([row["role"] for row in self.read_runs()], ["researcher", "verifier"])
 
     def test_record_run_total_only_tokens(self):
         self.record("claude", "--total-tokens", "74224", "--token-source", "claude-agent-total")

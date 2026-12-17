@@ -52,8 +52,8 @@ class ReviewGuard(unittest.TestCase):
         self.run_guard("snapshot", self.worktree, self.out)
         return json.loads(self.out.read_text(encoding="utf-8"))
 
-    def verify(self, status=0):
-        return self.run_guard("verify", self.worktree, self.out, status=status).stdout.splitlines()
+    def verify(self, *args, status=0):
+        return self.run_guard("verify", self.worktree, self.out, *args, status=status).stdout.splitlines()
 
     def test_clean_and_ignored_files(self):
         index = self.worktree / ".git" / "index"
@@ -72,6 +72,51 @@ class ReviewGuard(unittest.TestCase):
         self.snapshot()
         self.tracked.write_bytes(b"changed\n")
         self.assertEqual(self.verify(status=1), ["status changed", "status file changed: 'tracked.txt'"])
+
+    def test_allow_ignores_only_file_changes_under_the_directory(self):
+        research = self.worktree / "docs/research"
+        research.mkdir(parents=True)
+        note = research / "note.md"
+        note.write_bytes(b"tracked note\n")
+        self.git("add", "docs/research/note.md")
+        self.git("commit", "-qm", "track a research note")
+        self.tracked.write_bytes(b"dirty before snapshot\n")
+        self.snapshot()
+        note.write_bytes(b"updated note\n")
+        (research / "new.md").write_bytes(b"new note\n")
+        self.assertEqual(self.verify("--allow", "docs/research/"), [])
+        self.assertIn("status file changed: 'docs/research/note.md'", self.verify(status=1))
+        sibling = self.worktree / "docs/research-other.md"
+        sibling.touch()
+        self.assertEqual(self.verify("--allow", "docs/research/", status=1),
+                         ["status changed", "status file changed: 'docs/research-other.md'"])
+        sibling.unlink()
+        self.tracked.write_bytes(b"dirty after snapshot\n")
+        self.assertEqual(self.verify("--allow", "docs/research/", status=1),
+                         ["status file changed: 'tracked.txt'"])
+
+    def test_allow_keeps_index_and_refs_in_scope(self):
+        research = self.worktree / "docs/research"
+        research.mkdir(parents=True)
+        self.snapshot()
+        self.git("mv", "tracked.txt", "docs/research/note.md")
+        self.assertEqual(self.verify("--allow", "docs/research/", status=1),
+                         ["index changed", "status changed", "status file changed: 'tracked.txt'"])
+        self.git("restore", "--staged", "tracked.txt")
+        self.snapshot()
+        (research / "new.md").touch()
+        self.git("add", "docs/research/new.md")
+        self.assertEqual(self.verify("--allow", "docs/research/", status=1), ["index changed"])
+        self.git("tag", "new-tag")
+        self.assertEqual(self.verify("--allow", "docs/research/", status=1),
+                         ["index changed", "refs changed"])
+
+    def test_allow_requires_a_relative_directory_on_verify(self):
+        self.snapshot()
+        for path in ("", "docs/research", "/docs/research/", "docs/../research/", "C:/research/"):
+            with self.subTest(path=path):
+                self.verify("--allow", path, status=2)
+        self.run_guard("snapshot", self.worktree, self.out, "--allow", "docs/research/", status=2)
 
     def test_snapshot_belongs_to_resolved_worktree(self):
         other = self.root / "other"
