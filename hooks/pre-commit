@@ -84,7 +84,7 @@ DEPS
             }
             if (id_column && !critical) exit
           } else if ($id_column == task) {
-            allowed=($critical == "yes")
+            allowed=(tolower($critical) == "yes")
             exit
           }
           next

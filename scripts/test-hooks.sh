@@ -100,6 +100,8 @@ check "missing lint tool is named"       pass hook_blocked_with "BLOCKED: lint t
 lint_config none
 printf 'Commands: lint `false`\n' > AGENTS.md
 check "lint none skips unstaged command" pass commit_hook
+git add AGENTS.md
+check "lint as the first command blocks" pass hook_blocked_with 'BLOCKED: lint failed.'
 lint_config '`<LINT_CMD>`'
 lint_placeholder() {
   hook_output=$(commit_hook 2>&1) &&
@@ -113,7 +115,9 @@ printf '%s\r\n' '| What | ID | Depends | Tier | Critical |' '|------|----|------
 git -c core.autocrlf=false add AGENTS.md .workflow/TASKS.md
 git commit -qm "add lint and task settings"
 staged "dependency on a non-task branch" block "src/nested dir/requirements-dev.txt"
+staged "root dependency on a non-task branch" block package.json
 staged "custom dependency basename"      block src/custom.lock
+staged "custom dependency at repo root"  block custom.lock
 staged "custom dependency path glob"     block "config/test/deps list"
 staged "custom path glob outside config" pass "src/test/deps list"
 printf 'Commands: lint none\ndeps: \n' > AGENTS.md
@@ -131,6 +135,9 @@ check "staged critical flag and claims override cannot grant permission" pass \
 git reset -q -- src/package.json && rm -f src/package.json
 git commit -qm "mark T-1 critical"
 staged "dependency on critical task"    pass src/package.json
+sed 's/| yes |/| Yes |/' .workflow/TASKS.md > tasks.tmp && mv tasks.tmp .workflow/TASKS.md
+git -c core.autocrlf=false add .workflow/TASKS.md && git commit -qm "capitalize T-1 critical flag"
+staged "dependency on critical task with Yes" pass src/package.json
 lint_config '`false`'
 check "range check skips lint"          pass sh "$hooks/pre-commit" --check-range HEAD
 git reset -q --hard
