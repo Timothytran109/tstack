@@ -2,26 +2,21 @@
 
 ## Current state
 
-The roles, researcher, guards and hooks feature is built on `feature/roles-research-guards` and open
-as a PR to `main` (not merged; Tim approves the merge). Spec:
+`main` has the roles, researcher, guards and hooks feature (PR #37, merged 2026-12-18). Spec:
 [docs/specs/roles-research-guards.md](../docs/specs/roles-research-guards.md). Results with command
-output: [docs/roles-research-results.md](../docs/roles-research-results.md).
-
-What it changes:
-- `roles/` is the one source of builder, researcher and reviewer; `scripts/gen-agents.py` writes
-  `agents/claude/*.md` and `agents/codex/*.toml` (`--check` for drift, tested). Copilot explainer retired.
-- `agent-run.py`: `--role researcher` (Codex cached search, `--live` only after the user approves;
-  Claude needs `--live`), `--role verifier`, `web_search="disabled"` for every other Codex role, a
-  guard that rejects researcher changes outside `docs/research/`. Claude builders get `Edit(./**)`.
-- Pre-commit hook: runs the `AGENTS.md` lint command; blocks dependency file changes unless the
-  `feat/<task-id>` task is critical in `TASKS.md` at `HEAD`.
-- `LEAD.md`: researcher calls, live-search approval, same-provider review plus verifier at tier 2+.
+output: [docs/roles-research-results.md](../docs/roles-research-results.md). Follow-up on
+`feature/plan-trace-and-tweaks`: criteria coverage in `plan.py`, the optional spec `Bug` section,
+researcher effort low, and `scripts/check-upstream.py`.
 
 ## Next steps
-1. Tim reviews and merges the PR (probe pass done 2026-12-18; 2 defects fixed, 1 accepted).
-2. Run `install.sh global` from `main` after the merge (installs the researcher agent) and
-   `install.sh update <project>` on real projects (new hook, AGENTS.md lint and `deps:` lines).
-3. Phase 6, real-project evaluation (unchanged from the previous handoff).
+1. Tim merges the follow-up PR, then runs `install.sh global` on each machine and
+   `install.sh update <project>` on real projects.
+2. Run the full test command once on the Windows PC (Git Bash); not run there yet.
+3. Try one Claude researcher run with `--live` (needs Tim's approval each time).
+4. `LEAD.md` trim as its own spec: vendor pstack `no-prose`, move enforceable rules into checks, add a
+   rule table, and compare behavior before and after on a smoke task.
+5. Phase 6, real-project evaluation.
+6. `check-upstream.py` reports `@playwright/cli` 0.1.27 (pinned 0.1.26): update through a PR if wanted.
 
 ## Known limitations (verified 2026-12-17 unless dated)
 - `claude -p` permission rules: `Write(<path>)` rules never match; use `Edit(<path>)`, which covers

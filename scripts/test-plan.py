@@ -140,7 +140,7 @@ class Plan(unittest.TestCase):
         template = SCRIPT.parents[1] / "templates" / "project" / ".workflow"
         self.tasks.write_bytes((template / "TASKS.md").read_bytes())
         self.claims.write_bytes((template / "claims.md").read_bytes())
-        self.assertEqual(json.loads(self.run_plan("--json").stdout), {"tasks": [], "waves": []})
+        self.assertEqual(json.loads(self.run_plan("--json").stdout), {"tasks": [], "waves": [], "uncovered_criteria": {}})
 
     def project(self):
         """A git project with AGENTS.md, a spec, and a built dependency branch feat/T-1."""
@@ -164,7 +164,7 @@ class Plan(unittest.TestCase):
         root, commit = self.project()
         self.tasks.write_text("# Tasks\n\n" + HEADER +
                               "| T-1 | money | | 2 | no | | | | |\n"
-                              "| T-2 | cart, see docs/specs/cart.md | T-1 | 2 | no | | | | |\n", encoding="utf-8")
+                              "| T-2 | cart, see docs/specs/cart.md | T-1 | 2 | no | | | | criterion 1 |\n", encoding="utf-8")
         self.claims.write_text("ALWAYS | project-log/\nT-1 | src/money.py, x.py, y.py\nT-2 | src/cart/**\n",
                                encoding="utf-8")
         text = self.run_plan("--root", str(root), "--brief", "T-2").stdout
@@ -423,7 +423,7 @@ class Templates(unittest.TestCase):
         self.assertIn("belong to the user", text)
         self.assertIn("are the lead's", text)
         self.assertEqual([line[3:] for line in text.splitlines() if line.startswith("## ")], [
-            "Goal", "Acceptance criteria", "Real-result check", "Out of scope", "Constraints", "Maturity",
+            "Goal", "Acceptance criteria", "Real-result check", "Bug", "Out of scope", "Constraints", "Maturity",
             "Run settings", "Assumptions", "Open questions",
             "Relevant files", "Depends on", "Interfaces and contracts", "Tasks and claims", "Tests",
             "Threat model (critical only)"])
@@ -441,12 +441,68 @@ class Templates(unittest.TestCase):
                 (self.ROOT / "docs" / "specs" / "SPEC-TEMPLATE.md").read_bytes())
             (root / "AGENTS.md").write_text("Commands: test `make test`\n", encoding="utf-8")
             (root / ".workflow" / "TASKS.md").write_text(
-                HEADER + "| T-1 | docs/specs/new.md |  | 2 | no |  |  |  |  |\n", encoding="utf-8")
+                HEADER + "| T-1 | docs/specs/new.md |  | 2 | no |  |  |  | criteria 1-2 |\n", encoding="utf-8")
             (root / ".workflow" / "claims.md").write_text("T-1 | a.py\n", encoding="utf-8")
             result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(root), "--brief", "T-1"],
                                     capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertNotIn("missing", result.stdout)
+            self.assertNotIn("Bug:", result.stdout)
+
+
+class CriteriaCoverage(unittest.TestCase):
+    SPEC = ("# Spec\n\n## Goal\nx\n\n## Acceptance criteria\n1. One.\n2. Two.\n   - not a criterion\n"
+            "3. Three.\n4. Four.\n5. Five.\n\n## Real-result check\n1. Not a criterion.\n")
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = pathlib.Path(temp.name)
+        (self.root / "docs" / "specs").mkdir(parents=True)
+        (self.root / ".workflow").mkdir()
+        (self.root / "docs" / "specs" / "f.md").write_text(self.SPEC, encoding="utf-8")
+        (self.root / "AGENTS.md").write_text("Commands: test `make test`\n", encoding="utf-8")
+
+    def run_plan(self, done_when, *args, finished=None):
+        rows = "".join(f"| T-{n} | part, docs/specs/f.md |  | 2 | no |  |  |  | {d} |\n"
+                       for n, d in enumerate(done_when, 1))
+        (self.root / ".workflow" / "TASKS.md").write_text(HEADER + rows, encoding="utf-8")
+        claims = "".join(f"T-{n} | src/{n}.py\n" for n in range(1, len(done_when) + 1))
+        (self.root / ".workflow" / "claims.md").write_text(claims, encoding="utf-8")
+        if finished:
+            (self.root / "project-log").mkdir(exist_ok=True)
+            (self.root / "project-log" / "tasks.md").write_text(HEADER + finished, encoding="utf-8")
+        result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), *args],
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        return result.stdout
+
+    def test_uncovered_criteria_are_named(self):
+        out = self.run_plan(["criteria 1-2", "criterion 4, real-result check"])
+        self.assertIn("Criteria coverage: missing: docs/specs/f.md criteria 3, 5 are in no task's Done "
+                      "when column; add them to a task", out.splitlines())
+
+    def test_ranges_lists_and_all(self):
+        self.assertNotIn("missing", self.run_plan(["criteria 1 to 2", "criteria 3, 4 and 5"]))
+        self.assertNotIn("missing", self.run_plan(["all criteria"]))
+
+    def test_finished_tasks_of_the_same_spec_count(self):
+        finished = "| T-0 | earlier part, docs/specs/f.md |  | 1 | no |  |  |  | criteria 3-5 |\n"
+        self.assertNotIn("missing", self.run_plan(["criteria 1-2"], finished=finished))
+
+    def test_json_and_brief_report_it(self):
+        data = json.loads(self.run_plan(["criteria 1-4"], "--json"))
+        self.assertEqual(data["uncovered_criteria"], {"docs/specs/f.md": [5]})
+        brief = self.run_plan(["criteria 1-4"], "--brief", "T-1")
+        self.assertIn("Criteria coverage: missing: docs/specs/f.md criteria 5", brief)
+
+    def test_bug_section_appears_in_the_brief(self):
+        spec = self.SPEC.replace("## Real-result check", "## Bug\n<!-- note -->\nCurrent: crash.\n"
+                                 "Expected: error.\nUnchanged: other input.\n\n## Real-result check")
+        (self.root / "docs" / "specs" / "f.md").write_text(spec, encoding="utf-8")
+        brief = self.run_plan(["all criteria"], "--brief", "T-1")
+        self.assertIn("Bug:\nCurrent: crash.\nExpected: error.\nUnchanged: other input.", brief)
+        self.assertLess(brief.index("Bug:"), brief.index("Acceptance criteria:"))
 
 
 if __name__ == "__main__":

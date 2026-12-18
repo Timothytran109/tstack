@@ -4,4 +4,5 @@
 - License: MIT (`LICENSE`, copied from `pstack/LICENSE`)
 - Local changes: none to `SKILL.md`. Added `agents/openai.yaml` so Codex runs it only when asked
   (`$correct`); `disable-model-invocation: true` does the same in Claude Code (`/correct`).
+- Check: file SKILL.md https://raw.githubusercontent.com/cursor/plugins/main/pstack/skills/correct/SKILL.md
 - Update: copy `SKILL.md` from a newer commit and change the commit line above.

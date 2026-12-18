@@ -4,6 +4,7 @@
 Paths: direct (the lead does it), single builder, parallel builders, dependency-aware builders.
 The choice is deterministic: it reads TASKS.md and claims.md and makes no model calls.
 --brief <task-id> prints the context a builder needs: spec, criteria, files, dependencies, tests, retry rule.
+Both outputs name acceptance criteria that no task's Done when column covers.
 --archive <task-id> moves a merged task to project-log/tasks.md and releases its claim.
 """
 import argparse
@@ -90,12 +91,16 @@ def read_tasks(path):
     return rows
 
 
-def read_completed_tasks(root):
+def read_completed_rows(root):
     try:
         _, rows = read_task_table(root / FINISHED_TASKS_FILE)
     except FileNotFoundError:
-        return set()
-    return {row["id"] for row in rows}
+        return []
+    return rows
+
+
+def read_completed_tasks(root):
+    return {row["id"] for row in read_completed_rows(root)}
 
 
 def read_claims(path):
@@ -252,6 +257,64 @@ def spec_sections(text):
     return {key: "\n".join(lines).strip() for key, lines in sections.items()}
 
 
+CRITERION_ITEM = re.compile(r"^(\d+)\.\s", re.M)
+CRITERIA_REF = re.compile(
+    r"criteri(?:a|on)\s+(\d+(?:\s*(?:-|to)\s*\d+)?(?:\s*(?:,|and)\s*\d+(?:\s*(?:-|to)\s*\d+)?)*)",
+    re.I)
+ALL_CRITERIA = re.compile(r"\ball (?:acceptance )?criteria\b", re.I)
+
+
+def spec_criteria(text):
+    """Numbers of the top-level numbered items under Acceptance criteria."""
+    return {int(n) for n in CRITERION_ITEM.findall(spec_sections(text).get("acceptance criteria", ""))}
+
+
+def cited_criteria(done_when):
+    """Criterion numbers a Done when cell names: 'criteria 1-5', 'criterion 7', 'criteria 2, 4 and 9'.
+    None means all of them."""
+    if ALL_CRITERIA.search(done_when):
+        return None
+    found = set()
+    for group in CRITERIA_REF.findall(done_when):
+        for part in re.split(r"\s*(?:,|and)\s*", group):
+            ends = [int(n) for n in re.split(r"\s*(?:-|to)\s*", part) if n]
+            found.update(range(ends[0], ends[-1] + 1))
+    return found
+
+
+def uncovered_criteria(rows, completed_rows, root):
+    """{spec path: sorted criterion numbers} for each spec named by an open task, where no open or
+    finished task of that spec cites the criterion in its Done when column."""
+    by_spec = {}
+    for row in list(rows) + list(completed_rows):
+        match = SPEC_PATH.search(row.get("what", ""))
+        if match:
+            by_spec.setdefault(match.group(0), []).append(row.get("done when", ""))
+    open_specs = {m.group(0) for m in (SPEC_PATH.search(r.get("what", "")) for r in rows) if m}
+    result = {}
+    for spec in sorted(open_specs):
+        try:
+            wanted = spec_criteria((root / spec).read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError):
+            continue
+        covered = set()
+        for done_when in by_spec[spec]:
+            cited = cited_criteria(done_when)
+            if cited is None:
+                covered = wanted
+                break
+            covered |= cited
+        if wanted - covered:
+            result[spec] = sorted(wanted - covered)
+    return result
+
+
+def coverage_line(spec, numbers):
+    listed = ", ".join(str(n) for n in numbers)
+    return (f"Criteria coverage: {MISSING}: {spec} criteria {listed} are in no task's Done when "
+            "column; add them to a task")
+
+
 def git_commit(root, branch):
     try:
         return subprocess.run(["git", "-C", str(root), "rev-parse", "--short", "--verify", "-q",
@@ -261,7 +324,7 @@ def git_commit(root, branch):
         return None
 
 
-def brief(task_id, rows, claims, result, root, completed):
+def brief(task_id, rows, claims, result, root, completed, uncovered=None):
     row = next((r for r in rows if r["id"] == task_id), None)
     if row is None:
         raise PlanError(f"{task_id}: not in TASKS.md")
@@ -305,6 +368,12 @@ def brief(task_id, rows, claims, result, root, completed):
         f"Spec tests: {section('tests')}",
         f"Retries: {RETRY_RULE}",
     ]
+    bug = re.sub(r"<!--.*?-->", "", sections.get("bug", ""), flags=re.S).strip()
+    if bug:
+        lines.insert(lines.index("Acceptance criteria:"), f"Bug:\n{bug}")
+    spec_key = match.group(0) if match else None
+    if uncovered and spec_key in uncovered:
+        lines.append(coverage_line(spec_key, uncovered[spec_key]))
     return "\n".join(lines)
 
 
@@ -435,6 +504,8 @@ def print_plan(result):
     print("Waves:")
     for number, wave in enumerate(result["waves"], 1):
         print(f"  {number}: {', '.join(wave)}")
+    for spec, numbers in result.get("uncovered_criteria", {}).items():
+        print(coverage_line(spec, numbers))
 
 
 def main():
@@ -465,9 +536,12 @@ def main():
         if reused:
             raise PlanError(f"task ID already used in {FINISHED_TASKS_FILE}: {', '.join(reused)}; "
                             "give the task the next free ID")
-        completed = read_completed_tasks(root)
+        completed_rows = read_completed_rows(root)
+        completed = {row["id"] for row in completed_rows}
         result = plan(rows, claims, completed)
-        text = brief(args.brief, rows, claims, result, root, completed) if args.brief else None
+        result["uncovered_criteria"] = uncovered_criteria(rows, completed_rows, root)
+        text = (brief(args.brief, rows, claims, result, root, completed, result["uncovered_criteria"])
+                if args.brief else None)
     except (OSError, UnicodeDecodeError, PlanError) as error:
         print(f"plan.py: {error}", file=sys.stderr)
         sys.exit(2)

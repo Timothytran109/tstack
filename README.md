@@ -96,7 +96,7 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 - `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window); `procedures/playbooks/` one playbook per kind of request
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
 - `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
-- `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits); usage, route, plan, telemetry, agent-run, review-guard (see below)
+- `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits); usage, route, plan, telemetry, agent-run, review-guard (see below); gen-agents; check-upstream (reports newer upstream versions of copied skills)
 - `docs/` [project context](docs/project-context.md) (read first), feature specs in `docs/specs/`, phase results (below)
 - `benchmarks/phase7/` Phase 7 benchmark harness, run records and reports (kept as a record, not a ready-to-run tool)
 - `project-log/` finished tasks, handoffs, Phase 4 calibration data and analysis

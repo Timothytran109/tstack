@@ -54,9 +54,9 @@ builder's Task Report Blockers line. The researcher reads the repo and writes no
 use only installed source and local docs, then ask the user.
 
     python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py codex --task <task-id> --role researcher \
-      --worktree <worktree> --model gpt-6.2-sol --effort medium --prompt-file <file> --runs .workflow/runs.csv
+      --worktree <worktree> --model gpt-6.2-sol --effort low --prompt-file <file> --runs .workflow/runs.csv
 
-Codex uses `web_search="cached"` by default and `web_search="live"` with `--live`. Before any live
+Use `--effort medium` for a comparison or an unclear question. Codex uses `web_search="cached"` by default and `web_search="live"` with `--live`. Before any live
 search, say in one line what you will look up and why, then get the user's approval in chat. Only
 researcher runs accept `--live`. Claude has no cached mode and requires `--live`.
 

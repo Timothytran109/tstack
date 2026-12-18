@@ -14,6 +14,12 @@ One or two sentences.
 At least one check of the real thing, beyond passing tests: run the CLI on sample input, call the API,
 run the pipeline on fixture data and check the output, or drive the UI and look at a screenshot.
 
+## Bug
+<!-- Bug fixes only; delete this section for other work.
+Current: what happens now, with the input or command that shows it.
+Expected: what should happen instead.
+Unchanged: behavior that must stay the same (the verification checks it too). -->
+
 ## Out of scope
 What this feature does not do.
 
