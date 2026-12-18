@@ -34,3 +34,4 @@
 | T-31 | Docs for roles and rules (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/medium | docs procedures templates | none | test-plan pass |
 | T-32 | Probe pass on roles, researcher, guards (docs/specs/roles-research-guards.md) | claude/sonnet/high | scripts | none | failing tests for real defects, or none found |
 | T-33 | Hook lint: skip env assignments before the tool name, probe finding (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | hooks scripts | hooks | probe test passes |
+| T-34 | gen-agents: valid TOML for any role body, probe finding (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/medium | scripts agents | none | probe test passes |
