@@ -37,8 +37,8 @@ If `claude` is not found on Mac: `echo 'export PATH="$HOME/.local/bin:$PATH"' >>
 On Windows run these in Git Bash, and use `python` if `python3` is not found.
 Keep the clone outside synced folders such as OneDrive, and do not move it afterwards.
 
-    git clone https://github.com/Timothytran109/Multiagent-workflow.git ~/Projects/Multiagent-workflow
-    cd ~/Projects/Multiagent-workflow
+    git clone https://github.com/Timothytran109/tstack.git ~/Projects/tstack
+    cd ~/Projects/tstack
     ./install.sh global --dry-run     # prints only; changes nothing
     ./install.sh global
 
@@ -83,7 +83,7 @@ A `codex exec` warning about approvals is expected: it cannot stop to ask.
 
 ## 6. Add the workflow to a project
     cd <project>                       # new project: git init -b main <project> first
-    ~/Projects/Multiagent-workflow/install.sh project "$PWD"
+    ~/Projects/tstack/install.sh project "$PWD"
 
 Then fill the `<TEST_CMD>`, `<LINT_CMD>`, `<BUILD_CMD>` and zone placeholders in `AGENTS.md`, review the changes, and commit on main with
 `ALLOW_MAIN=1 git commit`. That override is for the user, not for agents.
@@ -102,17 +102,31 @@ Approve live search in chat before it runs. Claude researchers require live sear
 rejects changes outside the notes directory. The verifier runs the tests and the spec's real-result
 check with the builder agent. The review guard rejects detected changes. [Agent commands](procedures/calling-agents.md)
 
+## Moving from the old name (Multiagent-workflow)
+The repo was renamed `tstack` on 2026-12-18. GitHub redirects the old URL. On each machine, once:
+
+    cd ~/Projects/Multiagent-workflow && git switch main && git pull
+    git worktree list        # remove finished task worktrees first: git worktree remove <path>
+    cd ~/Projects && mv Multiagent-workflow tstack && cd tstack
+    git remote set-url origin https://github.com/Timothytran109/tstack.git
+    git worktree repair      # only if task worktrees remain
+    ./install.sh global      # re-points agents and skills to the new folder
+
+Then point the Claude status line at `~/Projects/tstack/scripts/claude-statusline.py` in
+`~/.claude/settings.json`, and run `~/Projects/tstack/install.sh update <project-dir>` in each project
+(a project with an edited `LEAD.md` gets `LEAD.md.new` to merge by hand).
+
 ## Updating
-    git -C ~/Projects/Multiagent-workflow pull
-    ~/Projects/Multiagent-workflow/install.sh global   # needed for Codex agents, and for everything on Windows
-    ~/Projects/Multiagent-workflow/install.sh update <project-dir> [--dry-run]  # preview with --dry-run
+    git -C ~/Projects/tstack pull
+    ~/Projects/tstack/install.sh global   # needed for Codex agents, and for everything on Windows
+    ~/Projects/tstack/install.sh update <project-dir> [--dry-run]  # preview with --dry-run
 
 The updater preserves each project's `.workflow/TASKS.md`. If it uses the old format, add
 `Depends`, `Tier`, and `Critical` after `What` in the header and separator, and add the matching cells
 to every existing task row. Use the [task table template](templates/project/.workflow/TASKS.md) as a
 reference. Leave `Depends` empty for independent tasks, set `Tier` to `0` through `3`, and set
 `Critical` to `yes` or `no`. Fill or remove any unused example row. Verify the migration from the
-project directory with `python3 ~/Projects/Multiagent-workflow/scripts/plan.py --json`.
+project directory with `python3 ~/Projects/tstack/scripts/plan.py --json`.
 
 The updater also adds new trailing columns to `.workflow/log.csv` (`started_at`, `ended_at`,
 `elapsed_seconds`, `agent_seconds`) and `.workflow/runs.csv` (start and end times, seconds, provider,

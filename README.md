@@ -121,7 +121,7 @@ To switch it on, add this to `~/.claude/settings.json`. It replaces any status l
 
     "statusLine": {
       "type": "command",
-      "command": "python3 ~/Projects/Multiagent-workflow/scripts/claude-statusline.py"
+      "command": "python3 ~/Projects/tstack/scripts/claude-statusline.py"
     }
 
 Then send one message in Claude Code in a terminal. Limits appear only after the first reply.

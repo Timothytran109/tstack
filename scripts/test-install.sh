@@ -320,13 +320,13 @@ update_keeps_incompatible_runs() {
 
 # Templates stay in step with the workflow.
 lead_scripts_exist() {
-  grep -oh 'Multiagent-workflow/scripts/[A-Za-z0-9_.-]*' "$root/templates/project/.workflow/LEAD.md" \
-    "$root"/procedures/*.md | sed 's|^Multiagent-workflow/||' | sort -u >lead.scripts && [ -s lead.scripts ] &&
+  grep -oh 'tstack/scripts/[A-Za-z0-9_.-]*' "$root/templates/project/.workflow/LEAD.md" \
+    "$root"/procedures/*.md | sed 's|^tstack/||' | sort -u >lead.scripts && [ -s lead.scripts ] &&
     while IFS= read -r f; do [ -f "$root/$f" ] || { echo "missing $f"; return 1; }; done <lead.scripts
 }
 
 lead_procedures_exist() {
-  grep -q 'Multiagent-workflow/procedures/' "$root/templates/project/.workflow/LEAD.md" &&
+  grep -q 'tstack/procedures/' "$root/templates/project/.workflow/LEAD.md" &&
     grep -o '`[a-z-]*\.md`' "$root/templates/project/.workflow/LEAD.md" | tr -d '`' | sort -u >lead.docs &&
     while IFS= read -r f; do
       case "$f" in AGENTS.md|HANDOFF.md|TASKS.md|LEAD.md|decisions.md|handoffs.md|tasks.md) continue ;; esac

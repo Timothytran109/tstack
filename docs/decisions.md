@@ -2,6 +2,9 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-18: rename to tstack
+- 2026-12-18: The repo and its folder are renamed `tstack` (from `Multiagent-workflow`), Tim's choice. Live files point to `~/Projects/tstack`; old reports, logs, specs and the Phase 7 harness keep the old name as history.
+
 ## 2026-12-18: criteria coverage, bug section, researcher effort, upstream check
 - 2026-12-18: `plan.py` names acceptance criteria that no task's `Done when` cell cites (open or finished tasks of the same spec), in the plan and as a `missing` line in `--brief`. A check instead of a `LEAD.md` rule: the lead already fixes `missing` lines before handoff, so no new instruction. Inspired by Spec Kit's `/analyze`.
 - 2026-12-18: Spec template gains an optional `Bug` section (current, expected, unchanged), from Kiro's bugfix specs. Its guidance sits in an HTML comment, so an unfilled section stays out of the brief; the bug-fix playbook points to it. EARS-style criteria were not adopted: more spec-skill instructions for a modest gain.

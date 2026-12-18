@@ -1,4 +1,4 @@
-# Multi-agent workflow handoff
+# tstack handoff
 
 ## Current state
 
@@ -9,8 +9,8 @@ output: [docs/roles-research-results.md](../docs/roles-research-results.md). Fol
 researcher effort low, and `scripts/check-upstream.py`.
 
 ## Next steps
-1. Tim merges the follow-up PR, then runs `install.sh global` on each machine and
-   `install.sh update <project>` on real projects.
+1. Repo renamed to `tstack` (2026-12-18): on each machine, follow "Moving from the old name" in
+   `SETUP.md` (move the folder, remote URL, `install.sh global`, status line, `install.sh update`).
 2. Run the full test command once on the Windows PC (Git Bash); not run there yet.
 3. Try one Claude researcher run with `--live` (needs Tim's approval each time).
 4. `LEAD.md` trim as its own spec: vendor pstack `no-prose`, move enforceable rules into checks, add a

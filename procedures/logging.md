@@ -9,7 +9,7 @@ dependency, and its reason). `tests` is your own test run; `verdict` is the AI r
 
 Also add one row to `.workflow/runs.csv` per agent run (lead, builder, reviewer, rescuer; a retry is a
 new row with the next `attempt`). `agent-run.py` writes the row for runs it starts. For other runs use
-`python3 ~/Projects/Multiagent-workflow/scripts/telemetry.py record-run` with the run's start and end times (ISO 8601, `Z`):
+`python3 ~/Projects/tstack/scripts/telemetry.py record-run` with the run's start and end times (ISO 8601, `Z`):
 - a Claude Agent-tool subagent: `--provider claude --total-tokens <subagent_tokens> --token-source
   claude-agent-total` (the tool reports one total and no categories);
 - a Codex run started another way: `--provider codex --session <session id>` reads its tokens from the
@@ -21,12 +21,12 @@ Never add tokens across providers, and never write 0 for a figure you do not hav
 A resumed Codex session reports totals that include its earlier runs; start a fresh session per run.
 
 Measure what each task costs. When you start a task, and again just before you log it, run
-`date +%s` and save `python3 ~/Projects/Multiagent-workflow/scripts/usage.py --json` to a file outside the worktree.
+`date +%s` and save `python3 ~/Projects/tstack/scripts/usage.py --json` to a file outside the worktree.
 - `started_at`, `ended_at`, `elapsed_seconds`, `agent_seconds`: from
-  `python3 ~/Projects/Multiagent-workflow/scripts/telemetry.py task-summary --runs .workflow/runs.csv --task <task-id>`. Elapsed is wall
+  `python3 ~/Projects/tstack/scripts/telemetry.py task-summary --runs .workflow/runs.csv --task <task-id>`. Elapsed is wall
   clock; agent seconds add up every agent run, so parallel runs can make it larger than elapsed.
 - `minutes`: elapsed, in whole minutes.
-- `*_pct` columns: `python3 ~/Projects/Multiagent-workflow/scripts/usage.py --compare <start file> <end file> --started <start epoch>`.
+- `*_pct` columns: `python3 ~/Projects/tstack/scripts/usage.py --compare <start file> <end file> --started <start epoch>`.
   It accepts reset times up to 60 seconds apart (Codex reports them 1 to 2 seconds apart within one
   window) and rejects readings across a genuine reset, a stale start reading, and a rising percent
   left. Copy each `used_percent_delta`, or `unavailable` when it gives a reason.
