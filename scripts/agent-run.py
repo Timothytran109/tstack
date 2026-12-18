@@ -36,10 +36,12 @@ def codex_instructions(agent):
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         raise ValueError(f"no Codex agent file: {path}") from None
-    match = re.search(r'^developer_instructions = """(.*?)"""', text, re.DOTALL | re.MULTILINE)
-    if not match or not match.group(1).strip():
+    # A literal body can end with one or two apostrophes immediately before its delimiter.
+    match = re.search(r"""^developer_instructions = ('''|"{3})(.*?)\1(?!')""",
+                      text, re.DOTALL | re.MULTILINE)
+    if not match or not match.group(2).strip():
         raise ValueError(f"no developer_instructions in {path}")
-    return match.group(1).strip()
+    return match.group(2).strip()
 
 
 def rescuer_instructions():
