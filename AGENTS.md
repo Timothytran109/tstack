@@ -1,6 +1,6 @@
 # Project rules (all agents)
 
-Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py && python3 scripts/test-usage.py && python3 scripts/test-route.py && sh scripts/test-install.sh && python3 scripts/test-plan.py && python3 scripts/test-telemetry.py && python3 scripts/test-review-guard.py && python3 scripts/test-calibration.py && python3 scripts/test-agent-run.py && python3 scripts/test-gen-agents.py` · lint none · build none
+Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py && python3 scripts/test-usage.py && python3 scripts/test-route.py && sh scripts/test-install.sh && python3 scripts/test-plan.py && python3 scripts/test-telemetry.py && python3 scripts/test-review-guard.py && python3 scripts/test-calibration.py && python3 scripts/test-agent-run.py && python3 scripts/test-gen-agents.py && python3 scripts/test-check-upstream.py` · lint none · build none
 
 ## How to work
 - Think before coding: state your assumptions. If something is unclear, ask instead of guessing.
@@ -21,7 +21,7 @@ Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py &
   another file? If no other task claims it and it is outside the critical zones, edit it when
   correctness needs it and list it under "Outside claim" with why; the lead extends the claim before
   committing. Otherwise stop and report it as a blocker.
-- Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py && python3 scripts/test-usage.py && python3 scripts/test-route.py && sh scripts/test-install.sh && python3 scripts/test-plan.py && python3 scripts/test-telemetry.py && python3 scripts/test-review-guard.py && python3 scripts/test-calibration.py && python3 scripts/test-agent-run.py && python3 scripts/test-gen-agents.py` passes.
+- Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py && python3 scripts/test-usage.py && python3 scripts/test-route.py && sh scripts/test-install.sh && python3 scripts/test-plan.py && python3 scripts/test-telemetry.py && python3 scripts/test-review-guard.py && python3 scripts/test-calibration.py && python3 scripts/test-agent-run.py && python3 scripts/test-gen-agents.py && python3 scripts/test-check-upstream.py` passes.
   Codex helpers never stage or commit (the sandbox blocks writes to `.git`); the lead does it.
 - Critical zones (lead writes the spec, Sol builds, Claude reviews before merge; if Claude is
   unavailable, the user chooses a Codex review or waiting):

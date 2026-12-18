@@ -97,10 +97,10 @@ class GeneratorTests(unittest.TestCase):
         self.assertEqual(metadata["tools"], "Read, Grep, Glob, Write, WebSearch, WebFetch")
         self.assertEqual(metadata["disallowedTools"], "Bash, Edit, NotebookEdit")
         self.assertEqual(metadata["model"], "sonnet")
-        self.assertEqual(metadata["effort"], "medium")
+        self.assertEqual(metadata["effort"], "low")
 
         codex = (ROOT / "agents/codex/researcher.toml").read_text(encoding="utf-8")
-        self.assertIn('model_reasoning_effort = "medium"', codex.splitlines())
+        self.assertIn('model_reasoning_effort = "low"', codex.splitlines())
         for agent in (claude, codex):
             self.assertIn("Write only under `docs/research/`.", agent)
             self.assertIn("Never edit code or run commands.", agent)

@@ -2,6 +2,12 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-18: criteria coverage, bug section, researcher effort, upstream check
+- 2026-12-18: `plan.py` names acceptance criteria that no task's `Done when` cell cites (open or finished tasks of the same spec), in the plan and as a `missing` line in `--brief`. A check instead of a `LEAD.md` rule: the lead already fixes `missing` lines before handoff, so no new instruction. Inspired by Spec Kit's `/analyze`.
+- 2026-12-18: Spec template gains an optional `Bug` section (current, expected, unchanged), from Kiro's bugfix specs. Its guidance sits in an HTML comment, so an unfilled section stays out of the brief; the bug-fix playbook points to it. EARS-style criteria were not adopted: more spec-skill instructions for a modest gain.
+- 2026-12-18: Researcher effort is low by default (the smoke test's notes at low were complete and correct); the lead raises it to medium for comparisons or unclear questions. Researchers prefer official English docs for the installed version (the cached index returned translated pages).
+- 2026-12-18: `scripts/check-upstream.py` reports when a copied skill's upstream changed, from a `- Check:` line in its `UPSTREAM.md`. It never updates anything: copies stay pinned until a reviewed PR.
+
 ## 2026-12-17: roles, researcher, guards and hooks
 - 2026-12-17: Agent files are generated from `roles/<role>.md` by `scripts/gen-agents.py`, with `[claude]` and `[codex]` line markers for text that differs between tools. One source per role; a test fails when a committed agent file drifts from it.
 - 2026-12-17: The researcher writes only under `docs/research/` and runs no commands. Codex researcher runs use cached search by default; Claude has no cached search, so a Claude researcher run needs `--live`, which the lead uses only after the user approves in chat. Every other Codex role runs with web search disabled. The guard after a researcher run rejects any change outside `docs/research/`, the same snapshot approach as the review guard.
