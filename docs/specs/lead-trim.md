@@ -104,19 +104,56 @@ Models (optional; named models are binding):
 None.
 
 ## Relevant files
-Files the builder should read first, beyond the claimed ones (interfaces, callers, fixtures).
+- T-35: `scripts/plan.py` (`main`, `project_root`), `scripts/test-plan.py` (fixtures in `BriefTest`).
+- T-36: `scripts/agent-run.py` (`worktree_for`, `main`), `scripts/test-agent-run.py` (`setUp` makes
+  `main/`, `lead/` and `feat/T-22` worktrees under one temp folder), `scripts/plan.py --brief` output.
+- T-37: `skills/correct/` (form to copy: `UPSTREAM.md`, `LICENSE`, `agents/openai.yaml`),
+  `scripts/check-upstream.py`, `scripts/test-check-upstream.py`. Upstream files are copied for you to
+  `~/Projects/.lead-trim-upstream/` from commit `2fe20ae5594afb9531310e2757d2b9b07d931124`.
+- T-38: `.workflow/LEAD.md` at `8403396`, `templates/project/.workflow/LEAD.md`, `procedures/*.md`,
+  `procedures/playbooks/*.md`, `AGENTS.md`, `templates/project/AGENTS.md`, the LEAD.md text checks in
+  `scripts/test-plan.py` (around line 392) and `scripts/test-install.sh` (`lead_scripts_exist`,
+  `lead_procedures_exist`), and the checks T-35 and T-36 add with their error messages.
 
 ## Depends on
-Task IDs whose work this builds on, and what it uses from them. Mirror the Depends column in TASKS.md.
+- T-38 depends on T-35 and T-36: their refusals must exist before the matching prose is cut.
 
 ## Interfaces and contracts
-API shapes, schemas, file formats that other tasks depend on. Written before building.
+- `plan.py`: when the current branch of the project (`git symbolic-ref --short HEAD`) starts with
+  `feat/`, every mode except `--archive` exits 2 with
+  `plan.py: branch feat/<x> is a task branch; plan and brief from a feature/<name> branch`.
+  A detached HEAD or no git is allowed (unchanged behavior). `--archive` is unchanged.
+- `agent-run.py`: after `worktree_for` resolves `root` and `caller`, the main project folder is the
+  parent of `git rev-parse --path-format=absolute --git-common-dir` of the caller. If
+  `root.parent` is not that folder's parent, exit 2 naming
+  `<that parent>/<project folder>-<task-id>` as the expected location. Applies to every role.
+- `agent-run.py --role builder`: runs `plan.py --brief <task-id> --root <caller>` (the copy next to
+  agent-run.py). If any output line contains `missing`, or plan.py exits non-zero, exit 2 and print
+  those lines (or plan.py's error). Other roles are unchanged.
+- `docs/lead-rules.md`: one Markdown table, columns `Rule | Where | Name`. `Where` is `check`,
+  `procedure` or `judgment`. `Name` for `check` is `scripts/<file> <test name>`, for `procedure` a path
+  under `procedures/`, for `judgment` the LEAD.md section. Word counts in a short list under the table.
+- `scripts/test-lead-rules.py` checks criteria 2 and 8 and is added to the test command.
 
 ## Tasks and claims
-Each task, the folders it claims, and which of them are critical zones.
+| Task | Claims | Critical zone |
+|---|---|---|
+| T-35 plan.py feat/ refusal (criterion 3) | `scripts/plan.py`, `scripts/test-plan.py` | none |
+| T-36 agent-run.py location and brief checks (criteria 4, 5) | `scripts/agent-run.py`, `scripts/test-agent-run.py` | none |
+| T-37 copy pstack no-prose (criterion 11) | `skills/no-prose/**` | none |
+| T-38 trim LEAD.md and AGENTS.md, rule table (criteria 1, 2, 6-10) | LEAD.md (both), `procedures/**`, `AGENTS.md` (both), `docs/lead-rules.md`, `scripts/test-lead-rules.py`, `scripts/test-plan.py`, `scripts/test-install.sh` | none |
+Lead: `docs/decisions.md`, `docs/lead-trim-results.md`, criterion 12, real-result check.
 
 ## Tests
-Test files or cases that prove the criteria, new or existing.
+- T-35: new `test-plan.py` case runs plan.py and `--brief` on a `feat/T-1` branch: exit 2, message names
+  `feature/<name>`; a `feature/x` branch still plans.
+- T-36: new `test-agent-run.py` cases: a worktree outside the project's parent folder is refused with
+  the expected path; a builder whose brief has a `missing` line is refused and the line is printed; a
+  complete brief starts the agent. Existing fixtures get a TASKS.md, claims and spec.
+- T-37: `test-check-upstream.py` already checks every `skills/*/UPSTREAM.md` (around line 85); it
+  must pass with `no-prose` added.
+- T-38: `test-lead-rules.py` (criteria 2, 8); updated text checks in `test-plan.py` and
+  `test-install.sh` find moved text in procedures.
 
 ## Threat model (critical only)
 What could go wrong, and which check catches it.
