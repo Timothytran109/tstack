@@ -1,4 +1,4 @@
-# Multiagent workflow
+# tstack
 
 Either Claude (Opus or Sonnet) or Codex (Astra or Sol) can lead. Quality comes first: the lead picks the
 builder per task, checks every result itself, and adds a review by the other provider when the risk calls
