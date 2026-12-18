@@ -1,4 +1,4 @@
-# Project context: Multi-agent workflow
+# Project context: tstack (multi-agent workflow)
 
 Last updated: 2026-12-14 (PR c). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run. Reasons for decisions are in [`docs/decisions.md`](decisions.md).
 
@@ -69,7 +69,7 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - Discussion can happen anywhere (claude.ai, a local session); its last step is an agent with repo access writing the spec. For substantial projects, the other provider reads the finished spec once.
 
 ## Current state
-- Repo: github.com/Timothytran109/Multiagent-workflow (private), synced into the claude.ai project. `main` is at PR #30 (2026-12-11). All 10 test suites passed on 2026-12-14 (Linux, full history; `test-install.sh` needs git history and fails in a depth-1 clone).
+- Repo: github.com/Timothytran109/tstack (private), synced into the claude.ai project. `main` is at PR #30 (2026-12-11). All 10 test suites passed on 2026-12-14 (Linux, full history; `test-install.sh` needs git history and fails in a depth-1 clone).
 - Phase 1 done: role agents, Copilot estimator and explainer, project templates, git hooks, `install.sh`, models-check, Claude settings snippet. Lead trials T-1 to T-3 in both lead directions.
 - Phase 2 done: `scripts/claude-statusline.py`, `scripts/usage.py` (confirmed against Claude `/usage` and Codex `/status` on 2026-12-08), decision card and 30% rule in `scripts/route.py`. Costs come only from the log (median of at least 3 tasks per tier and provider), so the card shows until enough tasks are logged.
 - Phase 3 done: on Commit0 tinydb and marshmallow, the workflow matched a single Sonnet agent's score at about 2 to 3 times the Claude allowance and far longer. Details: `docs/phase3-results.md`, `docs/phase3-results-marshmallow.md`.
@@ -82,7 +82,7 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - PR (c), 2026-12-14: spec template with owners, maturity, run settings, real-result check, assumptions and open questions; agents cut from 8 to 4 (`software-engineer` renamed `builder`; data engineer and rescuer agents removed; Copilot estimator retired); `skills/` (`spec`, `probe`, `data-engineering`) installed by `install.sh global`, which also backs up retired installed agents; `agent-run.py --role rescuer` sends the rescuer section of `procedures/rescue.md`. Spec: `docs/specs/planning-agents-skills.md`. Checked 2026-12-14: `codex exec` and `claude -p` load installed skills on their own; a Claude agent needs `Skill` in its `tools`.
 - Known gap: `scripts/copilot-estimate.sh` calls `copilot --agent estimator`, which `install.sh global` now retires; reinstall `agents/retired/estimator.agent.md` by hand to use it.
 - Known gap: on Windows, `scripts/test-agent-run.py` (15 of 19 tests) and one test in `scripts/test-telemetry.py` fail because the tests assume Unix: the fake `codex` and `claude` are extensionless Python scripts Windows cannot run, and the telemetry test sets `HOME`, not `USERPROFILE`. The full suite passes in WSL. Untested: whether the real runner finds `codex` and `claude` on Windows when npm installs them as `.cmd` files.
-- Known gap: the installed `LEAD.md` and the procedures hardcode `~/Projects/Multiagent-workflow/...`, which likely breaks other install locations such as the Windows desktop.
+- Known gap: the installed `LEAD.md` and the procedures hardcode `~/Projects/tstack/...`, which likely breaks other install locations such as the Windows desktop.
 - Codex memories were turned off for Phase 7 on the Mac; the restore command is in `docs/phase7-results.md` (unverified whether restored).
 - Not tested: real Windows, desktop setup, rescuer and escalation, Codex helper at high effort, Claude review via `claude -p`, installed Claude agents called from Codex, PowerShell deny rules, per-call subagent effort (needs Claude Code 2.1.292+), `--deny-tool` flags in an interactive Copilot session.
 - User's access: Claude Pro with Opus 5.5 but not Fable; ChatGPT Edu with GPT-6.2 Sol and Astra (and 6.1 Terra); GitHub Copilot with 200 AI credits a month (63 used on 2026-12-11). Matt Pocock's skills plugin is installed in Claude, not yet in Codex.
@@ -106,7 +106,7 @@ Set in the spec. The planning interview asks about a setting only when the reque
 5. Start a usage-tracking project with a ccusage chart.
 
 ## File index
-Repo `Timothytran109/Multiagent-workflow` (branch `main`):
+Repo `Timothytran109/tstack` (branch `main`):
 - `docs/project-context.md`: this file, the central summary. Keep it short; move a section to its own file when it grows long.
 - `docs/decisions.md`: every decision with its reason, newest first.
 - `README.md`: how-it-works charts, layout, install commands, rules in short. Overlaps this file's Requirements; keep it short.

@@ -18,7 +18,7 @@ CHECK = re.compile(r"^- Check: (file|npm) (\S+) (\S+)\s*$", re.M)
 
 
 def fetch(url):
-    request = urllib.request.Request(url, headers={"User-Agent": "Multiagent-workflow check-upstream"})
+    request = urllib.request.Request(url, headers={"User-Agent": "tstack check-upstream"})
     with urllib.request.urlopen(request, timeout=20) as response:
         return response.read()
 

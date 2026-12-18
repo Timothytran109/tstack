@@ -10,7 +10,7 @@ For a data task, ask the builder to use the data-engineering skill in the prompt
 
 ## From Claude, to Codex
 
-    python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py codex --task <task-id> --role builder --worktree <worktree> \
+    python3 ~/Projects/tstack/scripts/agent-run.py codex --task <task-id> --role builder --worktree <worktree> \
       --model gpt-6.2-sol --effort <level> --prompt-file <file> --runs .workflow/runs.csv
 
 - `--role reviewer` runs a review (read-only sandbox); `--role rescuer` runs a rescue.
@@ -29,7 +29,7 @@ For a data task, ask the builder to use the data-engineering skill in the prompt
 ## From Codex, to Claude
 Needs network approval. The build call is untested with the installed agents:
 
-    python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py claude --task <task-id> --role builder --agent builder \
+    python3 ~/Projects/tstack/scripts/agent-run.py claude --task <task-id> --role builder --agent builder \
       --worktree <worktree> --model sonnet --effort <level> --prompt-file <file> --runs .workflow/runs.csv
 
 - `--role reviewer --agent reviewer` runs a Claude review with only Read, Grep and Glob allowed. Put the
@@ -53,14 +53,14 @@ builder's Task Report Blockers line. The researcher reads the repo and writes no
 `docs/research/`. It uses no commands and makes no code edits. With `Web` set to `off`, tell it to
 use only installed source and local docs, then ask the user.
 
-    python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py codex --task <task-id> --role researcher \
+    python3 ~/Projects/tstack/scripts/agent-run.py codex --task <task-id> --role researcher \
       --worktree <worktree> --model gpt-6.2-sol --effort low --prompt-file <file> --runs .workflow/runs.csv
 
 Use `--effort medium` for a comparison or an unclear question. Codex uses `web_search="cached"` by default and `web_search="live"` with `--live`. Before any live
 search, say in one line what you will look up and why, then get the user's approval in chat. Only
 researcher runs accept `--live`. Claude has no cached mode and requires `--live`.
 
-    python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py claude --task <task-id> --role researcher --agent researcher --live \
+    python3 ~/Projects/tstack/scripts/agent-run.py claude --task <task-id> --role researcher --agent researcher --live \
       --worktree <worktree> --model sonnet --effort <level> --prompt-file <file> --runs .workflow/runs.csv
 
 ## Verifier
@@ -69,7 +69,7 @@ researcher runs accept `--live`. Claude has no cached mode and requires `--live`
 with the review guard. Give it the spec and the commands for the tests and the real-result check.
 For Claude, use `--agent builder`.
 
-    python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py codex --task <task-id> --role verifier \
+    python3 ~/Projects/tstack/scripts/agent-run.py codex --task <task-id> --role verifier \
       --worktree <worktree> --model gpt-6.2-sol --effort <level> --prompt-file <file> --runs .workflow/runs.csv
 
 ## Inside one provider

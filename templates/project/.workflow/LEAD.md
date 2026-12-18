@@ -4,11 +4,11 @@ Either Claude (Opus or Sonnet) or Codex (Astra or Sol) can lead; the user picks 
 starting the session. Quality comes first: if the allowance left or an unavailable model or reviewer
 would lower the quality the task needs, stop and tell the user the trade-off. Never lower it silently.
 
-Step-by-step procedures are in `~/Projects/Multiagent-workflow/procedures/`. Open one only when you
+Step-by-step procedures are in `~/Projects/tstack/procedures/`. Open one only when you
 reach its step: `calling-agents.md`, `review.md`, `logging.md`, `rescue.md`, `context-window.md`.
 
 ## Playbooks
-Match each request to one playbook in `~/Projects/Multiagent-workflow/procedures/playbooks/` and open it only then. It adds steps to
+Match each request to one playbook in `~/Projects/tstack/procedures/playbooks/` and open it only then. It adds steps to
 the flow below and replaces none. No match: use the flow below as it is.
 
 | Request | Playbook |
@@ -48,7 +48,7 @@ When unsure, ask the user. Say in the one-line choice why a task is critical.
 
 ## Choose the execution path
 Fill `Depends`, `Tier` and `Critical` in `TASKS.md` and commit the claims, then run
-`python3 ~/Projects/Multiagent-workflow/scripts/plan.py` from the project folder. Quote each task's line
+`python3 ~/Projects/tstack/scripts/plan.py` from the project folder. Quote each task's line
 and log its path and reason. The paths:
 - Direct: not critical, tier 0 or 1, a claim of one or two named files. Do it in your own session; a
   handoff has a large fixed startup cost. Delegate it anyway if the user asks, or says your allowance is low.
@@ -71,7 +71,7 @@ You choose the model and effort, within these limits, in this order:
    Ties go to Sol: Claude's allowance is the scarcest.
 6. Never guess usage. Without a reading, say "reading unavailable"; the user says if one side is low.
 7. State the choice in one line: model, effort, why. The user can override.
-8. Before delegating, run `python3 ~/Projects/Multiagent-workflow/scripts/route.py --tier <n> --pick <claude|codex>`
+8. Before delegating, run `python3 ~/Projects/tstack/scripts/route.py --tier <n> --pick <claude|codex>`
    from the project folder (add `--critical` for critical tasks). It reads this project's
    `.workflow/log.csv`; the card's `Log:` line names the file it used. When usage.py's Claude readings
    are stale, pass current Claude figures with `--claude-5h-left` and `--claude-weekly-left` (see
@@ -113,7 +113,7 @@ an API the project has not used, or a builder's `needs lookup` in its Task Repor
 - A new dependency is a critical task: the pre-commit hook blocks a dependency file change otherwise.
 
 ## Handing off
-Give each builder the output of `python3 ~/Projects/Multiagent-workflow/scripts/plan.py --brief <task-id>`:
+Give each builder the output of `python3 ~/Projects/tstack/scripts/plan.py --brief <task-id>`:
 spec, acceptance criteria, claimed and relevant files, dependencies with their branch and commit, the
 test command and the retry rule. Fix any line that says `missing` before you hand off. Run every
 delegated build through `agent-run.py` (see `calling-agents.md`).
@@ -159,7 +159,7 @@ Add one row to `.workflow/log.csv` and one row per agent run to `.workflow/runs.
 
 ## Finishing
 After a task is merged into the feature branch and the integration check passes, run
-`python3 ~/Projects/Multiagent-workflow/scripts/plan.py --archive <task-id>` (add `--no-branch` for your own task without a `feat/`
+`python3 ~/Projects/tstack/scripts/plan.py --archive <task-id>` (add `--no-branch` for your own task without a `feat/`
 branch) and commit. It moves the row to `project-log/tasks.md` and releases the claim; it refuses a
 task whose branch is not merged. Archive one task at a time.
 Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md`, then overwrite `HANDOFF.md`.
