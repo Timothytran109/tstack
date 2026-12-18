@@ -8,6 +8,61 @@ that worktree and appends one row with times and tokens to `.workflow/runs.csv`.
 For a data task, ask the builder to use the data-engineering skill in the prompt. Codex also accepts
 `$data-engineering`.
 
+## Choose the execution path
+
+Before delegating, write the spec's technical parts, the task row and the claim. Commit them on the
+`feature/<name>` branch, then create each task worktree from it. Put each task worktree at
+`../<project folder>-<task-id>`, away from `/tmp` or any other temporary folder. If that needs
+approval, ask for it.
+
+Fill `Depends`, `Tier` and `Critical` in `TASKS.md` and commit the claims, then run `plan.py` from
+the project folder. Quote each task's line and log its path and reason. The paths:
+- Direct: not critical, tier 0 or 1, a claim of one or two named files. Do it in your own session.
+  A handoff has a large fixed startup cost. See `LEAD.md` for when to delegate anyway.
+- Single builder: one delegated task. One worktree.
+- Parallel builders: delegated tasks with no dependencies and no shared files. One worktree each, run together.
+- Dependency-aware builders: run wave by wave. Merge every task of a wave into the feature branch,
+  then create the next wave's worktrees from it. Tasks in one wave run together.
+
+`plan.py` puts tasks with overlapping claims in different waves even without a stated dependency.
+Use `route.py` and the model rules in `LEAD.md` to pick models. Branch, claim and review rules still apply.
+
+## Effort (per task)
+
+| Tier | When | Sol | Claude |
+|---|---|---|---|
+| 0 | Mechanical: rename, formatting, boilerplate | low | Haiku |
+| 1 | Normal scoped change (default) | medium | Sonnet medium |
+| 2 | 3+ interacting files, concurrency, algorithms, vague spec, or an earlier failure | high (xhigh if causes interact) | Sonnet high |
+| 3 | Design-level or security-critical reasoning | Astra | Opus medium |
+
+- Critical tasks are at least tier 2. Give the reason for a tier above 1 in the one-line choice.
+- Raise effort before switching model on the OpenAI side. On the Claude side, go to Opus medium
+  instead of pushing Sonnet to xhigh or max.
+- Always pass the model and effort when handing off.
+
+| Hard, non-critical task | Pick |
+|---|---|
+| Clear spec and tests, mostly writing the change | Sol high |
+| Must first trace how existing code or a pipeline fits together | Sonnet high |
+| Many command-line steps (run, read errors, fix, rerun) | Sonnet high if Claude has room |
+| Claude limit is tight, or a toss-up | Sol high |
+
+## Routing a delegated task
+
+Before delegating, run `route.py --tier <n> --pick <claude|codex>` from the project folder. Add
+`--critical` for critical tasks. The card's `Log:` line names the project's `.workflow/log.csv`
+used for routing. When usage.py's Claude readings are stale, pass current Claude figures with
+`--claude-5h-left` and `--claude-weekly-left`. See `logging.md` for where to read them in the
+Claude desktop app. On `AUTO:`, go ahead and quote the line. On a `DECISION CARD`, show it to the
+user and wait for their choice.
+
+## Handing off
+
+Give each builder the output of `plan.py --brief <task-id>`. It includes the spec, acceptance
+criteria, claimed and relevant files, dependencies with their branch and commit, the test command
+and the retry rule. Run every delegated build through `agent-run.py`.
+
 ## From Claude, to Codex
 
     python3 ~/Projects/tstack/scripts/agent-run.py codex --task <task-id> --role builder --worktree <worktree> \

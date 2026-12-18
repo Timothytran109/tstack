@@ -26,7 +26,7 @@ Optional `deps:` line: comma-separated names or globs for extra dependency files
   another file? If no other task claims it and it is outside the critical zones, edit it when
   correctness needs it and list it under "Outside claim" with why; the lead extends the claim before
   committing. Otherwise stop and report it as a blocker.
-- Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after `<TEST_CMD>` passes.
+- Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after the test command (Commands line) passes.
   Codex helpers never stage or commit (the sandbox blocks writes to `.git`); the lead does it.
 - Critical zones (lead writes the spec, Sol builds, Claude reviews before merge; if Claude is
   unavailable, the user chooses a Codex review or waiting):
