@@ -5,4 +5,5 @@ Depends: task IDs that must merge first, comma-separated, or empty. Tier: 0 to 3
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
-| T-32 | Probe pass on roles, researcher, guards (docs/specs/roles-research-guards.md) |  | 2 | no | claude/sonnet/high | scripts | none | failing tests for real defects, or none found |
+| T-33 | Hook lint: skip env assignments before the tool name, probe finding (docs/specs/roles-research-guards.md) |  | 2 | yes | codex/gpt-6.2-sol/high | hooks scripts | hooks | probe test passes |
+| T-34 | gen-agents: valid TOML for any role body, probe finding (docs/specs/roles-research-guards.md) |  | 1 | no | codex/gpt-6.2-sol/medium | scripts agents | none | probe test passes |
