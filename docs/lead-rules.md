@@ -18,8 +18,6 @@
 | Record other deviations and the reasons in `docs/decisions.md`. | judgment | Starting |
 | Write the spec's technical parts, task row and claim before delegating. | procedure | `procedures/calling-agents.md` |
 | Commit the spec, task row and claim on the feature branch before creating task worktrees from it. | procedure | `procedures/calling-agents.md` |
-| The pre-commit hook requires a committed claims file at the task branch's HEAD. | check | `scripts/test-hooks.sh no claims file in HEAD` |
-| The pre-commit hook requires a claim for the task. | check | `scripts/test-hooks.sh task with no claim` |
 | Use `feature/<name>` for planning and briefing. The planner refuses `feat/`, which the hook reads as a task branch. | check | `scripts/plan.py test_refuses_to_plan_or_brief_from_a_task_branch` |
 | Put task worktrees next to the main project. The runner reports the expected location if the parent folder differs. | check | `scripts/agent-run.py test_refuses_worktree_outside_the_main_projects_parent` |
 | Use the worktree name `../<project folder>-<task-id>` and keep worktrees out of temporary folders such as `/tmp`. Ask if creating one needs approval. | procedure | `procedures/calling-agents.md` |
@@ -53,8 +51,6 @@
 | Before delegating, run `route.py` from the project folder with `--tier` and `--pick`. Add `--critical` for critical tasks. | procedure | `procedures/calling-agents.md` |
 | Routing uses the project's `.workflow/log.csv`. The card's `Log:` line names the file used. | procedure | `procedures/calling-agents.md` |
 | If Claude usage readings are stale, pass current figures with `--claude-5h-left` and `--claude-weekly-left`. See the logging procedure for desktop figures. | procedure | `procedures/calling-agents.md` |
-| `route.py` prints `AUTO:` when its checks permit automatic routing. | check | `scripts/route.py test_auto` |
-| `route.py` prints `DECISION CARD` when automatic routing is unavailable. | check | `scripts/route.py test_cost_unavailable_and_samples_are_isolated` |
 | On `AUTO:`, go ahead and quote the line. On a `DECISION CARD`, show it to the user and wait for their choice. | procedure | `procedures/calling-agents.md` |
 | Tier 0 mechanical work uses Sol low or Haiku. | procedure | `procedures/calling-agents.md` |
 | Tier 1 normal scoped work defaults to Sol medium or Sonnet medium. | procedure | `procedures/calling-agents.md` |
@@ -71,21 +67,18 @@
 | If a task looks too large for one context window, use the context window procedure. | procedure | `procedures/context-window.md` |
 | Call the researcher for a new dependency, an unfamiliar API, or `needs lookup` in a builder's Task Report Blockers line. | procedure | `procedures/playbooks/feature.md` |
 | Use cached search by default. With `Web: off`, use only installed source and local docs, then ask the user. | procedure | `procedures/playbooks/feature.md` |
-| Pass `--live` only for a researcher. | check | `scripts/agent-run.py test_live_is_only_allowed_for_researchers` |
-| Claude has no cached mode and requires `--live` for a researcher. | check | `scripts/agent-run.py test_claude_researcher_requires_live_before_launch` |
 | Before live research, say what you will look up and why in one line and get approval in chat. This applies to every Claude researcher. | procedure | `procedures/playbooks/feature.md` |
 | Read the note in `docs/research/` before using it. Show it to the user first when `Suspicious content:` has a value other than `none`. | procedure | `procedures/playbooks/feature.md` |
 | Treat a task built on live research as uncertain and run the independent review. | procedure | `procedures/playbooks/feature.md` |
 | Mark a task that adds a dependency as critical. The pre-commit hook blocks a dependency change on a non-critical task. | check | `scripts/test-hooks.sh dependency on non-critical task` |
 | Give each builder the `plan.py --brief` output with the spec, acceptance criteria, claimed and relevant files, dependency branches and commits, test command, and retry rule. | procedure | `procedures/calling-agents.md` |
-| Fix any `missing` line before handing off a builder brief. | check | `scripts/agent-run.py test_builder_refuses_incomplete_caller_brief_then_runs_with_complete_brief` |
+| Fix any `missing` line before handing off a builder brief. | procedure | `procedures/calling-agents.md` |
 | Run every delegated build through `agent-run.py`. | procedure | `procedures/calling-agents.md` |
 | Run the full test command yourself for every task and keep the output. Return failures to the builder and log the result in `tests`. | procedure | `procedures/review.md` |
 | Run the spec's real-result check and keep its output. If the spec names none, check the changed behavior end to end yourself. | procedure | `procedures/review.md` |
 | Scale verification by maturity: prototype gets one smoke run, standard gets the main path and one error case, production gets the main path, error cases and edge cases. | procedure | `procedures/review.md` |
 | For a bug fix, reproduce the failure before the fix and pass the same check after it. Inconclusive is not a pass. | procedure | `procedures/review.md` |
 | Run the pre-commit hook with `--check-range <feature branch>` in the task worktree. Stop and report a failure. | procedure | `procedures/review.md` |
-| The range check blocks files outside the claim and names the files. | check | `scripts/test-hooks.sh range check names the file` |
 | Extend a claim for an Outside claim file only if no other open task claims it and it is outside the critical zones. Otherwise treat it as a blocker. | procedure | `procedures/review.md` |
 | Report what you verified, its output, and any skipped step and why. | procedure | `procedures/review.md` |
 | Run one review by the other provider when the task is critical, maturity is production, tests are weak, the task is uncertain, or the task is a retry or rescue. | judgment | Independent review (when the task needs it) |
@@ -102,8 +95,7 @@
 | Add one row to `.workflow/log.csv` for every task, including your own. | procedure | `procedures/logging.md` |
 | Add one row per agent run to `.workflow/runs.csv`. | procedure | `procedures/logging.md` |
 | Use `unavailable` for figures you cannot read. Never estimate them. | procedure | `procedures/logging.md` |
-| Archive and commit after the task is merged into the feature branch and the integration check passes. Archiving moves the row to `project-log/tasks.md` and releases the claim. | procedure | `procedures/logging.md` |
-| Archiving refuses a task whose branch has yet to be merged into the current branch. | check | `scripts/plan.py test_unmerged_task_is_refused_without_changes` |
+| Archive and commit after the task is merged into the feature branch and the integration check passes. The planner refuses to archive an unmerged task branch. Archiving moves the row to `project-log/tasks.md` and releases the claim. | procedure | `procedures/logging.md` |
 | Pass `--no-branch` to archive your own task if it has no `feat/` branch. | check | `scripts/plan.py test_missing_branch_needs_no_branch_flag` |
 | Archive one task at a time. | procedure | `procedures/logging.md` |
 | Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md` before overwriting it. | procedure | `procedures/logging.md` |

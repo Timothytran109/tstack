@@ -6,9 +6,10 @@ Adds to the normal flow in `LEAD.md`; it replaces no step there.
 2. Reuse before building. Before writing the spec's technical parts, look for a function or pattern in
    this repo and for a library the project already uses. Follow the research steps below for a new
    dependency or an API the project has not used. Cite the source in the spec.
-3. Builder prompt: ask for the `tdd` skill when the logic has clear inputs and outputs. If the builder
+3. Mark a task that adds a dependency as critical (`Critical` is `yes` in `.workflow/TASKS.md`).
+4. Builder prompt: ask for the `tdd` skill when the logic has clear inputs and outputs. If the builder
    reports `needs lookup` in the Task Report's Blockers line, follow the research steps before resuming.
-4. Real result: for a UI change, drive the app with the `playwright-cli` skill and keep the snapshot or
+5. Real result: for a UI change, drive the app with the `playwright-cli` skill and keep the snapshot or
    screenshot. Report only during the check; fixes go back to the builder.
 
 ## Research for a task
@@ -23,7 +24,6 @@ Adds to the normal flow in `LEAD.md`; it replaces no step there.
    other than `none`, show the note to the user before using it. Record anything you could not check as
    an assumption.
 4. Treat a task built on live research as uncertain and run the [independent review](../review.md).
-5. Mark a task that adds a dependency as critical (`Critical` is `yes` in `.workflow/TASKS.md`).
 
 ## Probe pass (once per feature)
 

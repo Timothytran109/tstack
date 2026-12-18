@@ -43,6 +43,18 @@ class LeadRules(unittest.TestCase):
         template = re.sub(r"(?<=[\s`(])~/Projects/tstack/(?=(?:scripts|procedures)/)", "", template)
         self.assertEqual(lead, template)
 
+    def test_lead_links_point_to_existing_headings(self):
+        for lead_file in (".workflow/LEAD.md", "templates/project/.workflow/LEAD.md"):
+            lead = (ROOT / lead_file).read_text(encoding="utf-8")
+            for path, anchor in re.findall(r"\(([^()\s]+\.md)#([^()\s]*)\)", lead):
+                with self.subTest(lead=lead_file, link=f"{path}#{anchor}"):
+                    target = ROOT / path.removeprefix("~/Projects/tstack/")
+                    self.assertTrue(target.is_file(), f"Missing link target: {path}")
+                    headings = re.findall(r"(?m)^#{1,6}[ \t]+(.+)$", target.read_text(encoding="utf-8"))
+                    slugs = [re.sub(r"[^\w -]", "", heading.lower()).strip().replace(" ", "-")
+                             for heading in headings]
+                    self.assertIn(anchor, slugs, f"Missing heading #{anchor} in {path}")
+
 
 if __name__ == "__main__":
     unittest.main()

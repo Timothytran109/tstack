@@ -11,9 +11,9 @@ For a data task, ask the builder to use the data-engineering skill in the prompt
 ## Choose the execution path
 
 Before delegating, write the spec's technical parts, the task row and the claim. Commit them on the
-`feature/<name>` branch, then create each task worktree from it. Put each task worktree at
-`../<project folder>-<task-id>`, away from `/tmp` or any other temporary folder. If that needs
-approval, ask for it.
+`feature/<name>` branch, then create each task worktree from it so the hook in that worktree can see
+the claim. Put each task worktree at `../<project folder>-<task-id>`, away from `/tmp` or any other
+temporary folder. If that needs approval, ask for it.
 
 Fill `Depends`, `Tier` and `Critical` in `TASKS.md` and commit the claims, then run `plan.py` from
 the project folder. Quote each task's line and log its path and reason. The paths:
@@ -61,7 +61,9 @@ user and wait for their choice.
 
 Give each builder the output of `plan.py --brief <task-id>`. It includes the spec, acceptance
 criteria, claimed and relevant files, dependencies with their branch and commit, the test command
-and the retry rule. Run every delegated build through `agent-run.py`.
+and the retry rule.
+Fix any `missing` line before you hand off; `agent-run.py` refuses a builder brief that has one.
+Run every delegated build through `agent-run.py`.
 
 ## From Claude, to Codex
 
@@ -103,10 +105,9 @@ Needs network approval. The build call is untested with the installed agents:
 
 ## Researcher
 
-Call the researcher for a new dependency, an API the project has not used, or `needs lookup` in a
-builder's Task Report Blockers line. The researcher reads the repo and writes notes only in
-`docs/research/`. It uses no commands and makes no code edits. With `Web` set to `off`, tell it to
-use only installed source and local docs, then ask the user.
+See the [feature playbook's research steps](playbooks/feature.md#research-for-a-task) for when to
+call the researcher and what to do with `Web: off`. The researcher reads the repo and writes notes
+only in `docs/research/`. It uses no commands and makes no code edits.
 
     python3 ~/Projects/tstack/scripts/agent-run.py codex --task <task-id> --role researcher \
       --worktree <worktree> --model gpt-6.2-sol --effort low --prompt-file <file> --runs .workflow/runs.csv
