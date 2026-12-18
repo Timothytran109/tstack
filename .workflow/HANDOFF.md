@@ -18,8 +18,7 @@ What it changes:
 - `LEAD.md`: researcher calls, live-search approval, same-provider review plus verifier at tier 2+.
 
 ## Next steps
-1. Run the probe pass on this feature with Claude after the 5-hour reset (skipped: Claude allowance
-   was at 8% left), then Tim reviews and merges the PR.
+1. Tim reviews and merges the PR (probe pass done 2026-12-18; 2 defects fixed, 1 accepted).
 2. Run `install.sh global` from `main` after the merge (installs the researcher agent) and
    `install.sh update <project>` on real projects (new hook, AGENTS.md lint and `deps:` lines).
 3. Phase 6, real-project evaluation (unchanged from the previous handoff).
@@ -33,7 +32,7 @@ What it changes:
   (in any worktree of that repo) while a reviewer, verifier or researcher runs.
 - A forged merge commit (`git merge --no-commit` plus a staged dependency file) passes the
   dependency rule; the lead's merge review is the control.
-- Ignored files are outside the guard, so a researcher could change one and pass.
+- Ignored files are outside the guard, so a researcher could change one and pass (accepted 2026-12-18).
 - Earlier limitations: see `project-log/handoffs.md`.
 
 ## Context for the next lead
