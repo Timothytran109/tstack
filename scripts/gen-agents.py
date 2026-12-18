@@ -31,6 +31,9 @@ def render_role(role):
     source = f"roles/{role}.md"
     text = (ROOT / source).read_text(encoding="utf-8")
     settings, body = text.removeprefix("---\n").split("\n---\n", 1)
+    if "'''" in body:
+        raise SystemExit(f"{source}: role body contains triple single quotes ('''), "
+                         "the TOML multiline literal string delimiter")
     claude_settings, codex_settings = settings.removeprefix("claude:\n").split("\ncodex:\n", 1)
     claude = (
         f"---\nname: {role}\n{dedent(claude_settings)}\n---\n"
@@ -45,9 +48,9 @@ def render_role(role):
     codex_header = "\n".join(codex_fields)
     codex = (
         f'# Generated from {source}.\nname = "{role}"\n{codex_header}\n'
-        'developer_instructions = """\n'
+        "developer_instructions = '''\n"
         f"{instructions_for(body, 'codex')}"
-        '"""\n'
+        "'''\n"
     )
     return {f"agents/claude/{role}.md": claude, f"agents/codex/{role}.toml": codex}
 
@@ -56,9 +59,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="report stale or missing agent files")
     args = parser.parse_args()
+    rendered_roles = [render_role(role) for role in ROLES]
     stale = False
-    for role in ROLES:
-        for relative_path, content in render_role(role).items():
+    for outputs in rendered_roles:
+        for relative_path, content in outputs.items():
             path = ROOT / relative_path
             expected = content.encode("utf-8")
             if args.check:

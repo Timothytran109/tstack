@@ -2,6 +2,7 @@
 """Check that the generated agents match their role sources."""
 
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -42,6 +43,53 @@ class GeneratorTests(unittest.TestCase):
             ])
             self.assertEqual((root / changed).read_bytes(), b"changed\n")
             self.assertFalse((root / missing).exists())
+
+    def test_codex_output_is_valid_toml_for_backslashes_and_triple_quotes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            script = root / "scripts" / SCRIPT.name
+            script.parent.mkdir()
+            shutil.copyfile(SCRIPT, script)
+            shutil.copytree(ROOT / "roles", root / "roles")
+            role = root / "roles" / "builder.md"
+            role.write_text(
+                role.read_text(encoding="utf-8")
+                + 'Match paths like src\\data with the pattern \\d+ and quote """text""".\n',
+                encoding="utf-8",
+            )
+            result = self.run_generator(script)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            toml = (root / "agents/codex/builder.toml").read_text(encoding="utf-8")
+            start = toml.index("developer_instructions = ") + len("developer_instructions = ")
+            delimiter = toml[start:start + 3]
+            self.assertIn(delimiter, ('"""', "'''"))
+            body = toml[start + 3:toml.rindex(delimiter + "\n")]
+            if delimiter == '"""':
+                # TOML basic strings allow only these escapes; drop them, then nothing may remain
+                # that is a bare backslash or an early end of the string.
+                body = re.sub(r'\\(?:[btnfr"\\]|u[0-9A-Fa-f]{4}|U[0-9A-Fa-f]{8})', "", body)
+                self.assertNotIn("\\", body)
+            self.assertNotIn(delimiter, body)
+
+    def test_rejects_triple_single_quotes_in_role_body(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            script = root / "scripts" / SCRIPT.name
+            script.parent.mkdir()
+            shutil.copyfile(SCRIPT, script)
+            shutil.copytree(ROOT / "roles", root / "roles")
+            role = root / "roles" / "reviewer.md"
+            role.write_text(
+                role.read_text(encoding="utf-8") + "Quote '''text'''.\n",
+                encoding="utf-8",
+            )
+            for args in ((), ("--check",)):
+                with self.subTest(args=args):
+                    result = self.run_generator(script, *args)
+                    self.assertEqual(result.returncode, 1, result.stderr)
+                    self.assertIn("roles/reviewer.md", result.stderr)
+                    self.assertIn("contains triple single quotes (''')", result.stderr)
+                    self.assertFalse((root / "agents").exists())
 
     def test_researcher_permissions(self):
         claude = (ROOT / "agents/claude/researcher.md").read_text(encoding="utf-8")
