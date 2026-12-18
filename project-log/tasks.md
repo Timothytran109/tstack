@@ -28,3 +28,10 @@
 | T-25 | (2026-12-14; ID reused) install.sh installs skills, backs up retired agents (docs/specs/planning-agents-skills.md) | codex/gpt-6.2-sol/high; claude sonnet reviewer | install.sh, scripts/ | install.sh | criteria 1-5, real-result check |
 | T-26 | agents cut to builder + reviewer, rescuer instructions in rescue.md (docs/specs/planning-agents-skills.md) | codex/gpt-6.2-sol/high; claude sonnet reviewer | agents/, scripts/, procedures/ | none | criteria 6-10 |
 | T-27 | spec, probe, data-engineering skills and new spec template (docs/specs/planning-agents-skills.md) | claude/sonnet/medium | skills/, docs/specs/, templates/ | none | criteria 11-15 |
+| T-28 | Roles, generator, researcher agent, retire Copilot (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | roles agents scripts install.sh | install.sh | test-gen-agents and test-install pass |
+| T-29 | Pre-commit lint and dependency rules (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | hooks .githooks scripts | hooks | test-hooks pass |
+| T-30 | agent-run researcher, verifier, web_search (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | scripts | none | test-agent-run and test-review-guard pass |
+| T-31 | Docs for roles and rules (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/medium | docs procedures templates | none | test-plan pass |
+| T-32 | Probe pass on roles, researcher, guards (docs/specs/roles-research-guards.md) | claude/sonnet/high | scripts | none | failing tests for real defects, or none found |
+| T-33 | Hook lint: skip env assignments before the tool name, probe finding (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | hooks scripts | hooks | probe test passes |
+| T-34 | gen-agents: valid TOML for any role body, probe finding (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/medium | scripts agents | none | probe test passes |

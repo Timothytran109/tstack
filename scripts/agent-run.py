@@ -19,6 +19,9 @@ import telemetry
 DONE = "done"
 FAILED = "failed"
 REJECTED = "rejected: worktree changed"
+REJECTED_RESEARCH = "rejected: changed outside docs/research"
+RESEARCH_DIR = "docs/research/"
+GUARDED_ROLES = ("reviewer", "researcher", "verifier")
 WORKFLOW_ROOT = pathlib.Path(__file__).resolve().parent.parent
 # `codex exec` does not load Codex agent files, so the role's instructions go into the prompt.
 CODEX_AGENTS = WORKFLOW_ROOT / "agents" / "codex"
@@ -33,10 +36,12 @@ def codex_instructions(agent):
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         raise ValueError(f"no Codex agent file: {path}") from None
-    match = re.search(r'^developer_instructions = """(.*?)"""', text, re.DOTALL | re.MULTILINE)
-    if not match or not match.group(1).strip():
+    # A literal body can end with one or two apostrophes immediately before its delimiter.
+    match = re.search(r"""^developer_instructions = ('''|"{3})(.*?)\1(?!')""",
+                      text, re.DOTALL | re.MULTILINE)
+    if not match or not match.group(2).strip():
         raise ValueError(f"no developer_instructions in {path}")
-    return match.group(1).strip()
+    return match.group(2).strip()
 
 
 def rescuer_instructions():
@@ -52,6 +57,11 @@ TEST_COMMAND = re.compile(r"^Commands: test `([^`]+)`", re.MULTILINE)
 CLAUDE_BUILD_NOTE = (
     "In this run you may run only the project's test command, in whole or in part (for example one "
     "test file). Do not stage or commit: leave the changes for the lead, who commits."
+)
+VERIFY_INSTRUCTIONS = (
+    "Verifier instructions take precedence over the builder instructions. Run the task's tests and "
+    "the spec's real-result check. Report the commands and their actual output. Change nothing: "
+    "no edits, no staging, no commits. End with a Verdict line: VERIFIED or NOT VERIFIED, and why."
 )
 
 
@@ -73,7 +83,7 @@ def test_command_rules(root):
 
 
 def validate_run(args, runs):
-    for value in (args.task, args.model, args.effort, DONE, FAILED, REJECTED):
+    for value in (args.task, args.model, args.effort, DONE, FAILED, REJECTED, REJECTED_RESEARCH):
         if any(character in value for character in ",\n\r"):
             raise ValueError("runs.csv values cannot contain commas or newlines")
     try:
@@ -147,7 +157,7 @@ def agent_command(args, root, env):
             "codex", "exec", "--json", "--cd", str(root), "--sandbox",
             "read-only" if reviewer else "workspace-write",
             "-m", args.model, "-c", f"model_reasoning_effort={args.effort}",
-            "-c", "approval_policy=never", "-",
+            "-c", "approval_policy=never", "-c", f'web_search="{args.web_search}"', "-",
         ]
     command = [
         "claude", "-p", "--output-format", "json", "--agent", args.agent,
@@ -155,10 +165,46 @@ def agent_command(args, root, env):
     ]
     if reviewer:
         command += ["--permission-mode", "dontAsk", "--allowedTools", "Read,Grep,Glob"]
+    elif args.role == "researcher":
+        command += [
+            "--permission-mode", "dontAsk", "--tools", "Read,Grep,Glob,Write,WebSearch,WebFetch",
+            "--allowedTools", f"Read,Grep,Glob,Edit({RESEARCH_DIR}**),WebSearch,WebFetch",
+        ]
+    elif args.role == "verifier":
+        command += [
+            "--permission-mode", "dontAsk", "--tools", "Read,Grep,Glob,Bash",
+            "--allowedTools", f"Read,Grep,Glob,{test_command_rules(root)}",
+        ]
     else:
-        # Builders and rescuers may edit files and run the test command, nothing else.
-        command += ["--permission-mode", "acceptEdits", "--allowedTools", test_command_rules(root)]
+        # In print mode, acceptEdits needs an explicit Edit rule, which also covers Write.
+        command += [
+            "--permission-mode", "acceptEdits",
+            "--allowedTools", f"Edit(./**),{test_command_rules(root)}",
+        ]
     return command
+
+
+def agent_prompt(args):
+    instructions = []
+    if args.role == "researcher":
+        instructions.append(f"Search mode: {args.web_search}.")
+    elif args.role == "verifier":
+        instructions.append(VERIFY_INSTRUCTIONS)
+    elif args.role == "rescuer":
+        instructions.append(rescuer_instructions())
+
+    if args.provider == "codex":
+        instructions.append(codex_instructions(args.agent))
+    elif args.role == "researcher":
+        path = WORKFLOW_ROOT / "agents" / "claude" / "researcher.md"
+        _, separator, body = path.read_text(encoding="utf-8").partition("\n---\n")
+        body = body.removeprefix("<!-- Generated from roles/researcher.md. -->\n").strip()
+        if not separator or not body:
+            raise ValueError(f"no researcher instructions in {path}")
+        instructions.append(body)
+    elif args.role in ("builder", "rescuer"):
+        instructions.append(CLAUDE_BUILD_NOTE)
+    return b"\n\n".join([*(item.encode() for item in instructions), args.prompt_file.read_bytes()])
 
 
 def decoded_json(data):
@@ -205,13 +251,16 @@ def run(args, command, root, env, prompt, runs, snapshot=None):
 
     changed = False
     if snapshot is not None:
-        check = subprocess.run([*guard, "verify", root, snapshot], env=env, stdout=sys.stderr)
+        verify = [*guard, "verify", root, snapshot]
+        if args.role == "researcher":
+            verify.extend(("--allow", RESEARCH_DIR))
+        check = subprocess.run(verify, env=env, stdout=sys.stderr)
         changed = check.returncode == 1
         if not interrupted:
             status = 3 if changed else status or check.returncode
     result = FAILED if status else DONE
     if changed:
-        result = REJECTED
+        result = REJECTED_RESEARCH if args.role == "researcher" else REJECTED
     seconds = (ended - started) // datetime.timedelta(seconds=1)
     row = {
         **agent_telemetry(args.provider, output),
@@ -237,24 +286,32 @@ def main():
         options = providers.add_parser(provider)
         for option in ("task", "model", "effort"):
             options.add_argument(f"--{option}", required=True)
-        options.add_argument("--role", required=True, choices=("builder", "reviewer", "rescuer"))
+        options.add_argument("--role", required=True, choices=("builder", "rescuer", *GUARDED_ROLES))
+        options.add_argument("--live", action="store_true", help="use live web search for a researcher")
         options.add_argument("--worktree", type=pathlib.Path, required=True)
         options.add_argument("--prompt-file", type=pathlib.Path, required=True)
         options.add_argument("--runs", type=pathlib.Path)
         options.add_argument("--attempt", type=int, default=1)
         if provider == "claude":
-            options.add_argument("--agent", help="Claude agent name (required for builder and "
-                                 "reviewer roles, defaults to builder for a rescue)")
+            options.add_argument("--agent", help="Claude agent name (required for builder and reviewer)")
         else:
             options.add_argument("--agent", help="Codex agent file whose instructions go into the "
-                                 "prompt (builder for builds and rescues, reviewer for reviews)")
+                                 "prompt (defaults by role; builder for rescuer and verifier)")
     args = parser.parse_args()
     if not re.fullmatch(r"T-[0-9]+", args.task):
         parser.error("--task must have the form T-N")
-    if args.role == "rescuer":
-        if args.agent not in (None, "builder"):
-            parser.error("--role rescuer requires --agent builder")
-        args.agent = "builder"
+    if args.live and args.role != "researcher":
+        parser.error("--live is allowed only with --role researcher")
+    args.web_search = "disabled"
+    if args.role == "researcher":
+        if args.provider == "claude" and not args.live:
+            parser.error("Claude has no cached search; --role researcher requires --live")
+        args.web_search = "live" if args.live else "cached"
+    if args.role in ("rescuer", "researcher", "verifier"):
+        agent = "researcher" if args.role == "researcher" else "builder"
+        if args.agent not in (None, agent):
+            parser.error(f"--role {args.role} requires --agent {agent}")
+        args.agent = agent
     elif args.agent is None:
         if args.provider == "claude":
             parser.error("--agent is required for Claude builder and reviewer runs")
@@ -266,20 +323,12 @@ def main():
             env.pop(name, None)
         env.pop("GIT_CEILING_DIRECTORIES", None)
         root, caller = worktree_for(args, env)
-        prompt = args.prompt_file.read_bytes()
-        instructions = []
-        if args.role == "rescuer":
-            instructions.append(rescuer_instructions().encode())
-        if args.provider == "codex":
-            instructions.append(codex_instructions(args.agent).encode())
-        elif args.role != "reviewer":
-            instructions.append(CLAUDE_BUILD_NOTE.encode())
-        prompt = b"\n\n".join([*instructions, prompt])
+        prompt = agent_prompt(args)
         runs = args.runs or caller / ".workflow" / "runs.csv"
         validate_run(args, runs)
         command = agent_command(args, root, env)
-        if args.role == "reviewer":
-            with tempfile.TemporaryDirectory(prefix="agent-review-") as temp:
+        if args.role in GUARDED_ROLES:
+            with tempfile.TemporaryDirectory(prefix="agent-guard-") as temp:
                 return run(args, command, root, env, prompt, runs, pathlib.Path(temp) / "snapshot.json")
         return run(args, command, root, env, prompt, runs)
     except (OSError, RuntimeError, ValueError) as error:

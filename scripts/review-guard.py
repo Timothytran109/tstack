@@ -34,19 +34,33 @@ def git(root, *args, absent_ok=False):
     return result.stdout
 
 
-def status_paths(entries):
-    paths = set()
+def status_records(entries):
     records = iter(entries)
     for entry in records:
         if not isinstance(entry, str) or len(entry) < 4 or entry[2] != " ":
             raise ValueError("invalid status entry")
-        paths.add(entry[3:])
         if "R" in entry[:2] or "C" in entry[:2]:
             source = next(records, None)
             if not isinstance(source, str) or not source:
                 raise ValueError("missing source path in status entry")
-            paths.add(source)
-    return paths
+            yield entry, source
+        else:
+            yield (entry,)
+
+
+def status_paths(entries):
+    return {name for entry, *sources in status_records(entries) for name in (entry[3:], *sources)}
+
+
+def exclude_allowed_paths(data, prefix):
+    # Keep a rename or copy record if either path is outside the allowed directory.
+    data["status"] = [
+        (entry, *sources) for entry, *sources in status_records(data["status"])
+        if not all(name.startswith(prefix) for name in (entry[3:], *sources))
+    ]
+    data["files"] = {
+        name: digest for name, digest in data["files"].items() if not name.startswith(prefix)
+    }
 
 
 def file_digest(root, name):
@@ -138,7 +152,15 @@ def main():
     parser.add_argument("command", choices=("snapshot", "verify"))
     parser.add_argument("worktree", type=pathlib.Path)
     parser.add_argument("snapshot", type=pathlib.Path, metavar="SNAPSHOT.json")
+    parser.add_argument("--allow", metavar="DIR/", help="ignore file changes under this directory")
     args = parser.parse_args()
+    if args.allow is not None:
+        if args.command != "verify":
+            parser.error("--allow is only for verify")
+        if (not args.allow.endswith("/") or "\\" in args.allow
+                or pathlib.PureWindowsPath(args.allow).drive
+                or any(part in ("", ".", "..") for part in args.allow[:-1].split("/"))):
+            parser.error("--allow requires a worktree-relative directory ending in '/'")
     try:
         root = args.worktree.resolve(strict=True)
         git_root = git(root, "rev-parse", "--show-toplevel").removesuffix(b"\n")
@@ -157,6 +179,9 @@ def main():
         if before["worktree"] != str(root):
             raise ValueError("snapshot is from a different worktree")
         after = snapshot(root)
+        if args.allow is not None:
+            for data in (before, after):
+                exclude_allowed_paths(data, args.allow)
         differences = [f"{key} changed" for key in FIELDS if key != "files" and before[key] != after[key]]
         for name in sorted(before["files"].keys() | after["files"].keys()):
             if before["files"].get(name) != after["files"].get(name):

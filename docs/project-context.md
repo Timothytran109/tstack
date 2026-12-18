@@ -112,12 +112,12 @@ Repo `Timothytran109/Multiagent-workflow` (branch `main`):
 - `README.md`: how-it-works charts, layout, install commands, rules in short. Overlaps this file's Requirements; keep it short.
 - `SETUP.md`: per-machine setup for a person or an agent.
 - `install.sh`: installs agents globally, adds templates and hooks to a project, and updates installed projects.
-- `agents/claude/*.md`, `agents/codex/*.toml`: builder, reviewer. Codex model IDs come from `config/models.env`.
+- `roles/*.md`: one source per role (builder, researcher, reviewer). `scripts/gen-agents.py` writes `agents/claude/*.md` and `agents/codex/*.toml` from them. Codex model IDs come from `config/models.env`.
 - `skills/`: `spec`, `probe`, `data-engineering` (one folder each with `SKILL.md`).
-- `agents/copilot/explainer.agent.md`: read-only explainer. `agents/retired/`: earlier explainers and the Copilot estimator.
+- `agents/retired/`: earlier explainers, the Copilot explainer and the Copilot estimator.
 - `procedures/`: step procedures the lead opens only at that step (calling agents, review, logging, rescue with the rescuer's instructions, context window).
 - `templates/project/`: AGENTS.md, CLAUDE.md, `.workflow/` (LEAD, claims, tasks, handoff, log, runs), `docs/` (spec template, decisions). `templates/zone-AGENTS.md`: rules for a critical zone folder.
-- `hooks/pre-commit`, `hooks/pre-push`: block commits and pushes to main; enforce claims.
+- `hooks/pre-commit`, `hooks/pre-push`: block commits and pushes to main; enforce claims, the `AGENTS.md` lint command, and critical tasks for dependency file changes.
 - `config/models.env`: Codex model IDs. `config/claude-settings-snippet.json`: pins Sonnet and deny rules (untested syntax).
 - Scripts, each with a `scripts/test-*` file: `usage.py` (allowance left), `claude-statusline.py`, `route.py` (decision card), `plan.py` (execution path, briefs, archive), `agent-run.py` (runs one agent in its worktree and logs it), `review-guard.py`, `telemetry.py`, `setup-claude-settings.py`, `models-check.sh`, `copilot-estimate.sh` (kept, no longer called by the workflow), `test-hooks.sh`, `test-install.sh`.
 - `project-log/`: finished tasks and old handoffs.

@@ -58,9 +58,9 @@ project_dry_run_reports_attributes_once() {
 global_install=$PWD/global-source/install.sh
 retired_agents='.claude/agents/software-engineer.md .claude/agents/data-engineer.md .claude/agents/rescuer.md
  .codex/agents/software-engineer.toml .codex/agents/data-engineer.toml .codex/agents/rescuer.toml
- .copilot/agents/estimator.agent.md'
-current_agents='.claude/agents/builder.md .claude/agents/reviewer.md
- .codex/agents/builder.toml .codex/agents/reviewer.toml .copilot/agents/explainer.agent.md'
+ .copilot/agents/estimator.agent.md .copilot/agents/explainer.agent.md'
+current_agents='.claude/agents/builder.md .claude/agents/researcher.md .claude/agents/reviewer.md
+ .codex/agents/builder.toml .codex/agents/researcher.toml .codex/agents/reviewer.toml'
 skills='.claude/skills/spec .claude/skills/probe .agents/skills/spec .agents/skills/probe'
 
 agent_fixtures() {
@@ -77,7 +77,7 @@ agent_fixtures() {
       esac
     done &&
     touch global-source/agents/claude/ignored.toml global-source/agents/codex/ignored.md \
-      global-source/agents/copilot/ignored.toml global-source/agents/retired/hidden.md
+      global-source/agents/copilot/ignored.md global-source/agents/retired/hidden.md
 }
 
 skill_fixtures() {
@@ -90,7 +90,7 @@ skill_fixtures() {
 global_without_skills() (
   export HOME=$PWD/no-skills-home
   mkdir "$HOME" && "$global_install" global >install.out 2>&1 &&
-    [ -f "$HOME/.copilot/agents/explainer.agent.md" ] &&
+    [ -f "$HOME/.claude/agents/builder.md" ] && [ ! -e "$HOME/.copilot" ] &&
     [ ! -e "$HOME/.claude/skills" ] && [ ! -e "$HOME/.agents" ]
 )
 
@@ -98,6 +98,7 @@ seed_global_home() {
   mkdir -p "$HOME/.claude/agents" "$HOME/.codex/agents" "$HOME/.copilot/agents" "$HOME/.claude/skills/spec" &&
     echo 'local skill' >"$HOME/.claude/skills/spec/SKILL.md" &&
     echo 'local agent' >"$HOME/.claude/agents/local.md" &&
+    echo 'local Copilot agent' >"$HOME/.copilot/agents/local.agent.md" &&
     for entry in $retired_agents; do
       echo "previous $entry" >"$HOME/$entry" || return 1
     done
@@ -151,6 +152,7 @@ global_installs_and_retires() (
   set -- "$HOME/.claude/skills/spec".bak.*
   [ "$#" -eq 1 ] && grep -qxF 'local skill' "$1/SKILL.md" &&
     grep -qxF 'local agent' "$HOME/.claude/agents/local.md" &&
+    grep -qxF 'local Copilot agent' "$HOME/.copilot/agents/local.agent.md" &&
     [ -z "$(find "$HOME" \( -name 'ignored*' -o -name hidden.md \))" ] &&
     "$global_install" global >repeat.out 2>&1 &&
     ! grep -qE '^  (installed|rendered|backing up) ' repeat.out || return 1
@@ -363,13 +365,13 @@ EOF
 }
 
 agent_fixtures || exit 1
-check 'global install works without a skills folder' global_without_skills
+check 'global install works without a skills folder and installs no Copilot agents' global_without_skills
 skill_fixtures || exit 1
 check 'global dry run leaves HOME empty' global_dry_run
 check 'global dry run preserves existing skills and retired agents' global_dry_run_existing
 check 'global dry run reports installed agents and skills up to date' global_dry_run_after_install dry-symlink
 check 'global --copy dry run reports installed agents and skills up to date' global_dry_run_after_install dry-copy --copy
-check 'global installs current agents and skills, backs up conflicts, and reports up to date on rerun' global_installs_and_retires
+check 'global installs current agents and skills, backs up retired agents, and preserves local agents' global_installs_and_retires
 check 'global --copy copies complete skills and reports up to date on rerun' global_copies_skills copy --copy
 check 'global copies skills automatically on Git Bash' global_git_bash
 check 'global preserves older backups with the same timestamp' global_preserves_older_backups

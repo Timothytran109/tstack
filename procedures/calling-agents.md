@@ -1,10 +1,9 @@
-# Calling builders, reviewers and rescuers (lead only)
+# Calling agents (lead only)
 
-Run each build in the task's own worktree on `feat/<task-id>`, through `agent-run.py`. It refuses to
-start unless the folder is a linked worktree on `feat/<task-id>` (builder, rescuer) and not your own
-checkout or the main worktree, runs the agent with that worktree as its working folder, and appends one
-row with times and tokens to `.workflow/runs.csv`. Write the prompt (the `plan.py --brief` output plus
-anything task-specific) to a file outside the worktree.
+Run each agent through `agent-run.py` in a linked worktree separate from your checkout. Use
+`feat/<task-id>` for builders, rescuers, researchers and verifiers. The runner starts the agent in
+that worktree and appends one row with times and tokens to `.workflow/runs.csv`. Write the prompt
+(the `plan.py --brief` output plus anything task-specific) to a file outside the worktree.
 
 For a data task, ask the builder to use the data-engineering skill in the prompt. Codex also accepts
 `$data-engineering`.
@@ -15,9 +14,10 @@ For a data task, ask the builder to use the data-engineering skill in the prompt
       --model gpt-6.2-sol --effort <level> --prompt-file <file> --runs .workflow/runs.csv
 
 - `--role reviewer` runs a review (read-only sandbox); `--role rescuer` runs a rescue.
-- `agent-run.py` adds the instructions from `agents/codex/builder.toml` for builds and rescues, or
-  from `agents/codex/reviewer.toml` for reviews. In a rescue, the prompt starts with the Rescuer
+- `agent-run.py` adds the instructions from `agents/codex/` for the role. Rescuers and verifiers use
+  `builder.toml`. In a rescue, the prompt starts with the Rescuer
   instructions from `rescue.md`, followed by the builder instructions.
+- Codex builder, reviewer, rescuer and verifier runs pass `web_search="disabled"`.
 - Always name the model: Sol is `gpt-6.2-sol`. Pass Astra's model name only under the model rule in
   `LEAD.md`.
 - Do not use `/codex:rescue` for builds: its forwarder runs Codex in your session folder, not the task
@@ -45,6 +45,32 @@ Needs network approval. The build call is untested with the installed agents:
   missing, stop and tell the user.
 - Never add `--bare` or skip permission checks.
 - For another effort level on a plain `claude -p` call, prefix it with `CLAUDE_CODE_EFFORT_LEVEL=<level>`.
+
+## Researcher
+
+Call the researcher for a new dependency, an API the project has not used, or `needs lookup` in a
+builder's Task Report Blockers line. The researcher reads the repo and writes notes only in
+`docs/research/`. It uses no commands and makes no code edits. With `Web` set to `off`, tell it to
+use only installed source and local docs, then ask the user.
+
+    python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py codex --task <task-id> --role researcher \
+      --worktree <worktree> --model gpt-6.2-sol --effort medium --prompt-file <file> --runs .workflow/runs.csv
+
+Codex uses `web_search="cached"` by default and `web_search="live"` with `--live`. Before any live
+search, say in one line what you will look up and why, then get the user's approval in chat. Only
+researcher runs accept `--live`. Claude has no cached mode and requires `--live`.
+
+    python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py claude --task <task-id> --role researcher --agent researcher --live \
+      --worktree <worktree> --model sonnet --effort <level> --prompt-file <file> --runs .workflow/runs.csv
+
+## Verifier
+
+`--role verifier` runs the builder agent with verification instructions first and checks for changes
+with the review guard. Give it the spec and the commands for the tests and the real-result check.
+For Claude, use `--agent builder`.
+
+    python3 ~/Projects/Multiagent-workflow/scripts/agent-run.py codex --task <task-id> --role verifier \
+      --worktree <worktree> --model gpt-6.2-sol --effort <level> --prompt-file <file> --runs .workflow/runs.csv
 
 ## Inside one provider
 - A Codex lead spawning its own `builder`: state the effort in the spawn request, medium by default,

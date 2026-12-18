@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Usage:
-#   ./install.sh global [--copy] [--dry-run]   install agents (~/.claude, ~/.codex, ~/.copilot)
+#   ./install.sh global [--copy] [--dry-run]   install agents (~/.claude, ~/.codex)
 #                                            and skills (~/.claude/skills, ~/.agents/skills)
 #   ./install.sh project <dir> [--dry-run]     add templates and git hooks to a project repo
 #   ./install.sh update <dir> [--dry-run]      update an installed project
-# Skills and Claude and Copilot agents are symlinked (copied automatically on Windows).
+# Skills and Claude agents are symlinked (copied automatically on Windows).
 # Codex agent files are always rendered copies, because model IDs come from config/models.env.
 # Existing different entries are moved to <name>.bak.<timestamp>, never overwritten silently.
 set -euo pipefail
@@ -111,14 +111,20 @@ render_codex() {
   if [ "$DRY" = "0" ]; then rm -f "$tmp"; fi
 }
 
-install_agents() {
-  local provider=$1 extension=$2 dst="$HOME/.$1/agents" src retired
-  shift 2
+backup_retired_agents() {
+  local dst=$1 retired
+  shift
   for retired in "$@"; do
     if [ -f "$dst/$retired" ] || [ -L "$dst/$retired" ]; then
       backup_if_needed "$dst/$retired" retired
     fi
   done
+}
+
+install_agents() {
+  local provider=$1 extension=$2 dst="$HOME/.$1/agents" src retired
+  shift 2
+  backup_retired_agents "$dst" "$@"
   for src in "$ROOT/agents/$provider"/*."$extension"; do
     [ -f "$src" ] || continue
     # An older checkout may still contain the retired sources.
@@ -341,8 +347,7 @@ case "$MODE" in
     install_agents claude md software-engineer.md data-engineer.md rescuer.md
     echo "Codex agents -> $HOME/.codex/agents"
     install_agents codex toml software-engineer.toml data-engineer.toml rescuer.toml
-    echo "Copilot agents -> $HOME/.copilot/agents"
-    install_agents copilot md estimator.agent.md
+    backup_retired_agents "$HOME/.copilot/agents" explainer.agent.md estimator.agent.md
     echo "Skills -> $HOME/.claude/skills, $HOME/.agents/skills"
     for skill in "$ROOT"/skills/*; do
       [ -f "$skill/SKILL.md" ] || continue
