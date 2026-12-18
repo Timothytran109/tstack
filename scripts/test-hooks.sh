@@ -157,6 +157,14 @@ git rm -q src/go.mod
 check "delete dependency"                block commit_hook
 git reset -q --hard
 
+# Probe: a lint command may start with environment assignments.
+lint_config '`CI=1 true`'
+check "lint with an environment prefix runs" pass commit_hook
+lint_config '`CI=1 _LINT_FLAGS="one two" workflow-test-missing-linter --check`'
+check "missing lint tool after environment prefixes is named" pass \
+  hook_blocked_with "BLOCKED: lint tool 'workflow-test-missing-linter' is not installed."
+git reset -q --hard
+
 check "pre-commit copies match"          pass cmp "$hooks/pre-commit" "$hooks/../.githooks/pre-commit"
 
 check "push to main"                     block push_hook refs/heads/main

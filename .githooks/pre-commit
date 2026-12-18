@@ -28,7 +28,14 @@ run_lint() (
   esac
 
   repo_top=$(git rev-parse --show-toplevel) && cd "$repo_top" || return 1
-  tool=${lint%%[[:space:]]*}
+  tool=$(printf '%s\n' "$lint" | LC_ALL=C awk '
+    {
+      # Skip assignment words, including quoted and escaped spaces in their values.
+      while (match($0, /^[A-Za-z_][A-Za-z0-9_]*=([^[:space:]\047"\\;&|<>()]|\047[^\047]*\047|"([^"\\]|\\.)*"|\\.)*[[:blank:]]+/))
+        $0 = substr($0, RLENGTH + 1)
+      sub(/[[:space:]].*$/, "")
+      print
+    }')
   if ! command -v "$tool" >/dev/null 2>&1; then
     printf "BLOCKED: lint tool '%s' is not installed.\n" "$tool" >&2
     return 1
