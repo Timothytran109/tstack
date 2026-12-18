@@ -128,8 +128,12 @@ None.
   `root.parent` is not that folder's parent, exit 2 naming
   `<that parent>/<project folder>-<task-id>` as the expected location. Applies to every role.
 - `agent-run.py --role builder`: runs `plan.py --brief <task-id> --root <caller>` (the copy next to
-  agent-run.py). If any output line contains `missing`, or plan.py exits non-zero, exit 2 and print
-  those lines (or plan.py's error). Other roles are unchanged.
+  agent-run.py). A `missing` line is one of plan.py's markers, not spec text that uses the word:
+  a line that is exactly `missing` (an empty section), or a line that starts with a brief label
+  (`Spec`, `Relevant files (read these first)`, `Tests`, `Spec tests`, `Criteria coverage`) followed
+  by `: missing`, `: run \`missing`, or containing `(missing: `. If any such line exists, or plan.py
+  exits non-zero, exit 2 and print those lines (or plan.py's error). Other roles are unchanged.
+  Spec text that merely mentions the word (this spec does) must not trigger the refusal.
 - `docs/lead-rules.md`: one Markdown table, columns `Rule | Where | Name`. `Where` is `check`,
   `procedure` or `judgment`. `Name` for `check` is `scripts/<file> <test name>`, for `procedure` a path
   under `procedures/`, for `judgment` the LEAD.md section. Word counts in a short list under the table.
