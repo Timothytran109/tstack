@@ -55,3 +55,9 @@ date,task_id,role,agent,attempt,minutes,tokens,result,started_at,ended_at,second
 2026-12-17,T-30,lead,claude,1,29,unavailable,done,2026-12-17T21:20:07Z,2026-12-17T21:50:03Z,1796,claude,claude-opus-5-5,medium,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
 2026-12-17,T-31,lead,claude,1,29,unavailable,done,2026-12-17T21:20:07Z,2026-12-17T21:50:03Z,1796,claude,claude-opus-5-5,medium,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
 2026-12-18,T-32,builder,claude,1,7,3162416,done,2026-12-18T00:24:05Z,2026-12-18T00:31:05Z,420,claude,sonnet,high,1f6915b4-2e04-4d29-9646-98aba97b9ec4,74,3014720,110886,36736,24578,claude-json
+2026-12-18,T-34,builder,codex,1,2,1491549,done,2026-12-18T00:32:03Z,2026-12-18T00:34:37Z,154,codex,gpt-6.2-sol,medium,01a28690-2a9e-7043-bd6e-4ad33d54d0c1,1485845,1429376,0,5704,1849,codex-rollout
+2026-12-18,T-33,builder,codex,1,2,1139174,done,2026-12-18T00:32:03Z,2026-12-18T00:34:57Z,174,codex,gpt-6.2-sol,high,01a28690-2a9e-73b1-aa05-863ceb4a1fb2,1131667,1084800,0,7507,4101,codex-rollout
+2026-12-18,T-33,reviewer,claude,1,0,27885,PASS-WITH-NOTES,2026-12-18T00:37:17Z,2026-12-18T00:38:12Z,55,claude,sonnet,high,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,claude-agent-total
+2026-12-18,T-32,lead,claude,1,16,unavailable,done,2026-12-18T00:23:22Z,2026-12-18T00:39:33Z,971,claude,claude-opus-5-5,medium,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-18,T-33,lead,claude,1,16,unavailable,done,2026-12-18T00:23:22Z,2026-12-18T00:39:33Z,971,claude,claude-opus-5-5,medium,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-18,T-34,lead,claude,1,16,unavailable,done,2026-12-18T00:23:22Z,2026-12-18T00:39:33Z,971,claude,claude-opus-5-5,medium,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
