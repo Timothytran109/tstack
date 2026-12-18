@@ -6,4 +6,3 @@ Done when: the spec criteria the task covers (`criteria 1-3, 5` or `all criteria
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
-| T-37 | Copy pstack no-prose skill (docs/specs/lead-trim.md) |  | 0 | no | | skills | none | criterion 11; full tests pass |
