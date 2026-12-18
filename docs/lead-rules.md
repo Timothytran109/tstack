@@ -1,0 +1,107 @@
+# Lead rules at `8403396`
+
+| Rule | Where | Name |
+|---|---|---|
+| The user picks a Claude (Opus or Sonnet) or Codex (Astra or Sol) lead when starting the session. | judgment | Lead rules (only for the agent the user talks to) |
+| If allowance or an unavailable model or reviewer would lower the quality the task needs, stop and tell the user the trade-off. Never lower it silently. | judgment | Lead rules (only for the agent the user talks to) |
+| Open each procedure only when you reach its step. | judgment | Lead rules (only for the agent the user talks to) |
+| Match each request to one playbook and open it only then. Its steps add to the normal flow. Use the normal flow alone if no playbook matches. | judgment | Playbooks |
+| Use `feature.md` for new or changed behavior. | judgment | Playbooks |
+| Use `bug-fix.md` when something is broken. | judgment | Playbooks |
+| Use `data-change.md` for a pipeline, schema, migration or query change. | judgment | Playbooks |
+| Use `investigation.md` for a question without a change. | judgment | Playbooks |
+| On the second correction of the same kind of mistake, suggest `/correct` (`$correct` in Codex). Only the user can start it. | judgment | Playbooks |
+| Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md` to pick up lead state. | judgment | Starting |
+| Read the feature spec. If it is absent, ask the user to run `/spec` (`$spec` in Codex). Only the user can start it. | judgment | Starting |
+| Follow the spec's maturity, check-in level, pace, learning and model settings if given. | judgment | Starting |
+| Change the goal, acceptance criteria, constraints or non-goals only with the user. | judgment | Starting |
+| Record other deviations and the reasons in `docs/decisions.md`. | judgment | Starting |
+| Write the spec's technical parts, task row and claim before delegating. | procedure | `procedures/calling-agents.md` |
+| Commit the spec, task row and claim on the feature branch before creating task worktrees from it. | procedure | `procedures/calling-agents.md` |
+| Use `feature/<name>` for planning and briefing. The planner refuses `feat/`, which the hook reads as a task branch. | check | `scripts/plan.py test_refuses_to_plan_or_brief_from_a_task_branch` |
+| Put task worktrees next to the main project. The runner reports the expected location if the parent folder differs. | check | `scripts/agent-run.py test_refuses_worktree_outside_the_main_projects_parent` |
+| Use the worktree name `../<project folder>-<task-id>` and keep worktrees out of temporary folders such as `/tmp`. Ask if creating one needs approval. | procedure | `procedures/calling-agents.md` |
+| Explain things to the user yourself. | judgment | Starting |
+| Treat any task that touches a critical zone in `AGENTS.md` as critical. | judgment | What counts as critical |
+| Treat a task as critical if a mistake would be hard to undo or hard to notice, regardless of folder. | judgment | What counts as critical |
+| Treat deleting, overwriting or backfilling stored data as critical. | judgment | What counts as critical |
+| Treat changes to schemas or outputs on which other code or reports depend as critical. | judgment | What counts as critical |
+| Treat changes to joins, deduplication or totals in results people rely on as critical. | judgment | What counts as critical |
+| Treat work on personal data, money, logins or secrets as critical. | judgment | What counts as critical |
+| Ask the user when unsure if a task is critical. | judgment | What counts as critical |
+| Give the reason a task is critical in the one-line choice. | judgment | What counts as critical |
+| Fill `Depends`, `Tier` and `Critical` and commit the claims before running `plan.py` from the project folder. | procedure | `procedures/calling-agents.md` |
+| Quote each task's plan line and log its path and reason. | procedure | `procedures/calling-agents.md` |
+| Do a direct task in your own session if it is non-critical, tier 0 or 1, and claims one or two named files. | procedure | `procedures/calling-agents.md` |
+| Delegate a direct task if the user asks or says your allowance is low. | judgment | Choose the execution path |
+| Use one worktree for a single delegated task. | procedure | `procedures/calling-agents.md` |
+| Run delegated tasks without dependencies or shared files together, each in its own worktree. | procedure | `procedures/calling-agents.md` |
+| For dependent tasks, run each wave together. Merge every task in that wave into the feature branch before creating the next wave's worktrees. | procedure | `procedures/calling-agents.md` |
+| Overlapping claims go into different waves even without a stated dependency. | procedure | `procedures/calling-agents.md` |
+| Follow the model selection rules and `route.py` in addition to the plan. The branch, claim and review rules still apply. | procedure | `procedures/calling-agents.md` |
+| Choose the model and effort in the order given by the builder rules. | judgment | Picking the builder (per task you delegate) |
+| For a critical task, Sol at high effort builds and Claude reviews. | judgment | Picking the builder (per task you delegate) |
+| Treat models named in the spec's run settings as binding. | judgment | Picking the builder (per task you delegate) |
+| Get the user's approval for real data or merging to main. | judgment | Picking the builder (per task you delegate) |
+| Choose Opus or Astra when the task needs it. Ask the user first only if that provider has under 30% left in either the 5-hour or weekly window, or if the reading is unavailable. | judgment | Picking the builder (per task you delegate) |
+| Otherwise choose between Sonnet and Sol based on complexity and how much the task depends on context you hold. Ties go to Sol. | judgment | Picking the builder (per task you delegate) |
+| Use Haiku only for low-risk tier 0 tasks, never critical ones. Set `model` on the Agent call. | judgment | Picking the builder (per task you delegate) |
+| Never guess usage. If you have no reading, say "reading unavailable". The user says if one side is low. | judgment | Picking the builder (per task you delegate) |
+| State the model, effort and reason in one line. The user can override. | judgment | Picking the builder (per task you delegate) |
+| Before delegating, run `route.py` from the project folder with `--tier` and `--pick`. Add `--critical` for critical tasks. | procedure | `procedures/calling-agents.md` |
+| Routing uses the project's `.workflow/log.csv`. The card's `Log:` line names the file used. | procedure | `procedures/calling-agents.md` |
+| If Claude usage readings are stale, pass current figures with `--claude-5h-left` and `--claude-weekly-left`. See the logging procedure for desktop figures. | procedure | `procedures/calling-agents.md` |
+| On `AUTO:`, go ahead and quote the line. On a `DECISION CARD`, show it to the user and wait for their choice. | procedure | `procedures/calling-agents.md` |
+| Tier 0 mechanical work uses Sol low or Haiku. | procedure | `procedures/calling-agents.md` |
+| Tier 1 normal scoped work defaults to Sol medium or Sonnet medium. | procedure | `procedures/calling-agents.md` |
+| Tier 2 covers 3+ interacting files, concurrency, algorithms, a vague spec or an earlier failure. Use Sol high (xhigh if causes interact) or Sonnet high. | procedure | `procedures/calling-agents.md` |
+| For tier 3 design-level or security-critical reasoning, use Astra or Opus medium. | procedure | `procedures/calling-agents.md` |
+| Critical tasks are at least tier 2. | procedure | `procedures/calling-agents.md` |
+| Give the reason for any tier above 1 in the one-line choice. | procedure | `procedures/calling-agents.md` |
+| Raise effort before switching models on the OpenAI side. On the Claude side, choose Opus medium instead of Sonnet xhigh or max. | procedure | `procedures/calling-agents.md` |
+| Always pass the model and effort at handoff. | procedure | `procedures/calling-agents.md` |
+| For hard, non-critical work with a clear spec and tests that mostly needs writing, pick Sol high. | procedure | `procedures/calling-agents.md` |
+| For hard, non-critical work that first requires tracing existing code or a pipeline, pick Sonnet high. | procedure | `procedures/calling-agents.md` |
+| For hard, non-critical work with many command-line steps, pick Sonnet high if Claude has room. | procedure | `procedures/calling-agents.md` |
+| For hard, non-critical work with a tight Claude limit or a toss-up, pick Sol high. | procedure | `procedures/calling-agents.md` |
+| If a task looks too large for one context window, use the context window procedure. | procedure | `procedures/context-window.md` |
+| Call the researcher for a new dependency, an unfamiliar API, or `needs lookup` in a builder's Task Report Blockers line. | procedure | `procedures/playbooks/feature.md` |
+| Use cached search by default. With `Web: off`, use only installed source and local docs, then ask the user. | procedure | `procedures/playbooks/feature.md` |
+| Before live research, say what you will look up and why in one line and get approval in chat. This applies to every Claude researcher. | procedure | `procedures/playbooks/feature.md` |
+| Read the note in `docs/research/` before using it. Show it to the user first when `Suspicious content:` has a value other than `none`. | procedure | `procedures/playbooks/feature.md` |
+| Treat a task built on live research as uncertain and run the independent review. | procedure | `procedures/playbooks/feature.md` |
+| Mark a task that adds a dependency as critical. The pre-commit hook blocks a dependency change on a non-critical task. | check | `scripts/test-hooks.sh dependency on non-critical task` |
+| Give each builder the `plan.py --brief` output with the spec, acceptance criteria, claimed and relevant files, dependency branches and commits, test command, and retry rule. | procedure | `procedures/calling-agents.md` |
+| Fix any `missing` line before handing off a builder brief. | procedure | `procedures/calling-agents.md` |
+| Run every delegated build through `agent-run.py`. | procedure | `procedures/calling-agents.md` |
+| Run the full test command yourself for every task and keep the output. Return failures to the builder and log the result in `tests`. | procedure | `procedures/review.md` |
+| Run the spec's real-result check and keep its output. If the spec names none, check the changed behavior end to end yourself. | procedure | `procedures/review.md` |
+| Scale verification by maturity: prototype gets one smoke run, standard gets the main path and one error case, production gets the main path, error cases and edge cases. | procedure | `procedures/review.md` |
+| For a bug fix, reproduce the failure before the fix and pass the same check after it. Inconclusive is not a pass. | procedure | `procedures/review.md` |
+| Run the pre-commit hook with `--check-range <feature branch>` in the task worktree. Stop and report a failure. | procedure | `procedures/review.md` |
+| Extend a claim for an Outside claim file only if no other open task claims it and it is outside the critical zones. Otherwise treat it as a blocker. | procedure | `procedures/review.md` |
+| Report what you verified, its output, and any skipped step and why. | procedure | `procedures/review.md` |
+| Run one review by the other provider when the task is critical, maturity is production, tests are weak, the task is uncertain, or the task is a retry or rescue. | judgment | Independent review (when the task needs it) |
+| Otherwise log the verdict as `none`. | judgment | Independent review (when the task needs it) |
+| A tier 2 or higher task whose builder and lead share a provider gets both an other-provider reviewer and a verifier run. | judgment | Independent review (when the task needs it) |
+| If a required Claude review is unavailable, ask the user to choose a fresh Codex review with its model named in the report, or wait for Claude's reset. | judgment | Independent review (when the task needs it) |
+| Reviewers never edit. | procedure | `procedures/review.md` |
+| Confirm findings at the file and line or with a failing test before acting. | procedure | `procedures/review.md` |
+| Follow the review procedure and use the review guard. Log the verdict in `verdict`. | procedure | `procedures/review.md` |
+| Run the `probe` skill once after all tasks are merged into the feature branch and the integration check passes, unless maturity is prototype. | procedure | `procedures/playbooks/feature.md` |
+| For the probe, use the other provider than the one that built most of the feature. | procedure | `procedures/playbooks/feature.md` |
+| Run the probe as its own task with a task row, a claim on test files only, a feature-branch worktree and a builder prompt that asks for the `probe` skill. | procedure | `procedures/playbooks/feature.md` |
+| Confirm each failing probe test as a finding and fix it through the normal task flow. | procedure | `procedures/playbooks/feature.md` |
+| Add one row to `.workflow/log.csv` for every task, including your own. | procedure | `procedures/logging.md` |
+| Add one row per agent run to `.workflow/runs.csv`. | procedure | `procedures/logging.md` |
+| Use `unavailable` for figures you cannot read. Never estimate them. | procedure | `procedures/logging.md` |
+| Archive and commit after the task is merged into the feature branch and the integration check passes. The planner refuses to archive an unmerged task branch. Archiving moves the row to `project-log/tasks.md` and releases the claim. | procedure | `procedures/logging.md` |
+| Pass `--no-branch` to archive your own task if it has no `feat/` branch. | check | `scripts/plan.py test_missing_branch_needs_no_branch_flag` |
+| Archive one task at a time. | procedure | `procedures/logging.md` |
+| Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md` before overwriting it. | procedure | `procedures/logging.md` |
+| After two failures or about 2x the estimate, follow the rescue procedure and use one rescue by the other provider. | procedure | `procedures/rescue.md` |
+
+Word counts from `wc -w`
+
+- `.workflow/LEAD.md` went from 1,888 to 818 words.
+- `AGENTS.md` went from 496 to 469 words.

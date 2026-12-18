@@ -4,6 +4,7 @@ See `LEAD.md` for review triggers. A task built on live research counts as uncer
 independent review. Use a reviewer from the other provider than the builder. At tier 2 or above,
 if the builder and lead use the same provider, run both that review and a verifier.
 Automated tests and AI review are separate steps, logged in separate columns (`tests`, `verdict`).
+Reviewers never edit.
 
 1. Write the diff (`git diff <feature branch>...feat/<task-id>`), the test output and the real-result
    check's output to files outside the worktree. Give the reviewer their paths with the spec path and
@@ -21,6 +22,23 @@ Automated tests and AI review are separate steps, logged in separate columns (`t
      (read-only sandbox; it runs the guard itself and adds the reviewer instructions) or `/codex:review`.
 4. Log the verdict in `verdict`. Act on a finding only after you confirm it at the file and line, or
    with a failing test.
+
+## Verification (every task, including your own)
+
+1. Tests: run the full test command yourself and keep the output. Do not rely on the builder's report.
+   If tests fail, return the task to the builder. Log the result in `tests` (`pass 23`, `fail 2 of 23`).
+2. Real result: Passing tests alone is not done. Run the spec's real-result check (run the CLI on
+   sample input, call the API, run the pipeline on fixture data and check the output, or drive the UI
+   and look at a screenshot) and keep its actual output for your report. If the spec names none,
+   check the changed behavior end to end yourself. Scale it to the spec's maturity: prototype, one
+   smoke run. Standard, the main path and one error case. Production, the main path, error cases and
+   edge cases.
+   For a bug fix, the reproduction must fail before the fix and pass after. "Inconclusive" is not a pass.
+3. Claims: run `sh .githooks/pre-commit --check-range <feature branch>` in the task worktree. On a
+   failure, stop and report it. If a builder lists a file under "Outside claim", add it to the claim
+   only if no other open task claims it and it is outside the critical zones. Otherwise treat it as a
+   blocker.
+4. Report to the user what you verified, with the output, and any step skipped and why.
 
 ## Verifier
 
