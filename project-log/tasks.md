@@ -37,3 +37,4 @@
 | T-34 | gen-agents: valid TOML for any role body, probe finding (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/medium | scripts agents | none | probe test passes |
 | T-35 | plan.py refuses a feat/ branch (docs/specs/lead-trim.md) |  | scripts | none | criterion 3; full tests pass |
 | T-36 | agent-run.py worktree location and builder brief checks (docs/specs/lead-trim.md) |  | scripts | none | criteria 4, 5; full tests pass |
+| T-38 | Trim LEAD.md and AGENTS.md with a rule table (docs/specs/lead-trim.md) |  | .workflow templates procedures docs scripts | none | criteria 1, 2, 6-10, 12; full tests pass |
