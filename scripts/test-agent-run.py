@@ -226,11 +226,26 @@ class AgentRunTests(unittest.TestCase):
         misplaced = self.lead.parent / self.target.name
         self.git(self.main, "worktree", "move", str(self.target), str(misplaced))
 
-        result = self.invoke(role="reviewer", worktree=misplaced)
+        for caller in (self.lead, self.main):
+            with self.subTest(caller=caller.name):
+                result = self.invoke(role="reviewer", worktree=misplaced, cwd=caller)
+
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(
+                    "worktree must be next to the main project; "
+                    f"expected location: {self.root / 'main-T-22'}",
+                    result.stderr,
+                )
+                self.assertFalse(self.calls.exists())
+                self.assertEqual(self.rows(), [])
+
+    def test_refuses_caller_outside_a_git_checkout(self):
+        # TMPDIR can put the fixture inside the workflow checkout.
+        result = self.invoke(cwd=self.root.anchor)
 
         self.assertEqual(result.returncode, 2, result.stderr)
-        self.assertIn(f"worktree must be next to the main project; expected location: {self.root / 'main-T-22'}",
-                      result.stderr)
+        self.assertEqual(result.stderr.splitlines()[-1],
+                         "agent-run.py: error: run agent-run.py from the main project or its lead worktree")
         self.assertFalse(self.calls.exists())
         self.assertEqual(self.rows(), [])
 
@@ -256,6 +271,51 @@ class AgentRunTests(unittest.TestCase):
 
         (self.lead / SPEC_PATH).write_text(SPEC_MD, encoding="utf-8")
         (self.lead / "AGENTS.md").write_text(AGENTS_MD, encoding="utf-8")
+        result = self.invoke()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.call("builder")
+
+    def test_builder_refuses_task_without_a_spec_path(self):
+        tasks = self.lead / ".workflow" / "TASKS.md"
+        tasks.write_text(tasks.read_text(encoding="utf-8").replace(SPEC_PATH.as_posix(), "Report a file"),
+                         encoding="utf-8")
+
+        result = self.invoke()
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Spec: missing (put the spec path in the What column)", result.stderr.splitlines())
+        self.assertFalse(self.calls.exists())
+
+    def test_builder_refuses_agents_md_without_a_test_command(self):
+        (self.lead / "AGENTS.md").write_text("# Rules\n", encoding="utf-8")
+
+        result = self.invoke()
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Tests: run `missing` before you report.", result.stderr.splitlines())
+        self.assertFalse(self.calls.exists())
+
+    def test_builder_refuses_uncovered_spec_criteria(self):
+        spec = self.lead / SPEC_PATH
+        spec.write_text(SPEC_MD.replace("1. Report a missing file.\n",
+                                        "1. Report a missing file.\n2. Include the file path.\n"),
+                        encoding="utf-8")
+
+        result = self.invoke()
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Criteria coverage: missing: docs/specs/fixture.md criteria 2 are in no task's Done when "
+                      "column; add them to a task", result.stderr.splitlines())
+        self.assertFalse(self.calls.exists())
+
+    def test_builder_accepts_spec_text_that_starts_with_missing(self):
+        (self.lead / SPEC_PATH).write_text(
+            SPEC_MD.replace("## Relevant files\ntracked.txt", "## Relevant files\nmissing-file.py")
+            .replace("Spec example (missing: tracked.txt)", "Tests: missing values are rejected"),
+            encoding="utf-8",
+        )
+
         result = self.invoke()
 
         self.assertEqual(result.returncode, 0, result.stderr)

@@ -106,6 +106,10 @@ def git_output(result):
 
 
 def worktree_for(args, env):
+    current = git(env, "rev-parse", "--show-toplevel")
+    if current.returncode:
+        raise ValueError("run agent-run.py from the main project or its lead worktree")
+    caller = pathlib.Path(git_output(current))
     root = args.worktree.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("worktree must be a directory")
@@ -113,8 +117,6 @@ def worktree_for(args, env):
     toplevel = git_output(git(env, *git_args, "rev-parse", "--show-toplevel"))
     if not root.samefile(toplevel):
         raise ValueError("worktree must be the root of a Git checkout")
-    current = git(env, "rev-parse", "--show-toplevel")
-    caller = pathlib.Path(git_output(current)) if current.returncode == 0 else pathlib.Path.cwd()
     if root.samefile(caller):
         raise ValueError("worktree must differ from the caller's checkout")
     rev_parse = (*git_args, "rev-parse", "--path-format=absolute")
@@ -144,7 +146,11 @@ def validate_builder_brief(task, caller, env):
     missing = []
     for line in brief.stdout.splitlines():
         label, _, value = line.partition(": ")
-        marked_missing = value.startswith(("missing", "run `missing")) or "(missing: " in value
+        marked_missing = (
+            value == "missing"
+            or value.startswith(("missing (", "missing: ", "run `missing"))
+            or "(missing: " in value
+        )
         if line == "missing" or (label in BRIEF_LABELS and marked_missing):
             missing.append(line)
     if missing:
