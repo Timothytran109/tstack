@@ -497,6 +497,17 @@ def archive(task_id, root, tasks_path, claims_path, no_branch=False):
     return messages
 
 
+def refuse_task_branch(root):
+    """The hook reads any feat/ branch as a task ID, so planning happens on a feature/<name> branch."""
+    try:
+        branch = subprocess.run(["git", "-C", str(root), "symbolic-ref", "--quiet", "--short", "HEAD"],
+                                capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return
+    if branch.startswith("feat/"):
+        raise PlanError(f"branch {branch} is a task branch; plan and brief from a feature/<name> branch")
+
+
 def print_plan(result):
     for task in result["tasks"]:
         print(f"{task['id']}: {task['label']}. {task['reason']}")
@@ -531,6 +542,7 @@ def main():
             sys.exit(2)
         return
     try:
+        refuse_task_branch(root)
         rows, claims = read_tasks(tasks_path), read_claims(claims_path)
         reused = sorted(read_completed_tasks(root) & {row["id"] for row in rows})
         if reused:

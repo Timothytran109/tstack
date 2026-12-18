@@ -196,6 +196,16 @@ class Plan(unittest.TestCase):
                       self.run_plan("--root", str(root), "--brief", "T-3").stdout.splitlines())
         self.assertIn("T-9: not in TASKS.md", self.run_plan("--root", str(root), "--brief", "T-9", status=2).stderr)
 
+    def test_refuses_to_plan_or_brief_from_a_task_branch(self):
+        root, _ = self.project()
+        self.write([("T-1", "", 2, "no")], {"T-1": "a/**"})
+        subprocess.run(["git", "-C", str(root), "checkout", "-q", "feat/T-1"], check=True)
+        for args in ((), ("--json",), ("--brief", "T-1")):
+            error = self.run_plan("--root", str(root), *args, status=2).stderr
+            self.assertIn("branch feat/T-1 is a task branch; plan and brief from a feature/<name> branch", error)
+        subprocess.run(["git", "-C", str(root), "checkout", "-q", "-b", "feature/cart"], check=True)
+        self.assertIn("Waves:", self.run_plan("--root", str(root)).stdout)
+
     def test_brief_names_an_unbuilt_dependency(self):
         root, _ = self.project()
         self.write([("T-5", "", 2, "no"), ("T-6", "T-5", 2, "no")], {"T-5": "a/**", "T-6": "b/**"})
