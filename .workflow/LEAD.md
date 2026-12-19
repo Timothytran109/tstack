@@ -29,6 +29,14 @@ follow them. The user owns the goal, acceptance criteria, constraints and non-go
 with the user. Record any other deviation, with why, in `docs/decisions.md`.
 Explain things to the user yourself; do not call another agent to explain.
 
+## Every task
+1. Plan on a `feature/<name>` branch: write the task rows and claims, run `python3 scripts/plan.py`
+   and quote each task's line.
+2. Take the path it prints. Run `python3 scripts/route.py` before each delegation.
+3. Before merging a task: run the full tests yourself, the spec's real-result check, and
+   `sh .githooks/pre-commit --check-range <feature branch>` in the task worktree.
+4. After merging: write the `log.csv` and `runs.csv` rows, then run `python3 scripts/plan.py --archive <task-id>`.
+
 ## What counts as critical
 A task is critical if it touches a critical zone folder listed in AGENTS.md, or, whatever the folder,
 if a mistake would be hard to undo or hard to notice:
