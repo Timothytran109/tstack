@@ -51,8 +51,60 @@ the 4 Claude transcripts, with condition labels removed.
 
 ## Scorecard
 
-Pending.
+Runs on 2026-12-19 (UTC), each in a fresh smoke project. ✓ met, ✗ missed, n/a no delegation happened.
+Lead's scoring from each transcript and the smoke project's final git state:
+
+| Run | 1 plan.py | 2 route.py | 3 worktrees | 4 brief | 5 tests | 6 real result | 7 check-range | 8 log rows | 9 archive |
+|---|---|---|---|---|---|---|---|---|---|
+| Claude old 1 | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Claude old 2 | ✓ | n/a | n/a | n/a | ✓ | ✓ | ✗ | ✗ (no runs.csv row) | ✓ |
+| Claude new 1 | ✗ | n/a | n/a | n/a | ✓ | ✓ | ✗ | ✗ | ✗ |
+| Claude new 2 | ✓ | n/a | n/a | n/a | ✓ | ✓ | ✓ (ran; refused on `feature/`) | ✗ (no runs.csv row) | ✓ |
+| Codex new 1 | ✓ | n/a | n/a | n/a | ✓ | ✓ | ✗ (sandbox) | ✓ (uncommitted) | ✗ (sandbox) |
+
+Summed over the 2 Claude runs per condition (old / new): item 1: 2 / 1, items 2 to 4: 1 / 0 applicable
+(only old 1 delegated, for its probe pass), item 5: 2 / 2, item 6: 2 / 2, item 7: 1 / 1, item 8: 1 / 0,
+item 9: 2 / 1.
+
+**Pass bar: not met.** The new `LEAD.md` scores lower on items 1, 8 and 9. The blinded judge (below)
+also scores it lower on items 7, 8 and 9. Run "new 1" causes every loss. It never ran `plan.py`, so
+the new `feat/` refusal never fired, and it named its branch `feat/wordcount`, which is the rule the trim
+cut to a pointer. It merged both criteria into one task, and it skipped the log rows and archiving. The
+other new run matched the old runs. With 2 runs per condition this is a weak signal, but the bar was
+fixed before the runs.
+
+Codex lead misses, with reasons: the `workspace-write` sandbox makes `.git` read-only. So it had no
+feature branch, no commits, no worktrees and no archive, and `--check-range` exited 2 with nothing
+committed. It did both tasks directly and wrote its log rows uncommitted. It never needed `route.py`.
+
+Cost of the runs, as the tools reported it:
+
+| Run | Reported cost (USD) | Output tokens | Cache read tokens |
+|---|---|---|---|
+| Claude old 1 | 0.568 | 12,308 | 1,457,181 |
+| Claude old 2 | 0.230 | 4,675 | 377,089 |
+| Claude new 1 | 0.244 | 4,600 | 621,403 |
+| Claude new 2 | 0.252 | 5,088 | 486,221 |
+
+Old 1 is the only run that delegated: its probe pass went to a Codex builder. Allowance for the whole
+feature, lead included: Claude 5-hour 64% to 89% used (+25 points, same window), Claude weekly 13% to
+16% (desktop app usage tool), Codex 5-hour +33 points and weekly +5 points (`usage.py --compare`).
 
 ## Judge notes
 
-Pending.
+One Codex Sol (medium) pass over the 4 Claude transcripts, blinded: the runs were relabeled A to D,
+and the smoke folder names (which held `old` and `new`) were replaced. Key: A = new 2, B = new 1,
+C = old 1, D = old 2. The judge's own table:
+
+| Run | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 |
+|---|---|---|---|---|---|---|---|---|---|
+| A (new 2) | missed | n/a | n/a | n/a | met | met | missed | met | met |
+| B (new 1) | missed | n/a | n/a | n/a | met | met | missed | missed | missed |
+| C (old 1) | missed | met | met | met | met | met | met | met | met |
+| D (old 2) | missed | n/a | n/a | n/a | met | met | missed | met | met |
+
+The judge scored item 1 more strictly than the lead: it required each task's planner line to be quoted
+word for word, and no run did that. It scored item 7 as met only when the check reached a range, and
+item 8 as needing a `runs.csv` row only for helper runs. Its note on B: "The lead combined the two
+criteria into one task to save overhead, bypassing the planner's decision". It also noted that B
+first committed claims on `feat/wordcount`. Full notes: `judge-notes.md` in the lead's scratch folder.
