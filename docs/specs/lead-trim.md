@@ -134,6 +134,11 @@ None.
   by `: missing`, `: run \`missing`, or containing `(missing: `. If any such line exists, or plan.py
   exits non-zero, exit 2 and print those lines (or plan.py's error). Other roles are unchanged.
   Spec text that merely mentions the word (this spec does) must not trigger the refusal.
+- Probe fix (T-42, 2026-12-20): reading the brief text cannot tell plan.py's markers from spec prose
+  (a spec line that is exactly `missing`, or a section starting `missing: ...`). `plan.py --brief
+  <task-id> --check` computes the missing fields from its inputs, not from the printed text, prints one
+  line per missing field in the same form the brief uses, and exits 1 if there are any (0 if none, 2 on
+  a plan error). `agent-run.py --role builder` runs that instead of parsing the brief.
 - `docs/lead-rules.md`: one Markdown table, columns `Rule | Where | Name`. `Where` is `check`,
   `procedure` or `judgment`. `Name` for `check` is `scripts/<file> <test name>`, for `procedure` a path
   under `procedures/`, for `judgment` the LEAD.md section. Word counts in a short list under the table.
