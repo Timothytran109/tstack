@@ -7,4 +7,3 @@ Done when: the spec criteria the task covers (`criteria 1-3, 5` or `all criteria
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
 | T-50 | Document path overrides and handoff wording (docs/specs/path-override.md) | T-49 | 1 | no | codex sol medium | docs, procedures, .workflow, templates | none | criteria 5-7 |
-| T-51 | Record archive smoke results (docs/specs/path-override.md) | T-49 | 1 | no | Codex lead | docs | none | criteria 1-3, 7 and real-result check |
