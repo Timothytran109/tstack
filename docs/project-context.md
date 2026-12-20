@@ -52,14 +52,14 @@ Set in the spec. The planning interview asks about a setting only when the reque
 | Anything touching real data or credentials | Never; fixtures and sample data only |
 
 ### Roles, skills and structure
-- **Lead:** swappable, Claude (Opus or Sonnet) or Codex (Astra or Sol). It plans, picks builders and models, runs tests and checks, commits for Codex, and explains things itself.
+- **Lead:** swappable, Claude (Opus or Sonnet) or Codex (Astra or Sol). It plans, picks builders and models, runs tests and checks, integrates verified checkpoints, and explains things itself.
 - **Agents** only where isolation or permissions differ: one builder and one read-only reviewer per provider (`builder`, `reviewer`). The rescuer is the builder run with the instructions in `procedures/rescue.md`.
 - **Skills** for jobs that happen only sometimes: `spec` (planning), `probe` and `data-engineering`, kept in the workflow repo and installed into Claude Code and Codex. Add a skill only for a recurring problem no current skill or rule covers; app-specific skills go in that project. Installed into `~/.claude/skills` and `~/.agents/skills`.
 - **Copilot:** no routine role. The estimator and the first-pass review are retired. The user opens Copilot directly (`copilot --agent explainer`) to understand a codebase.
 - **Usage-aware routing:** assign automatically when more than 30% is left after the estimated cost, with a one-line note; otherwise show the decision card. A running task always finishes. If a reading is unavailable, say "reading unavailable" and never assume a number.
-- **Parallel work:** the heavier portion goes to the provider with more headroom, swapping only at about a 20-point gap. Each parallel task gets its own worktree and branch, an interface file written first, and claims with no overlap. Claims are enforced only when tasks run in parallel; critical-zone files stay protected either way.
+- **Parallel work:** the heavier portion goes to the provider with more headroom, swapping only at about a 20-point gap. Each parallel task gets its own worktree and branch, an interface file written first, and claims with no overlap. The runner checks committed claims after every builder and rescuer run, including single tasks.
 - **Critical tasks:** a listed zone folder, or anything hard to undo or notice (stored data, schemas, joins and totals, personal data, money, logins, secrets). The lead writes the spec and threat model, Sol high builds, Claude reviews.
-- **Git:** one `feature/<name>` branch per feature, one `feat/<task-id>` branch per task. Commit only after tests pass, never on main. Codex helpers never commit; the lead does. Hooks enforce this.
+- **Git:** one `feature/<name>` branch per feature, one `feat/<task-id>` branch per task. Commit only after tests pass, never on main. Both providers commit verified checkpoints on the assigned task branch. See [permissions](permissions.md) for the limits of enforcement.
 - **Logging:** one row per task in `.workflow/log.csv` and one per agent run in `.workflow/runs.csv`, with `unavailable` for any figure that cannot be read. No secrets or real data in logs.
 - **Instructions stay short:** short human-written `AGENTS.md`; `LEAD.md` keeps the routing rules, and step procedures (logging, rescue, calling the other provider, context window) move into files the lead opens only when it reaches that step. `agent-run.py` gives Codex builders and reviewers their role instructions automatically.
 
@@ -92,7 +92,7 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - Should Copilot build or review, so its credits are used? Untested.
 - Does the user have Perplexity? Matters only for the deferred chatroom planner.
 - Startup token cost per handoff (Codex 21.5k, Copilot 17.3k for a one-word reply; method not recorded): re-measure from the log.
-- Can claims be enforced on the Codex side as well as by the hooks? Unverified.
+- The runner checks committed ranges for both providers. See the [permission parity results](permission-parity-results.md).
 - Codex ships built-in `worker` and `explorer` agents; are custom builder agents needed? Unverified.
 - Review gate for `/Users/timothytran/Projects`: earlier reported enabled; unverified whether disabled.
 - Why did Codex start on Luna while `config.toml` said Sol? Unexplained.

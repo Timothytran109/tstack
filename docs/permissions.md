@@ -15,19 +15,26 @@ connections.
 | Researcher | Claude | Notes under `docs/research/` | No | Approved WebSearch and WebFetch | Live only, with Tim's approval for each run | No | No |
 | Researcher | Codex | Notes under `docs/research/` | No under the role instructions | Blocked for sandboxed commands | Cached by default. Live requires Tim's approval. | No | No |
 
+Claude reviewers cannot run commands because the runner permits only Read, Grep and Glob.
+Codex reviewers can inspect the checkout with commands because their sandbox is read-only.
 Claude has no cached search mode, so its researcher needs Tim's live-search approval for
 each run. The Codex builder and rescuer get explicit write access to their linked worktree's
 Git directory and the shared Git directory. Codex keeps the rest of the workspace sandbox
 and disables network access for their commands. The shared directory contains configuration
 and refs as well as objects. Its write access is broader than permission to commit on one
-branch. Claude's runner grants limited Git commands through its tool permissions.
+branch. Changes to shared Git configuration or hooks could affect later commands in
+other checkouts. Use trusted repositories and builders. The runner checks task branch
+identity and ancestry at the end. It cannot detect every intermediate ref change.
+Claude's runner grants limited Git commands through its tool permissions.
 [Mac spike results](permission-parity-results.md)
 
 ## Codex lead setup
 
 `./install.sh global` installs the following files under `~/.codex/`. It preserves
 `config.toml` and other rules, and reports a conflict if either destination already has
-different content. Reconcile the conflicting file before rerunning the installer.
+different content. This stops the global install before agents and skills are updated.
+Compare the files and reconcile local edits before retrying, even for an older copy of
+the shipped rules. If you use a custom `CODEX_HOME`, the CLI looks there for these files.
 
 - `rules/tstack.rules` forbids matching Git command prefixes.
 - `tstack-lead.config.toml` is an opt-in CLI config profile. It selects the named `tstack`
@@ -52,11 +59,16 @@ The selected sandbox enforces filesystem and network permissions.
   arbitrary argument positions and token substrings. Examples outside the rules include
   a hook flag after an arbitrary commit message, an arbitrary remote or source ref in a
   push to main, and a force option with an arbitrary ref value. Aliases, wrappers and
-  Git configuration can change what an unmatched command does.
+  Git configuration can change what an unmatched command does. Other gaps include
+  `git -C <dir>`, `git -c <setting>`, path-qualified executables, combined flags such as
+  `-nm`, `--force-with-lease=<ref>` and refspecs such as `feat/x:main`.
 - The runner checks the committed range after each builder or rescuer run. The lead runs
   `.githooks/pre-commit --check-range <base>` before each merge. This checks the final diff
   against the committed claim and can reject an out-of-claim change even if the commit
   skipped its hook. It cannot prove each hook ran, prevent pushes or protect file reads.
+  Range mode does not rerun lint or dependency checks. The hook's `ACMD` filter omits
+  file type changes. Review the complete diff and run tests on the committed tree,
+  especially if the runner reports pending edits.
   The project pre-push hook checks the destination ref for main or master. Remote branch
   protection, when configured, can enforce push restrictions independently of local hooks.
 - While active, the named profile denies sandboxed access to `.env` and `.env.*` at any
