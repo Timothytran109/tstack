@@ -10,6 +10,11 @@ refuses a task with no `log.csv` row or no `runs.csv` lead row (T-43); `agent-ru
 its pass bar: one of 2 Claude leads built a builder-path task itself (items 2 to 4). Not merged: Tim
 merges.
 
+Probe pass (T-47, Codex Sol medium): two failing tests. Confirmed: `agent-run.py` read a planner
+crash after stdout text as an incomplete brief; fixed in T-48 (196 tests pass). Rejected: a `log.csv`
+field over 131,072 characters makes `--archive` exit 2 with the csv module's field-limit error; log
+fields are short by procedure, and the archive still refuses rather than changing anything.
+
 ## Next steps
 1. Tim reviews and merges PR 43.
 2. Decide what to do about leads skipping `plan.py`'s builder path (no rewording in this spec). One
