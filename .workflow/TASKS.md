@@ -6,3 +6,4 @@ Done when: the spec criteria the task covers (`criteria 1-3, 5` or `all criteria
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
+| T-52 | Probe visible path override (docs/specs/path-override.md) | | 1 | no | claude sonnet medium | scripts | none | all criteria probed, retain only failing defect tests |
