@@ -103,7 +103,7 @@
 
 Word counts from `wc -w`
 
-- `.workflow/LEAD.md` went from 1,888 to 892 words.
+- `.workflow/LEAD.md` went from 1,888 to 907 words.
 - `AGENTS.md` went from 496 to 469 words.
 
 2026-12-19: an every-task list (judgment) went back in after the comparison runs; see docs/lead-trim-results.md.
