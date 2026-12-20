@@ -4,5 +4,3 @@
 # Example:
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
-T-56 | docs/permission-parity-results.md, docs/decisions.md
-T-57 | docs/permissions.md, docs/project-context.md
