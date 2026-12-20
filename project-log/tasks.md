@@ -49,3 +49,7 @@
 | T-46 | Real-result check and delegation smoke test results (docs/specs/log-row-check.md) | claude opus (lead) | docs | none | criterion 8; real-result checks 1 and 2 |
 | T-47 | Probe pass on the log-row check feature (docs/specs/log-row-check.md) | codex sol medium | scripts | none | criteria 1-5, 7 probed; failing tests for real defects, or none found |
 | T-48 | agent-run.py: probe finding, planner crash after stdout text (docs/specs/log-row-check.md) | claude opus (lead) | scripts | none | criterion 7; T-47 probe test passes; full tests pass |
+| T-49 | Check builder paths at archive (docs/specs/path-override.md) | Codex lead | scripts | none | criteria 1-4, 7 |
+| T-51 | Record archive smoke results (docs/specs/path-override.md) | Codex lead | docs | none | criteria 1-3, 7 and real-result check |
+| T-50 | Document path overrides and handoff wording (docs/specs/path-override.md) | codex sol medium | docs, procedures, .workflow, templates | none | criteria 5-7 |
+| T-52 | Probe visible path override (docs/specs/path-override.md) | claude sonnet medium | scripts | none | all criteria probed, retain only failing defect tests |

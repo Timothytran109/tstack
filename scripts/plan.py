@@ -5,8 +5,8 @@ Paths: direct (the lead does it), single builder, parallel builders, dependency-
 The choice is deterministic: it reads TASKS.md and claims.md and makes no model calls.
 --brief <task-id> prints the context a builder needs: spec, criteria, files, dependencies, tests, retry rule.
 Both outputs name acceptance criteria that no task's Done when column covers.
---archive <task-id> moves a merged task to project-log/tasks.md and releases its claim. It refuses a task
-with no row in .workflow/log.csv or no lead row in .workflow/runs.csv.
+--archive <task-id> moves a merged task to project-log/tasks.md and releases its claim. It requires
+a log row and a lead run. Builder paths also need a builder or rescuer run or a logged override.
 """
 import argparse
 import csv
@@ -442,23 +442,30 @@ def git_ok(root, *args):
         return False
 
 
-def has_row(path, task_id, role=None):
-    """True if the CSV has a row for the task (and role). Only presence counts, not the values."""
+def task_rows(path, task_id):
     if not path.exists():
-        return False
+        return []
     with path.open(newline="", encoding="utf-8") as handle:
-        return any(row.get("task_id") == task_id and (role is None or row.get("role") == role)
-                   for row in csv.DictReader(handle))
+        return [row for row in csv.DictReader(handle) if row.get("task_id") == task_id]
 
 
-def refuse_unlogged(task_id, root):
-    if not has_row(root / LOG_FILE, task_id):
+def refuse_unlogged(task_id, root, record, claims_path):
+    logs = task_rows(root / LOG_FILE, task_id)
+    if not logs:
         raise PlanError(f"{task_id}: no row in {LOG_FILE}; log the task first (procedures/logging.md), "
                         "with unavailable for any figure you cannot read; nothing changed")
-    if not has_row(root / RUNS_FILE, task_id, "lead"):
+    roles = {row.get("role") for row in task_rows(root / RUNS_FILE, task_id)}
+    if "lead" not in roles:
         raise PlanError(f"{task_id}: no lead row in {RUNS_FILE}; record it first with python3 "
                         f"~/Projects/tstack/scripts/telemetry.py record-run --role lead --runs {RUNS_FILE} "
                         f"--task {task_id} ... (procedures/logging.md); nothing changed")
+    if roles.intersection({"builder", "rescuer"}):
+        return
+    task = parse_task(record, read_claims(claims_path))
+    override = any((row.get("path_reason") or "").startswith("override:") for row in logs)
+    if not_direct_reason(task) and not override:
+        raise PlanError(f"{task_id}: delegate the task or log 'override: <reason>' in path_reason "
+                        f"in {LOG_FILE}; nothing changed")
 
 
 def archive(task_id, root, tasks_path, claims_path, no_branch=False):
@@ -499,11 +506,11 @@ def archive(task_id, root, tasks_path, claims_path, no_branch=False):
             raise PlanError(f"{task_id}: branch feat/{task_id} not found; pass --no-branch for a lead task without one")
         if exists and not git_ok(root, "merge-base", "--is-ancestor", branch, "HEAD"):
             raise PlanError(f"{task_id}: feat/{task_id} is not merged into the current branch; nothing changed")
-        refuse_unlogged(task_id, root)
+        record = dict(zip(header, cells(active[index]) + [""] * len(header)))
+        refuse_unlogged(task_id, root, record, claims_path)
 
     messages = []
     if index is not None and task_id not in done_ids:
-        record = dict(zip(header, cells(active[index]) + [""] * len(header)))
         if done_span is None:
             names = [name for name in cells(active[span[0]]) if name.lower() not in ("depends", "tier", "critical")]
             if finished and not finished[-1].endswith("\n"):
