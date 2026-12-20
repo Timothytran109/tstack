@@ -690,5 +690,22 @@ class AgentRunTests(unittest.TestCase):
                          ["failed", "rejected: worktree changed"])
 
 
+class BriefCheckTests(unittest.TestCase):
+    """plan.py --brief --check can exit 1 from an uncaught exception, with only a traceback on stderr."""
+
+    def test_brief_check_crash_shows_planner_stderr(self):
+        import importlib.util
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("agent_run", RUNNER)
+        agent_run = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(agent_run)
+        crash = subprocess.CompletedProcess([], 1, stdout="", stderr="Traceback ...\nKeyError: 'id'\n")
+        with mock.patch.object(agent_run.subprocess, "run", return_value=crash):
+            with self.assertRaises(ValueError) as caught:
+                agent_run.validate_builder_brief("T-1", pathlib.Path("."), {})
+        self.assertEqual(str(caught.exception), "Traceback ...\nKeyError: 'id'")
+
+
 if __name__ == "__main__":
     unittest.main()
