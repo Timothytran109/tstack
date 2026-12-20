@@ -37,6 +37,7 @@ Explain things to the user yourself; do not call another agent to explain.
    `sh .githooks/pre-commit --check-range <feature branch>` in the task worktree.
 4. After merging, for every task including ones you did yourself: write the `log.csv` and `runs.csv`
    rows (`unavailable` for any number you cannot read), then run `python3 ~/Projects/tstack/scripts/plan.py --archive <task-id>`.
+   It refuses a task with no `log.csv` row or no `runs.csv` lead row.
 
 ## What counts as critical
 A task is critical if it touches a critical zone folder listed in AGENTS.md, or, whatever the folder,

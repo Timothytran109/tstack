@@ -355,6 +355,20 @@ class AgentRunTests(unittest.TestCase):
         self.assertFalse(self.calls.exists())
         self.assertEqual(self.rows(), [])
 
+    def test_builder_shows_planner_stderr_after_unrelated_stdout(self):
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        for name in (RUNNER.name, "telemetry.py"):
+            (scripts / name).write_bytes(RUNNER.with_name(name).read_bytes())
+        (scripts / "plan.py").write_text(
+            "print('Planner startup')\nraise RuntimeError('planner crashed')\n", encoding="utf-8")
+
+        result = self.invoke(runner=scripts / RUNNER.name)
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("RuntimeError: planner crashed", result.stderr)
+        self.assertFalse(self.calls.exists())
+
     def test_refuses_missing_or_invalid_runs_header_before_agent_setup(self):
         self.runs.unlink()
         for contents in (None, b"", b'"date"' + RUN_HEADER[4:] + b"\n"):
@@ -688,6 +702,23 @@ class AgentRunTests(unittest.TestCase):
                     self.assertIn("status file changed", result.stderr)
         self.assertEqual([row["result"] for row in self.rows()],
                          ["failed", "rejected: worktree changed"])
+
+
+class BriefCheckTests(unittest.TestCase):
+    """plan.py --brief --check can exit 1 from an uncaught exception, with only a traceback on stderr."""
+
+    def test_brief_check_crash_shows_planner_stderr(self):
+        import importlib.util
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("agent_run", RUNNER)
+        agent_run = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(agent_run)
+        crash = subprocess.CompletedProcess([], 1, stdout="", stderr="Traceback ...\nKeyError: 'id'\n")
+        with mock.patch.object(agent_run.subprocess, "run", return_value=crash):
+            with self.assertRaises(ValueError) as caught:
+                agent_run.validate_builder_brief("T-1", pathlib.Path("."), {})
+        self.assertEqual(str(caught.exception), "Traceback ...\nKeyError: 'id'")
 
 
 if __name__ == "__main__":

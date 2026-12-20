@@ -5,9 +5,11 @@ Paths: direct (the lead does it), single builder, parallel builders, dependency-
 The choice is deterministic: it reads TASKS.md and claims.md and makes no model calls.
 --brief <task-id> prints the context a builder needs: spec, criteria, files, dependencies, tests, retry rule.
 Both outputs name acceptance criteria that no task's Done when column covers.
---archive <task-id> moves a merged task to project-log/tasks.md and releases its claim.
+--archive <task-id> moves a merged task to project-log/tasks.md and releases its claim. It refuses a task
+with no row in .workflow/log.csv or no lead row in .workflow/runs.csv.
 """
 import argparse
+import csv
 import json
 import os
 import pathlib
@@ -24,6 +26,8 @@ PATHS = {
 }
 WILDCARD = re.compile(r"[*?\[]")
 CLAIMS_FILE = ".workflow/claims.md"
+LOG_FILE = ".workflow/log.csv"
+RUNS_FILE = ".workflow/runs.csv"
 FINISHED_TASKS_FILE = "project-log/tasks.md"
 SPEC_PATH = re.compile(r"docs/specs/[\w./-]+\.md")
 TEST_COMMAND = re.compile(r"^Commands: test `([^`]+)`", re.M)
@@ -438,6 +442,25 @@ def git_ok(root, *args):
         return False
 
 
+def has_row(path, task_id, role=None):
+    """True if the CSV has a row for the task (and role). Only presence counts, not the values."""
+    if not path.exists():
+        return False
+    with path.open(newline="", encoding="utf-8") as handle:
+        return any(row.get("task_id") == task_id and (role is None or row.get("role") == role)
+                   for row in csv.DictReader(handle))
+
+
+def refuse_unlogged(task_id, root):
+    if not has_row(root / LOG_FILE, task_id):
+        raise PlanError(f"{task_id}: no row in {LOG_FILE}; log the task first (procedures/logging.md), "
+                        "with unavailable for any figure you cannot read; nothing changed")
+    if not has_row(root / RUNS_FILE, task_id, "lead"):
+        raise PlanError(f"{task_id}: no lead row in {RUNS_FILE}; record it first with python3 "
+                        f"~/Projects/tstack/scripts/telemetry.py record-run --role lead --runs {RUNS_FILE} "
+                        f"--task {task_id} ... (procedures/logging.md); nothing changed")
+
+
 def archive(task_id, root, tasks_path, claims_path, no_branch=False):
     """Archive one task. Returns the messages to print. Raises PlanError and changes nothing on refusal.
 
@@ -476,6 +499,7 @@ def archive(task_id, root, tasks_path, claims_path, no_branch=False):
             raise PlanError(f"{task_id}: branch feat/{task_id} not found; pass --no-branch for a lead task without one")
         if exists and not git_ok(root, "merge-base", "--is-ancestor", branch, "HEAD"):
             raise PlanError(f"{task_id}: feat/{task_id} is not merged into the current branch; nothing changed")
+        refuse_unlogged(task_id, root)
 
     messages = []
     if index is not None and task_id not in done_ids:
@@ -554,7 +578,7 @@ def main():
     if args.archive:
         try:
             print("\n".join(archive(args.archive, root, tasks_path, claims_path, args.no_branch)))
-        except (OSError, UnicodeDecodeError, PlanError) as error:
+        except (OSError, UnicodeDecodeError, csv.Error, PlanError) as error:
             print(f"plan.py: {error}", file=sys.stderr)
             sys.exit(2)
         return

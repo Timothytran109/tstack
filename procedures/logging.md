@@ -46,7 +46,10 @@ For `route.py` in the desktop app, pass the same figures with `--claude-5h-left`
 ## Finishing
 
 After a task is merged into the feature branch and the integration check passes, run
-`plan.py --archive <task-id>` and commit. Add `--no-branch` for your own task without a `feat/`
-branch. The command moves the row to `project-log/tasks.md` and releases the claim. Archive one task
-at a time.
+`plan.py --archive <task-id>` and commit. The command refuses a task without a row in
+`.workflow/log.csv` or without a lead row in `.workflow/runs.csv`. A row with `unavailable` for all
+figures counts as logged. There is no flag to skip this check.
+
+Add `--no-branch` for your own task without a `feat/` branch. The command moves the row to
+`project-log/tasks.md` and releases the claim. Archive one task at a time.
 Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md`, then overwrite `HANDOFF.md`.
