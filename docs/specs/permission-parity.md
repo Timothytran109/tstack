@@ -109,19 +109,55 @@ reviews them.
 None. The spike may reopen the approach.
 
 ## Relevant files
-Files the builder should read first, beyond the claimed ones (interfaces, callers, fixtures).
+See scripts/agent-run.py (worktree_for, agent_command and run), scripts/test-agent-run.py,
+.githooks/pre-commit (--check-range), scripts/gen-agents.py and roles/builder.md.
+For global installation see install.sh, scripts/test-install.sh and config/claude-settings-snippet.json.
+See docs/permission-parity-results.md for the measured override. Official references:
+[permissions](https://developers.openai.com/codex/permissions),
+[rules](https://developers.openai.com/codex/rules) and
+[auto-review](https://developers.openai.com/codex/agent-approvals-security).
 
 ## Depends on
-Task IDs whose work this builds on, and what it uses from them. Mirror the Depends column in TASKS.md.
+T-54 and T-55 follow T-53. T-56 records the combined results after both builds.
 
 ## Interfaces and contracts
-API shapes, schemas, file formats that other tasks depend on. Written before building.
+T-54 owns the runner, builder instructions and their callers. Preserve workspace-write,
+disabled web and no approval prompts for Codex builds. Use Git's absolute worktree and
+common directory paths, scoped to the caller's repository. Check the final task branch and
+committed range against the caller's pinned base after either provider builds or rescues.
+Use the trusted hook from the lead checkout, running in the task checkout. Reject a failed
+check with a nonzero status and a rejected result in the existing runs.csv schema.
+Keep other roles' permissions unchanged. Generate provider files from roles/builder.md.
+
+T-55 owns global installation, deny parity, setup and the role table. Preserve existing
+user settings and global install modes. Use a named permissions profile for environment
+file denies. Document activation and any incompatibilities with explicit sandbox modes.
+Do not silently replace user-selected permissions. Check real rule semantics with
+codex execpolicy check. Distinguish escalation policy from sandbox enforcement.
 
 ## Tasks and claims
-Each task, the folders it claims, and which of them are critical zones.
+- T-53 measured Git writes in isolation. Tim approved continuing after the result.
+- T-54 covers checkpoint commits, range rejection, role generation and workflow guidance.
+- T-55 covers global rules, environment file permissions, parity tests and setup.
+- T-56 records evidence and decisions. See .workflow/claims.md for exact paths.
 
 ## Tests
-Test files or cases that prove the criteria, new or existing.
+Use fake agents with real linked Git fixtures to check both providers and roles, failure
+logging and unchanged reviewer restrictions. Test install and dry run with a temporary
+HOME. Mutate the deny sets to demonstrate the parity check fails. Run the full project
+command, the smoke checks above and independent Claude reviews before integration.
+Tim supplies the separate desktop observation.
 
 ## Threat model (critical only)
-What could go wrong, and which check catches it.
+- A foreign checkout or misleading Git path could expand write access. Resolve Git data
+  paths against the caller's repository and reject mismatches before launching an agent.
+- A builder could skip or replace a hook or change branches. Check from the trusted
+  checkout against the pinned base, fail closed and repeat the lead range check.
+  A final diff cannot detect every intermediate edit or prove the hook ran on each commit.
+- Shared Git data includes refs and config. The grant does not isolate hostile code.
+  Grant it only to the intended roles. Keep the sandbox, no network and branch rules.
+  Never grant write access to the primary checkout or its parent as a shortcut.
+- A global install could overwrite local settings or permit a prohibited command.
+  Preserve unrelated files, test repeated installs, deny drift and safe commands in fixtures.
+  Prefix matching cannot cover arbitrary shell syntax. Document residual risks, including
+  that a claims check cannot prevent a push or the disclosure of a secret.
