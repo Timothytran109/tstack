@@ -35,7 +35,8 @@ Explain things to the user yourself; do not call another agent to explain.
 2. Take the path it prints. Run `python3 ~/Projects/tstack/scripts/route.py` before each delegation.
 3. Before merging a task: run the full tests yourself, the spec's real-result check, and
    `sh .githooks/pre-commit --check-range <feature branch>` in the task worktree.
-4. After merging: write the `log.csv` and `runs.csv` rows, then run `python3 ~/Projects/tstack/scripts/plan.py --archive <task-id>`.
+4. After merging, for every task including ones you did yourself: write the `log.csv` and `runs.csv`
+   rows (`unavailable` for any number you cannot read), then run `python3 ~/Projects/tstack/scripts/plan.py --archive <task-id>`.
 
 ## What counts as critical
 A task is critical if it touches a critical zone folder listed in AGENTS.md, or, whatever the folder,
