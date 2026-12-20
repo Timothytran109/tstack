@@ -1,5 +1,7 @@
 # Spec: Codex lead
 
+> Replaced by [permission-parity.md](permission-parity.md) (2026-12-20). Kept for the record.
+
 <!-- Sections down to "Open questions" belong to the user; the lead edits them only with the user.
      The sections after them are the lead's. -->
 
