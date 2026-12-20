@@ -140,8 +140,9 @@ def validate_builder_brief(task, caller, env):
     planner = pathlib.Path(__file__).resolve().with_name("plan.py")
     brief = subprocess.run([sys.executable, planner, "--brief", task, "--check", "--root", caller],
                            cwd=caller, env=env, capture_output=True, text=True)
-    # An uncaught exception in plan.py also exits 1, with nothing on stdout: show its stderr then.
-    if brief.returncode == 1 and brief.stdout.strip():
+    # A clean --check prints missing fields to stdout and nothing to stderr. An uncaught exception in
+    # plan.py also exits 1, with a traceback on stderr: show its stderr then.
+    if brief.returncode == 1 and brief.stdout.strip() and not brief.stderr.strip():
         raise ValueError("builder brief is incomplete:\n" + brief.stdout.rstrip("\n"))
     if brief.returncode:
         raise ValueError(brief.stderr.strip() or f"plan.py --brief --check exited with status {brief.returncode}")

@@ -355,6 +355,20 @@ class AgentRunTests(unittest.TestCase):
         self.assertFalse(self.calls.exists())
         self.assertEqual(self.rows(), [])
 
+    def test_builder_shows_planner_stderr_after_unrelated_stdout(self):
+        scripts = self.root / "scripts"
+        scripts.mkdir()
+        for name in (RUNNER.name, "telemetry.py"):
+            (scripts / name).write_bytes(RUNNER.with_name(name).read_bytes())
+        (scripts / "plan.py").write_text(
+            "print('Planner startup')\nraise RuntimeError('planner crashed')\n", encoding="utf-8")
+
+        result = self.invoke(runner=scripts / RUNNER.name)
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("RuntimeError: planner crashed", result.stderr)
+        self.assertFalse(self.calls.exists())
+
     def test_refuses_missing_or_invalid_runs_header_before_agent_setup(self):
         self.runs.unlink()
         for contents in (None, b"", b'"date"' + RUN_HEADER[4:] + b"\n"):
