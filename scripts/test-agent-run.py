@@ -321,6 +321,28 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.call("builder")
 
+    def test_builder_accepts_spec_text_that_starts_with_missing_colon(self):
+        (self.lead / SPEC_PATH).write_text(
+            SPEC_MD.replace("Check the report for a missing file.", "missing: values are rejected"),
+            encoding="utf-8",
+        )
+
+        result = self.invoke()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.call("builder")
+
+    def test_builder_accepts_a_spec_line_that_is_only_missing(self):
+        (self.lead / SPEC_PATH).write_text(
+            SPEC_MD.replace("Spec example (missing: tracked.txt)", "missing"),
+            encoding="utf-8",
+        )
+
+        result = self.invoke()
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.call("builder")
+
     def test_builder_refuses_when_the_planner_fails(self):
         tasks = self.lead / ".workflow" / "TASKS.md"
         tasks.write_text(tasks.read_text(encoding="utf-8").replace("T-22", "T-23"), encoding="utf-8")
