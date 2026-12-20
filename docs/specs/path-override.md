@@ -71,19 +71,24 @@ Models (optional; named models are binding):
 None.
 
 ## Relevant files
-Files the builder should read first, beyond the claimed ones (interfaces, callers, fixtures).
+See `scripts/plan.py` for parse_task, not_direct_reason and refuse_unlogged.
+See `scripts/test-plan.py` for the archive CLI fixtures and `scripts/test-lead-rules.py` for rule references.
 
 ## Depends on
-Task IDs whose work this builds on, and what it uses from them. Mirror the Depends column in TASKS.md.
+No prior active tasks. T-50 uses T-49's test name for the rule inventory.
 
 ## Interfaces and contracts
-API shapes, schemas, file formats that other tasks depend on. Written before building.
+Use the planner's not_direct_reason on the active task and its claims. All builder paths share
+this predicate. Match CSV task IDs and roles exactly. Check the literal prefix in path_reason.
+Keep the existing log and lead checks and refuse before any writes.
 
 ## Tasks and claims
-Each task, the folders it claims, and which of them are critical zones.
+- T-49 covers scripts/plan.py and scripts/test-plan.py.
+- T-50 covers both LEAD.md copies, procedures/logging.md, docs/lead-rules.md and docs/decisions.md.
+- T-51 records the smoke check in docs/path-override-results.md.
+No critical zones.
 
 ## Tests
-Test files or cases that prove the criteria, new or existing.
-
-## Threat model (critical only)
-What could go wrong, and which check catches it.
+Exercise the archive CLI with real Git fixtures. Assert exit status, guidance and unchanged bytes
+on refusal, including a misleading direct log. Check overrides and builder and rescuer runs.
+Run the lead rules suite, measure word growth and run the full project command.
