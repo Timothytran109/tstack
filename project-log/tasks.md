@@ -46,3 +46,4 @@
 | T-43 | Archive refuses a task with no log rows (docs/specs/log-row-check.md) | claude opus (lead) | scripts | none | criteria 1-5; full tests pass |
 | T-44 | agent-run.py shows plan.py stderr on a crash (docs/specs/log-row-check.md) | claude opus (lead) | scripts | none | criterion 7; full tests pass |
 | T-45 | Name the archive refusal in LEAD.md, logging.md, lead-rules.md; decision entry (docs/specs/log-row-check.md) | per plan.py | .workflow templates procedures docs | none | criteria 6, 8; full tests pass |
+| T-46 | Real-result check and delegation smoke test results (docs/specs/log-row-check.md) | claude opus (lead) | docs | none | criterion 8; real-result checks 1 and 2 |
