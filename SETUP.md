@@ -43,9 +43,10 @@ Keep the clone outside synced folders such as OneDrive, and do not move it after
     ./install.sh global
 
 `global` installs builder, researcher and reviewer into `~/.claude/agents` and `~/.codex/agents`,
-and skills into `~/.claude/skills` and `~/.agents/skills` (Codex). The agent files come from `roles/`.
+skills into `~/.claude/skills` and `~/.agents/skills` (Codex), and the Codex rules and lead profile.
+The agent files come from `roles/`.
 After changing a role, run `python3 scripts/gen-agents.py` and rerun `./install.sh global`. The
-installer backs up conflicting files and retired agents, including the Copilot explainer, as
+installer backs up conflicting skills and agents, and retired agents including the Copilot explainer, as
 `<name>.bak.<timestamp>`.
 
 The `spec` skill needs Matt Pocock's `grilling` skill in both tools. In Claude Code it comes with the
@@ -70,6 +71,18 @@ changes nothing. Update a copy only through a reviewed PR.
 - Codex default model: run `codex`, `/model`, choose Sol with medium effort. The lead picks Astra itself
   when a task needs it, and asks you first when 30% or less is left in either window.
   Check: `grep '^model' ~/.codex/config.toml`
+- Codex lead approvals. In the desktop session's permissions menu, select **Approve for me**
+  (Auto-review). In the terminal, launch `codex --profile tstack-lead` to use Auto-review
+  and the workspace `.env` file deny profile installed by `global`.
+  For a session that uses an explicit sandbox mode, the terminal equivalent of **Approve for me** is:
+
+      codex --sandbox workspace-write --ask-for-approval on-request -c approvals_reviewer=auto_review
+
+  An explicit sandbox mode takes precedence over named permissions. It can come from a launch
+  flag or a loaded config file. To use the `tstack` profile, launch without an explicit mode and
+  remove any conflicting `sandbox_mode` from the settings used by that session. The Git rules
+  load separately. Check the active permissions after starting the session.
+  [Role permissions and policy limits](docs/permissions.md)
 - Review gate off, once per project folder: inside `claude`, run `/codex:setup --disable-review-gate`.
 
 ## 5. Check the connections
