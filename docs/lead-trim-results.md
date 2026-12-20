@@ -150,3 +150,10 @@ quoted the planner lines word for word), item 7 old 1 of 2 and new 2 of 2, item 
 
 The rounds ran on different days (2026-12-19 and 2026-12-20) with the same model, prompt and
 scripts. Only `LEAD.md` changed between them.
+
+## Usage at end (2026-12-20 20:27Z)
+
+Claude (desktop app usage tool): 5-hour 19% used (window started 2026-12-20, so it cannot be compared
+with the start reading), weekly 13% at the start (2026-12-18) and 19% now. Codex (`usage.py`): weekly
+91% left at the start and 84% left now. Its 5-hour window has reset since the start, so it shows 91%
+left in the current window.
