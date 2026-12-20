@@ -39,3 +39,4 @@
 | T-36 | agent-run.py worktree location and builder brief checks (docs/specs/lead-trim.md) |  | scripts | none | criteria 4, 5; full tests pass |
 | T-38 | Trim LEAD.md and AGENTS.md with a rule table (docs/specs/lead-trim.md) |  | .workflow templates procedures docs scripts | none | criteria 1, 2, 6-10, 12; full tests pass |
 | T-37 | Copy pstack no-prose skill (docs/specs/lead-trim.md) |  | skills | none | criterion 11; full tests pass |
+| T-39 | Put an every-task list back into LEAD.md after the comparison (docs/specs/lead-trim.md) |  | .workflow templates docs | none | criteria 6, 7; full tests pass; rerun of the 2 new Claude runs |

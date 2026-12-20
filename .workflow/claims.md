@@ -4,4 +4,3 @@
 # Example:
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
-T-39 | .workflow/LEAD.md, templates/project/.workflow/LEAD.md, docs/lead-rules.md
