@@ -67,6 +67,7 @@ agent_fixtures() {
   mkdir -p global-source/agents/claude global-source/agents/codex global-source/agents/copilot \
     global-source/agents/retired global-source/config &&
     cp "$install" "$global_install" &&
+    cp "$root/config/codex-tstack.rules" "$root/config/codex-tstack-lead.toml" global-source/config/ &&
     echo 'CODEX_MODEL=fixture-model' >global-source/config/models.env &&
     for entry in $current_agents $retired_agents; do
       provider=${entry%%/*}
@@ -124,6 +125,34 @@ global_dry_run_after_install() (
   for entry in $skills $current_agents; do
     grep -qxF "  up to date $HOME/$entry" dry.out || return 1
   done
+)
+
+global_installs_permissions() (
+  export HOME=$PWD/permissions-home
+  mkdir -p "$HOME/.codex/rules" &&
+    printf 'sandbox_mode = "read-only"\n' >"$HOME/.codex/config.toml" &&
+    printf '# local rules\n' >"$HOME/.codex/rules/local.rules" &&
+    cp -R "$HOME" permissions-before &&
+    dry_run global --copy &&
+    diff -r permissions-before "$HOME" &&
+    grep -qF "$HOME/.codex/rules/tstack.rules" dry.out &&
+    grep -qF "$HOME/.codex/tstack-lead.config.toml" dry.out &&
+    "$install" global --copy >install.out 2>&1 &&
+    test -s "$HOME/.codex/rules/tstack.rules" &&
+    test -s "$HOME/.codex/tstack-lead.config.toml" &&
+    cmp permissions-before/.codex/config.toml "$HOME/.codex/config.toml" &&
+    cmp permissions-before/.codex/rules/local.rules "$HOME/.codex/rules/local.rules" &&
+    python=python3 &&
+    { command -v "$python" >/dev/null || python=python; } &&
+    "$python" "$root/scripts/test-permissions.py" "$HOME/.codex" &&
+    cp -R "$HOME" permissions-installed &&
+    "$install" global --copy >repeat.out 2>&1 &&
+    diff -r permissions-installed "$HOME" &&
+    printf '# locally edited profile\n' >"$HOME/.codex/tstack-lead.config.toml" &&
+    cp -R "$HOME" permissions-edited &&
+    ! "$install" global --copy >conflict.out 2>&1 &&
+    grep -qF "Cannot install over $HOME/.codex/tstack-lead.config.toml" conflict.out &&
+    diff -r permissions-edited "$HOME"
 )
 
 global_installs_and_retires() (
@@ -376,6 +405,7 @@ check 'global dry run leaves HOME empty' global_dry_run
 check 'global dry run preserves existing skills and retired agents' global_dry_run_existing
 check 'global dry run reports installed agents and skills up to date' global_dry_run_after_install dry-symlink
 check 'global --copy dry run reports installed agents and skills up to date' global_dry_run_after_install dry-copy --copy
+check 'global installs Codex permissions without changing user config or rules' global_installs_permissions
 check 'global installs current agents and skills, backs up retired agents, and preserves local agents' global_installs_and_retires
 check 'global --copy copies complete skills and reports up to date on rerun' global_copies_skills copy --copy
 check 'global copies skills automatically on Git Bash' global_git_bash

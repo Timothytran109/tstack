@@ -1,0 +1,37 @@
+# Exact argv prefixes for common Git calls. See docs/permissions.md for limits.
+prefix_rule(pattern=[["git", "git.exe"], ["am", "commit", "merge", "rebase"], "--no-verify"], decision="forbidden")
+prefix_rule(pattern=[["git", "git.exe"], "commit", "-n"], decision="forbidden")
+prefix_rule(pattern=[["git", "git.exe"], "commit", ["-a", "--all", "--amend"], ["-n", "--no-verify"]], decision="forbidden")
+
+# Bulk ref updates can include main. --force-if-includes is covered by Claude's --force* deny.
+prefix_rule(
+    pattern=[["git", "git.exe"], "push",
+             ["--no-verify", "-f", "-uf", "-fu", "--force", "--force-with-lease",
+              "--force-if-includes", "--all", "--branches", "--mirror"]],
+    decision="forbidden",
+)
+prefix_rule(
+    pattern=[["git", "git.exe"], "push", ["origin", "upstream"],
+             ["--no-verify", "-f", "-uf", "-fu", "--force", "--force-with-lease",
+              "--force-if-includes", "--all", "--branches", "--mirror"]],
+    decision="forbidden",
+)
+
+# Common explicit main refspecs, including deletion, with common remote and option positions.
+prefix_rule(
+    pattern=[["git", "git.exe"], "push", ["origin", "upstream"],
+             ["main", "refs/heads/main", "HEAD:main", "HEAD:refs/heads/main",
+              "main:main", "refs/heads/main:refs/heads/main", ":main", ":refs/heads/main",
+              "+main", "+HEAD:main", "+HEAD:refs/heads/main"]],
+    decision="forbidden",
+)
+prefix_rule(
+    pattern=[["git", "git.exe"], "push", ["-u", "--set-upstream", "-d", "--delete"], ["origin", "upstream"],
+             ["main", "refs/heads/main", "HEAD:main", "HEAD:refs/heads/main", "main:main"]],
+    decision="forbidden",
+)
+prefix_rule(
+    pattern=[["git", "git.exe"], "push", ["origin", "upstream"], ["-u", "--set-upstream", "-d", "--delete"],
+             ["main", "refs/heads/main", "HEAD:main", "HEAD:refs/heads/main", "main:main"]],
+    decision="forbidden",
+)
