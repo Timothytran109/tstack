@@ -6,6 +6,5 @@ Done when: the spec criteria the task covers (`criteria 1-3, 5` or `all criteria
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
-| T-54 | Builder checkpoints and trusted range checks (docs/specs/permission-parity.md) | T-53 | 2 | yes | codex sol high | scripts/agent-run.py | permissions | criteria 2-4, 9, 10 |
-| T-55 | Install Codex deny rules and document permissions (docs/specs/permission-parity.md) | T-53 | 2 | yes | codex sol high | install.sh | permissions | criteria 5-8, 10 |
 | T-56 | Record integration evidence and decisions (docs/specs/permission-parity.md) | T-54, T-55 | 1 | no | Codex lead | docs/permission-parity-results.md | none | criteria 1-10 and smoke results |
+| T-57 | Clarify review findings and checkpoint scope (docs/specs/permission-parity.md) | T-54, T-55 | 1 | no | Codex lead | docs | none | criteria 3, 6, 8 |

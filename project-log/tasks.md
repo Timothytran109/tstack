@@ -54,3 +54,5 @@
 | T-50 | Document path overrides and handoff wording (docs/specs/path-override.md) | codex sol medium | docs, procedures, .workflow, templates | none | criteria 5-7 |
 | T-52 | Probe visible path override (docs/specs/path-override.md) | claude sonnet medium | scripts | none | all criteria probed, retain only failing defect tests |
 | T-53 | Test Codex Git permissions in a disposable linked worktree (docs/specs/permission-parity.md) | Codex lead | docs | none | criterion 1 and stop for Tim |
+| T-54 | Builder checkpoints and trusted range checks (docs/specs/permission-parity.md) | codex sol high | scripts/agent-run.py | permissions | criteria 2-4, 9, 10 |
+| T-55 | Install Codex deny rules and document permissions (docs/specs/permission-parity.md) | codex sol high | install.sh | permissions | criteria 5-8, 10 |
