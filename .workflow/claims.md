@@ -5,3 +5,4 @@
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
 T-47 | scripts/test-plan.py, scripts/test-agent-run.py
+T-48 | scripts/agent-run.py, scripts/test-agent-run.py
