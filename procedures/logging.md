@@ -42,3 +42,11 @@ their `/usage` figures and note in the report that the user typed them.
 For `route.py` in the desktop app, pass the same figures with `--claude-5h-left` and
 `--claude-weekly-left`, plus `--claude-source app` and the reset times with `--claude-5h-resets` and
 `--claude-weekly-resets`.
+
+## Finishing
+
+After a task is merged into the feature branch and the integration check passes, run
+`plan.py --archive <task-id>` and commit. Add `--no-branch` for your own task without a `feat/`
+branch. The command moves the row to `project-log/tasks.md` and releases the claim. Archive one task
+at a time.
+Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md`, then overwrite `HANDOFF.md`.

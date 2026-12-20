@@ -35,3 +35,11 @@
 | T-32 | Probe pass on roles, researcher, guards (docs/specs/roles-research-guards.md) | claude/sonnet/high | scripts | none | failing tests for real defects, or none found |
 | T-33 | Hook lint: skip env assignments before the tool name, probe finding (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/high | hooks scripts | hooks | probe test passes |
 | T-34 | gen-agents: valid TOML for any role body, probe finding (docs/specs/roles-research-guards.md) | codex/gpt-6.2-sol/medium | scripts agents | none | probe test passes |
+| T-35 | plan.py refuses a feat/ branch (docs/specs/lead-trim.md) |  | scripts | none | criterion 3; full tests pass |
+| T-36 | agent-run.py worktree location and builder brief checks (docs/specs/lead-trim.md) |  | scripts | none | criteria 4, 5; full tests pass |
+| T-38 | Trim LEAD.md and AGENTS.md with a rule table (docs/specs/lead-trim.md) |  | .workflow templates procedures docs scripts | none | criteria 1, 2, 6-10, 12; full tests pass |
+| T-37 | Copy pstack no-prose skill (docs/specs/lead-trim.md) |  | skills | none | criterion 11; full tests pass |
+| T-39 | Put an every-task list back into LEAD.md after the comparison (docs/specs/lead-trim.md) |  | .workflow templates docs | none | criteria 6, 7; full tests pass; rerun of the 2 new Claude runs |
+| T-40 | Probe pass on the LEAD.md trim feature (docs/specs/lead-trim.md) |  | scripts | none | criteria 3-5, 8 probed; failing tests for real defects, or none found |
+| T-41 | Every-task list: logging and archive apply to direct tasks too (docs/specs/lead-trim.md) |  | .workflow templates docs | none | criteria 6, 7; full tests pass; rerun of the 2 new Claude runs |
+| T-42 | Brief missing check from plan.py inputs, probe finding (docs/specs/lead-trim.md) |  | scripts | none | criterion 5; T-40 probe tests pass; full tests pass |

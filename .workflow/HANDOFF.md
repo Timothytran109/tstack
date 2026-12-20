@@ -2,19 +2,19 @@
 
 ## Current state
 
-`main` has the roles, researcher, guards and hooks feature (PR #37, merged 2026-12-18). Spec:
-[docs/specs/roles-research-guards.md](../docs/specs/roles-research-guards.md). Results with command
-output: [docs/roles-research-results.md](../docs/roles-research-results.md). Follow-up on
-`feature/plan-trace-and-tweaks`: criteria coverage in `plan.py`, the optional spec `Bug` section,
-researcher effort low, and `scripts/check-upstream.py`.
+`feature/lead-trim` (draft PR 41): `LEAD.md` trimmed from 1,888 to 907 words, with a rule table in
+`docs/lead-rules.md`. New refusals: `plan.py` on a `feat/` branch, `agent-run.py` for a misplaced
+worktree or an incomplete builder brief (`plan.py --brief --check`). pstack `no-prose` copied. Results
+with the comparison scorecards: [docs/lead-trim-results.md](../docs/lead-trim-results.md). Not merged:
+Tim merges.
 
 ## Next steps
 1. Repo renamed to `tstack` (2026-12-18): on each machine, follow "Moving from the old name" in
    `SETUP.md` (move the folder, remote URL, `install.sh global`, status line, `install.sh update`).
 2. Run the full test command once on the Windows PC (Git Bash); not run there yet.
 3. Try one Claude researcher run with `--live` (needs Tim's approval each time).
-4. `LEAD.md` trim as its own spec: vendor pstack `no-prose`, move enforceable rules into checks, add a
-   rule table, and compare behavior before and after on a smoke task.
+4. Merge PR 41 after Tim's review. Low follow-up: `agent-run.py` should show `plan.py`'s stderr when
+   `--check` exits 1 with no output (an uncaught exception).
 5. Phase 6, real-project evaluation.
 6. `check-upstream.py` reports `@playwright/cli` 0.1.27 (pinned 0.1.26): update through a PR if wanted.
 
@@ -33,4 +33,5 @@ researcher effort low, and `scripts/check-upstream.py`.
 ## Context for the next lead
 - Smoke project: `~/Projects/smoke-roles` (branch `feature/smoke`, worktrees `../smoke-roles-T-1` to
   `-T-4`); disposable.
-- Task worktrees `../Multiagent-workflow-T-28` to `-T-31` can be removed after the PR merges.
+- Task worktrees `../tstack-T-36` to `-T-42` and smoke projects `~/Projects/smoke-lead-trim`,
+  `~/Projects/smoke-cmp-*` are disposable after PR 41 merges.

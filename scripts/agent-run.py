@@ -105,6 +105,10 @@ def git_output(result):
 
 
 def worktree_for(args, env):
+    current = git(env, "rev-parse", "--show-toplevel")
+    if current.returncode:
+        raise ValueError("run agent-run.py from the main project or its lead worktree")
+    caller = pathlib.Path(git_output(current))
     root = args.worktree.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("worktree must be a directory")
@@ -112,8 +116,6 @@ def worktree_for(args, env):
     toplevel = git_output(git(env, *git_args, "rev-parse", "--show-toplevel"))
     if not root.samefile(toplevel):
         raise ValueError("worktree must be the root of a Git checkout")
-    current = git(env, "rev-parse", "--show-toplevel")
-    caller = pathlib.Path(git_output(current)) if current.returncode == 0 else pathlib.Path.cwd()
     if root.samefile(caller):
         raise ValueError("worktree must differ from the caller's checkout")
     rev_parse = (*git_args, "rev-parse", "--path-format=absolute")
@@ -125,7 +127,23 @@ def worktree_for(args, env):
         branch = git(env, *git_args, "symbolic-ref", "--quiet", "HEAD")
         if branch.returncode or git_output(branch) != f"refs/heads/feat/{args.task}":
             raise ValueError(f"worktree must be on branch feat/{args.task}")
+    project = pathlib.Path(git_output(git(
+        env, "-C", str(caller), "rev-parse", "--path-format=absolute", "--git-common-dir"
+    ))).parent
+    if not root.parent.samefile(project.parent):
+        expected = project.parent / f"{project.name}-{args.task}"
+        raise ValueError(f"worktree must be next to the main project; expected location: {expected}")
     return root, caller
+
+
+def validate_builder_brief(task, caller, env):
+    planner = pathlib.Path(__file__).resolve().with_name("plan.py")
+    brief = subprocess.run([sys.executable, planner, "--brief", task, "--check", "--root", caller],
+                           cwd=caller, env=env, capture_output=True, text=True)
+    if brief.returncode == 1:
+        raise ValueError("builder brief is incomplete:\n" + brief.stdout.rstrip("\n"))
+    if brief.returncode:
+        raise ValueError(brief.stderr.strip() or f"plan.py --brief --check exited with status {brief.returncode}")
 
 
 def codex_temp_dir(root, env):
@@ -323,6 +341,8 @@ def main():
             env.pop(name, None)
         env.pop("GIT_CEILING_DIRECTORIES", None)
         root, caller = worktree_for(args, env)
+        if args.role == "builder":
+            validate_builder_brief(args.task, caller, env)
         prompt = agent_prompt(args)
         runs = args.runs or caller / ".workflow" / "runs.csv"
         validate_run(args, runs)

@@ -325,24 +325,32 @@ def git_commit(root, branch):
 
 
 def brief(task_id, rows, claims, result, root, completed, uncovered=None):
+    """Return the builder brief and its missing field lines."""
     row = next((r for r in rows if r["id"] == task_id), None)
     if row is None:
         raise PlanError(f"{task_id}: not in TASKS.md")
     task = next(t for t in result["tasks"] if t["id"] == task_id)
     match = SPEC_PATH.search(row.get("what", ""))
     spec_path = match.group(0) if match else None
+    spec_value = spec_path
+    spec_missing = f"{MISSING} (put the spec path in the What column)"
     sections = {}
     if spec_path:
         try:
             sections = spec_sections((root / spec_path).read_text(encoding="utf-8"))
         except OSError:
-            spec_path += f" ({MISSING}: file not found)"
+            spec_value = None
+            spec_missing = f"{spec_path} ({MISSING}: file not found)"
+    command_missing = MISSING
     try:
         agents = (root / "AGENTS.md").read_text(encoding="utf-8")
         found = TEST_COMMAND.search(agents)
-        test_command = found.group(1) if found else MISSING
+        test_command = found.group(1) if found else ""
+        if test_command.strip() in ("", "<TEST_CMD>"):
+            test_command = None
     except OSError:
-        test_command = f"{MISSING} (no AGENTS.md)"
+        test_command = None
+        command_missing = f"{MISSING} (no AGENTS.md)"
     deps = []
     for dep in task["depends"]:
         commit = git_commit(root, f"feat/{dep}")
@@ -352,29 +360,35 @@ def brief(task_id, rows, claims, result, root, completed, uncovered=None):
         else:
             deps.append(f"{dep} (feat/{dep} at {commit})" if commit else f"{dep} (feat/{dep}: branch not found)")
 
-    def section(name):
-        return sections.get(name) or MISSING
+    missing = []
+
+    def field(value, pattern="{}", fallback=MISSING):
+        line = pattern.format(value or fallback)
+        if not value:
+            missing.append(line)
+        return line
 
     lines = [
         f"Task: {task_id} ({task['label']}, wave {task['wave']})",
-        f"Spec: {spec_path or MISSING + ' (put the spec path in the What column)'}",
+        field(spec_value, "Spec: {}", spec_missing),
         f"Claimed files: {', '.join(claims[task_id])}",
         f"Always allowed: {', '.join(claims.get('ALWAYS', [])) or 'none'}",
-        f"Relevant files (read these first): {section('relevant files')}",
+        field(sections.get("relevant files"), "Relevant files (read these first): {}"),
         f"Depends on: {', '.join(deps) or 'none'}",
         "Acceptance criteria:",
-        section("acceptance criteria"),
-        f"Tests: run `{test_command}` before you report.",
-        f"Spec tests: {section('tests')}",
+        field(sections.get("acceptance criteria")),
+        field(test_command, "Tests: run `{}` before you report.", command_missing),
+        field(sections.get("tests"), "Spec tests: {}"),
         f"Retries: {RETRY_RULE}",
     ]
     bug = re.sub(r"<!--.*?-->", "", sections.get("bug", ""), flags=re.S).strip()
     if bug:
         lines.insert(lines.index("Acceptance criteria:"), f"Bug:\n{bug}")
-    spec_key = match.group(0) if match else None
-    if uncovered and spec_key in uncovered:
-        lines.append(coverage_line(spec_key, uncovered[spec_key]))
-    return "\n".join(lines)
+    if uncovered and spec_path in uncovered:
+        line = coverage_line(spec_path, uncovered[spec_path])
+        lines.append(line)
+        missing.append(line)
+    return "\n".join(lines), missing
 
 
 def table_span(lines):
@@ -497,6 +511,17 @@ def archive(task_id, root, tasks_path, claims_path, no_branch=False):
     return messages
 
 
+def refuse_task_branch(root):
+    """The hook reads any feat/ branch as a task ID, so planning happens on a feature/<name> branch."""
+    try:
+        branch = subprocess.run(["git", "-C", str(root), "symbolic-ref", "--quiet", "--short", "HEAD"],
+                                capture_output=True, text=True).stdout.strip()
+    except OSError:
+        return
+    if branch.startswith("feat/"):
+        raise PlanError(f"branch {branch} is a task branch; plan and brief from a feature/<name> branch")
+
+
 def print_plan(result):
     for task in result["tasks"]:
         print(f"{task['id']}: {task['label']}. {task['reason']}")
@@ -515,11 +540,14 @@ def main():
     parser.add_argument("--root", type=pathlib.Path, help="project folder for specs, AGENTS.md and branches")
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--brief", metavar="TASK_ID", help="print the builder brief for one task")
+    parser.add_argument("--check", action="store_true", help="with --brief: print only missing fields")
     parser.add_argument("--archive", metavar="TASK_ID",
                         help="move a task merged into the current branch to project-log/tasks.md and release its claim")
     parser.add_argument("--no-branch", action="store_true",
                         help="with --archive: the task had no feat/<task-id> branch (a lead's own task)")
     args = parser.parse_args()
+    if args.check and (not args.brief or args.archive):
+        parser.error("--check requires --brief without --archive")
     root = args.root or project_root()
     tasks_path = args.tasks or root / ".workflow" / "TASKS.md"
     claims_path = args.claims or root / CLAIMS_FILE
@@ -531,6 +559,7 @@ def main():
             sys.exit(2)
         return
     try:
+        refuse_task_branch(root)
         rows, claims = read_tasks(tasks_path), read_claims(claims_path)
         reused = sorted(read_completed_tasks(root) & {row["id"] for row in rows})
         if reused:
@@ -540,18 +569,22 @@ def main():
         completed = {row["id"] for row in completed_rows}
         result = plan(rows, claims, completed)
         result["uncovered_criteria"] = uncovered_criteria(rows, completed_rows, root)
-        text = (brief(args.brief, rows, claims, result, root, completed, result["uncovered_criteria"])
-                if args.brief else None)
+        if args.brief:
+            text, missing = brief(args.brief, rows, claims, result, root, completed, result["uncovered_criteria"])
+            if not args.check:
+                print(text)
+            elif missing:
+                print("\n".join(missing))
+                return 1
+            return 0
     except (OSError, UnicodeDecodeError, PlanError) as error:
         print(f"plan.py: {error}", file=sys.stderr)
         sys.exit(2)
-    if text is not None:
-        print(text)
-    elif args.json:
+    if args.json:
         print(json.dumps(result))
     else:
         print_plan(result)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
