@@ -51,7 +51,7 @@ flowchart TD
     L --> P["Lead: pick builder and effort<br/>(small tasks: lead does them itself)"]
     P --> B["Builder: edit and test<br/>in a worktree on feat/task-id"]
     B --> V["Lead: runs the tests and the<br/>real-result check itself"]
-    V --> C["Commit on feat/task-id<br/>(lead commits for Codex)"]
+    V --> C["Builder commits on feat/task-id"]
     C --> Q{"Critical, production, weak tests,<br/>uncertain, or a retry?"}
     Q -->|yes| R["Reviewer from the other provider<br/>(read-only)"]
     Q -->|no| H
@@ -153,8 +153,10 @@ different waves. `--json` for structured output. Test with `python3 scripts/test
 
 - `python3 scripts/agent-run.py codex|claude --task T-N --role builder|researcher|reviewer|rescuer|verifier --worktree DIR ...`
   runs one agent in its task worktree and refuses the lead's own checkout or the main worktree.
-  Codex builds get `--sandbox workspace-write`, reviews `--sandbox read-only`. It appends one row with
-  times and tokens to `.workflow/runs.csv`. Test with `python3 scripts/test-agent-run.py`.
+  Codex builds use `--sandbox workspace-write`, and reviews use `--sandbox read-only`. After a build
+  or rescue, the runner checks the task branch and committed range with the caller's claims hook.
+  It appends one row with the result, times and tokens to `.workflow/runs.csv`. Test with
+  `python3 scripts/test-agent-run.py`.
 - The researcher reads the repo and writes notes only in `docs/research/`. Codex uses cached search
   by default. Approve live search in chat before it runs, including all Claude researcher runs.
   The guard rejects changes outside `docs/research/`. Other Codex roles run with web search disabled.
@@ -185,7 +187,8 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
 ## Rules in short
 - One feature branch per feature; one `feat/<task-id>` branch per task. Agents never touch main.
 - Each task lists its files in `.workflow/claims.md`; the pre-commit hook enforces it. A builder that needs
-  another file (unclaimed, outside critical zones) reports it, and the lead extends the claim.
+  another file (unclaimed, outside critical zones) reports it and leaves it unstaged until the lead
+  extends the claim.
 - The pre-commit hook runs the configured `lint` command in `AGENTS.md` and blocks on failure or a
   missing tool. Dependency file changes, including files on an optional `deps:` line, require
   `feat/<task-id>` with `Critical` set to `yes` for that task. Merge commits skip the dependency check.
@@ -195,8 +198,9 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
   for critical, production, weakly tested, uncertain or retried work. Work based on live research
   counts as uncertain. At tier 2 or above, if the builder and lead use the same provider, run a review
   by the other provider and a verifier.
-- Codex's default sandbox blocks writes to `.git` and blocks network. Codex helpers do not commit;
-  the lead does. Approve `claude -p` calls when asked. Do not switch the sandbox off.
+- Claude and Codex builders and rescuers commit verified checkpoints on `feat/<task-id>`. The
+  Codex runner adds only the linked and common Git directories as writable roots for these roles.
+  Network access stays disabled. Approve `claude -p` calls when asked. Never turn off the sandbox.
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).
 
 ## Results so far

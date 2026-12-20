@@ -20,8 +20,11 @@ DONE = "done"
 FAILED = "failed"
 REJECTED = "rejected: worktree changed"
 REJECTED_RESEARCH = "rejected: changed outside docs/research"
+REJECTED_BUILD = "rejected"
 RESEARCH_DIR = "docs/research/"
+CLAIMS_HOOK = pathlib.Path(".githooks/pre-commit")
 GUARDED_ROLES = ("reviewer", "researcher", "verifier")
+BUILD_ROLES = ("builder", "rescuer")
 WORKFLOW_ROOT = pathlib.Path(__file__).resolve().parent.parent
 # `codex exec` does not load Codex agent files, so the role's instructions go into the prompt.
 CODEX_AGENTS = WORKFLOW_ROOT / "agents" / "codex"
@@ -54,9 +57,10 @@ def rescuer_instructions():
 
 
 TEST_COMMAND = re.compile(r"^Commands: test `([^`]+)`", re.MULTILINE)
+CLAUDE_GIT_RULES = "Bash(git status),Bash(git add -- *),Bash(git commit -m *)"
 CLAUDE_BUILD_NOTE = (
-    "In this run you may run only the project's test command, in whole or in part (for example one "
-    "test file). Do not stage or commit: leave the changes for the lead, who commits."
+    "Run only the project's test command, in whole or in part, and these Git commands from the task "
+    "worktree: `git status`, `git add -- <claimed paths>`, `git commit -m <message>`."
 )
 VERIFY_INSTRUCTIONS = (
     "Verifier instructions take precedence over the builder instructions. Run the task's tests and "
@@ -83,7 +87,7 @@ def test_command_rules(root):
 
 
 def validate_run(args, runs):
-    for value in (args.task, args.model, args.effort, DONE, FAILED, REJECTED, REJECTED_RESEARCH):
+    for value in (args.task, args.model, args.effort):
         if any(character in value for character in ",\n\r"):
             raise ValueError("runs.csv values cannot contain commas or newlines")
     try:
@@ -104,11 +108,31 @@ def git_output(result):
     return os.fsdecode(result.stdout).removesuffix("\n")
 
 
+def git_dirs(root, env):
+    rev_parse = ("-C", str(root), "rev-parse", "--path-format=absolute")
+    return tuple(pathlib.Path(git_output(git(env, *rev_parse, flag))).resolve(strict=True)
+                 for flag in ("--absolute-git-dir", "--git-common-dir"))
+
+
+def require_registered_worktree(root, git_dir):
+    # Git records the path back to the checkout in the linked worktree's metadata.
+    backpointer = os.fsdecode((git_dir / "gitdir").read_bytes()).removesuffix("\n")
+    marker = root / ".git"
+    if marker.is_symlink() or (git_dir / backpointer).resolve(strict=True) != marker:
+        raise ValueError("Git directory is registered to a different worktree")
+
+
+def require_task_branch(root, task, env):
+    branch = git(env, "-C", str(root), "symbolic-ref", "--quiet", "HEAD")
+    if branch.returncode or git_output(branch) != f"refs/heads/feat/{task}":
+        raise ValueError(f"worktree must be on branch feat/{task}")
+
+
 def worktree_for(args, env):
     current = git(env, "rev-parse", "--show-toplevel")
     if current.returncode:
         raise ValueError("run agent-run.py from the main project or its lead worktree")
-    caller = pathlib.Path(git_output(current))
+    caller = pathlib.Path(git_output(current)).resolve(strict=True)
     root = args.worktree.resolve(strict=True)
     if not root.is_dir():
         raise ValueError("worktree must be a directory")
@@ -118,22 +142,20 @@ def worktree_for(args, env):
         raise ValueError("worktree must be the root of a Git checkout")
     if root.samefile(caller):
         raise ValueError("worktree must differ from the caller's checkout")
-    rev_parse = (*git_args, "rev-parse", "--path-format=absolute")
-    git_dir = pathlib.Path(git_output(git(env, *rev_parse, "--git-dir")))
-    common_dir = git_output(git(env, *rev_parse, "--git-common-dir"))
-    if git_dir.samefile(common_dir):
+    git_dir, common_dir = git_dirs(root, env)
+    if git_dir == common_dir:
         raise ValueError("worktree must be a linked worktree")
+    _, caller_common_dir = git_dirs(caller, env)
+    if common_dir != caller_common_dir or git_dir.parent != common_dir / "worktrees":
+        raise ValueError("worktree Git directories must belong to the caller's repository")
+    require_registered_worktree(root, git_dir)
     if args.role != "reviewer":
-        branch = git(env, *git_args, "symbolic-ref", "--quiet", "HEAD")
-        if branch.returncode or git_output(branch) != f"refs/heads/feat/{args.task}":
-            raise ValueError(f"worktree must be on branch feat/{args.task}")
-    project = pathlib.Path(git_output(git(
-        env, "-C", str(caller), "rev-parse", "--path-format=absolute", "--git-common-dir"
-    ))).parent
+        require_task_branch(root, args.task, env)
+    project = common_dir.parent
     if not root.parent.samefile(project.parent):
         expected = project.parent / f"{project.name}-{args.task}"
         raise ValueError(f"worktree must be next to the main project; expected location: {expected}")
-    return root, caller
+    return root, caller, (git_dir, common_dir)
 
 
 def validate_builder_brief(task, caller, env):
@@ -148,7 +170,7 @@ def validate_builder_brief(task, caller, env):
         raise ValueError(brief.stderr.strip() or f"plan.py --brief --check exited with status {brief.returncode}")
 
 
-def codex_temp_dir(root, env):
+def codex_temp_dir(root, env, common_dir):
     temp_dir = root / ".agent-tmp"
     if temp_dir.is_symlink():
         raise ValueError("worktree .agent-tmp must not be a symlink")
@@ -157,6 +179,8 @@ def codex_temp_dir(root, env):
         env, "-C", str(root), "rev-parse", "--git-path", "info/exclude"
     )))
     exclude = root / exclude
+    if not exclude.resolve().is_relative_to(common_dir):
+        raise ValueError("Git exclude file must be inside the caller's common Git directory")
     exclude.parent.mkdir(parents=True, exist_ok=True)
     with exclude.open("a+b") as stream, telemetry.exclusive_lock(stream):
         stream.seek(0)
@@ -168,17 +192,22 @@ def codex_temp_dir(root, env):
     return str(temp_dir)
 
 
-def agent_command(args, root, env):
+def agent_command(args, root, env, git_roots):
     reviewer = args.role == "reviewer"
     if args.provider == "codex":
         if not reviewer:
-            env["TMPDIR"] = codex_temp_dir(root, env)
-        return [
+            env["TMPDIR"] = codex_temp_dir(root, env, git_roots[1])
+        command = [
             "codex", "exec", "--json", "--cd", str(root), "--sandbox",
             "read-only" if reviewer else "workspace-write",
             "-m", args.model, "-c", f"model_reasoning_effort={args.effort}",
-            "-c", "approval_policy=never", "-c", f'web_search="{args.web_search}"', "-",
+            "-c", "approval_policy=never", "-c", f'web_search="{args.web_search}"',
         ]
+        if args.role in BUILD_ROLES:
+            writable_roots = json.dumps([str(path) for path in git_roots], ensure_ascii=False)
+            command += ["-c", "sandbox_workspace_write.network_access=false",
+                        "-c", f"sandbox_workspace_write.writable_roots={writable_roots}"]
+        return command + ["-"]
     command = [
         "claude", "-p", "--output-format", "json", "--agent", args.agent,
         "--model", args.model, "--effort", args.effort,
@@ -199,7 +228,7 @@ def agent_command(args, root, env):
         # In print mode, acceptEdits needs an explicit Edit rule, which also covers Write.
         command += [
             "--permission-mode", "acceptEdits",
-            "--allowedTools", f"Edit(./**),{test_command_rules(root)}",
+            "--allowedTools", f"Edit(./**),{test_command_rules(root)},{CLAUDE_GIT_RULES}",
         ]
     return command
 
@@ -222,7 +251,7 @@ def agent_prompt(args):
         if not separator or not body:
             raise ValueError(f"no researcher instructions in {path}")
         instructions.append(body)
-    elif args.role in ("builder", "rescuer"):
+    elif args.role in BUILD_ROLES:
         instructions.append(CLAUDE_BUILD_NOTE)
     return b"\n\n".join([*(item.encode() for item in instructions), args.prompt_file.read_bytes()])
 
@@ -246,7 +275,27 @@ def agent_telemetry(provider, output):
     return {}
 
 
-def run(args, command, root, env, prompt, runs, snapshot=None):
+def check_build(task, root, env, caller, base, start_head, git_roots):
+    env = {**env, "GIT_NO_REPLACE_OBJECTS": "1"}
+    if git_dirs(root, env) != git_roots:
+        raise ValueError("worktree Git directories changed during the run")
+    require_registered_worktree(root, git_roots[0])
+    require_task_branch(root, task, env)
+    git_args = ("-C", str(root))
+    ancestor = git(env, *git_args, "merge-base", "--is-ancestor", start_head, "HEAD")
+    if ancestor.returncode == 1:
+        raise ValueError("task branch rewrote its pre-run history")
+    git_output(ancestor)
+    hook = caller / CLAIMS_HOOK
+    if not hook.is_file() or not hook.resolve().is_relative_to(caller):
+        raise ValueError(f"no trusted claims hook at {hook}")
+    checked = subprocess.run(["/bin/sh", hook, "--check-range", base], cwd=root, env=env,
+                             stdin=subprocess.DEVNULL, stdout=sys.stderr)
+    if checked.returncode:
+        raise ValueError(f"claims range check exited with status {checked.returncode}")
+
+
+def run(args, command, root, env, prompt, runs, snapshot=None, build_check=None):
     guard = [sys.executable, str(pathlib.Path(__file__).resolve().with_name("review-guard.py"))]
     if snapshot is not None:
         check = subprocess.run([*guard, "snapshot", root, snapshot], env=env, stdout=sys.stderr)
@@ -278,9 +327,18 @@ def run(args, command, root, env, prompt, runs, snapshot=None):
         changed = check.returncode == 1
         if not interrupted:
             status = 3 if changed else status or check.returncode
-    result = FAILED if status else DONE
+    rejection = None
     if changed:
-        result = REJECTED_RESEARCH if args.role == "researcher" else REJECTED
+        rejection = REJECTED_RESEARCH if args.role == "researcher" else REJECTED
+    if build_check is not None:
+        try:
+            check_build(args.task, root, env, *build_check)
+        except (OSError, RuntimeError, ValueError) as error:
+            print(f"agent-run: {error}", file=sys.stderr)
+            rejection = REJECTED_BUILD
+            if not interrupted:
+                status = 3
+    result = rejection or (FAILED if status else DONE)
     seconds = (ended - started) // datetime.timedelta(seconds=1)
     row = {
         **agent_telemetry(args.provider, output),
@@ -342,17 +400,22 @@ def main():
         for name in git_output(git(env, "rev-parse", "--local-env-vars")).splitlines():
             env.pop(name, None)
         env.pop("GIT_CEILING_DIRECTORIES", None)
-        root, caller = worktree_for(args, env)
+        root, caller, git_roots = worktree_for(args, env)
         if args.role == "builder":
             validate_builder_brief(args.task, caller, env)
         prompt = agent_prompt(args)
         runs = args.runs or caller / ".workflow" / "runs.csv"
         validate_run(args, runs)
-        command = agent_command(args, root, env)
+        build_check = None
+        if args.role in BUILD_ROLES:
+            base = git_output(git(env, "-C", str(caller), "rev-parse", "--verify", "HEAD^{commit}"))
+            start_head = git_output(git(env, "-C", str(root), "rev-parse", "--verify", "HEAD^{commit}"))
+            build_check = (caller, base, start_head, git_roots)
+        command = agent_command(args, root, env, git_roots)
         if args.role in GUARDED_ROLES:
             with tempfile.TemporaryDirectory(prefix="agent-guard-") as temp:
                 return run(args, command, root, env, prompt, runs, pathlib.Path(temp) / "snapshot.json")
-        return run(args, command, root, env, prompt, runs)
+        return run(args, command, root, env, prompt, runs, build_check=build_check)
     except (OSError, RuntimeError, ValueError) as error:
         parser.error(str(error))
 

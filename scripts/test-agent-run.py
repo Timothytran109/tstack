@@ -5,6 +5,7 @@ import csv
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,6 +15,7 @@ sys.dont_write_bytecode = True
 from telemetry import RUN_HEADER, UNAVAILABLE
 
 RUNNER = pathlib.Path(__file__).resolve().with_name("agent-run.py")
+HOOK = pathlib.Path(".githooks/pre-commit")
 RESCUE_PROCEDURE = pathlib.Path("procedures/rescue.md")
 PROMPT = "Review this fixture.\nSecond line.\n"
 AGENTS_MD = "# Rules\n\nCommands: test `python3 -m unittest -q && sh check.sh` · lint none\n"
@@ -25,10 +27,11 @@ SPEC_MD = (
     "## Tests\nCheck the report for a missing file.\n"
 )
 TEST_RULES = "Bash(python3 -m unittest -q *),Bash(sh check.sh *)"
-CLAUDE_EDIT_RULES = f"Edit(./**),{TEST_RULES}"
+CLAUDE_EDIT_RULES = (f"Edit(./**),{TEST_RULES},Bash(git status),Bash(git add -- *),"
+                     "Bash(git commit -m *)")
 CLAUDE_NOTE = (
-    "In this run you may run only the project's test command, in whole or in part (for example one "
-    "test file). Do not stage or commit: leave the changes for the lead, who commits."
+    "Run only the project's test command, in whole or in part, and these Git commands from the task "
+    "worktree: `git status`, `git add -- <claimed paths>`, `git commit -m <message>`."
 )
 # First line of each Codex agent file's developer_instructions; agent-run.py puts them before the prompt.
 CODEX_FIRST_LINE = {
@@ -40,6 +43,7 @@ import json
 import os
 import pathlib
 import signal
+import subprocess
 import sys
 
 provider = pathlib.Path(sys.argv[0]).name
@@ -55,6 +59,24 @@ if os.environ.get("FAKE_NOTE"):
     note.write_bytes(b"fixture research note")
 if os.environ.get("FAKE_TEMP"):
     (pathlib.Path(os.environ["TMPDIR"]) / "test-result.txt").touch()
+if os.environ.get("FAKE_UNCLAIMED_COMMIT"):
+    pathlib.Path(".githooks/pre-commit").write_text("#!/bin/sh\\nexit 0\\n")
+    pathlib.Path("unclaimed.txt").write_text("fixture change")
+    subprocess.run(["git", "add", "--", "unclaimed.txt"], check=True)
+    subprocess.run(["git", "commit", "--no-verify", "-m", "Unclaimed fixture change"],
+                   check=True, stdout=sys.stderr)
+if os.environ.get("FAKE_CHECKPOINTS"):
+    for step in ("first", "second"):
+        pathlib.Path("tracked.txt").write_text(step + " fixture checkpoint\\n")
+        subprocess.run(["sh", "check.sh"], check=True)
+        subprocess.run(["git", "add", "--", "tracked.txt"], check=True)
+        subprocess.run(["git", "commit", "-m", step + " fixture checkpoint"],
+                       check=True, stdout=sys.stderr)
+if os.environ.get("FAKE_DETACH"):
+    subprocess.run(["git", "switch", "--detach"], check=True, stdout=sys.stderr)
+if os.environ.get("FAKE_MOVE_BASE"):
+    subprocess.run(["git", "update-ref", "refs/heads/lead", os.environ["FAKE_MOVE_BASE"]],
+                   check=True)
 if os.environ.get("FAKE_INTERRUPT"):
     os.kill(os.getppid(), signal.SIGINT)
     sys.exit(130)
@@ -117,6 +139,7 @@ class AgentRunTests(unittest.TestCase):
         template.mkdir()
         self.git(self.root, "init", f"--template={template}", "-b", "main", str(self.main))
         (self.main / "tracked.txt").write_text("fixture\n", encoding="utf-8")
+        (self.main / "check.sh").write_text("test -s tracked.txt\n", encoding="utf-8")
         (self.main / "AGENTS.md").write_text(AGENTS_MD, encoding="utf-8")
         workflow = self.main / ".workflow"
         workflow.mkdir()
@@ -130,9 +153,15 @@ class AgentRunTests(unittest.TestCase):
         spec = self.main / SPEC_PATH
         spec.parent.mkdir(parents=True)
         spec.write_text(SPEC_MD, encoding="utf-8")
-        self.git(self.main, "add", "tracked.txt", "AGENTS.md", ".workflow", "docs/specs")
-        self.git(self.main, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
-                 "commit", "-m", "Add fixture")
+        hook = self.main / HOOK
+        hook.parent.mkdir()
+        hook.write_bytes((RUNNER.parents[1] / HOOK).read_bytes())
+        hook.chmod(0o755)
+        self.git(self.main, "config", "user.name", "Fixture")
+        self.git(self.main, "config", "user.email", "fixture@example.invalid")
+        self.git(self.main, "add", "tracked.txt", "check.sh", "AGENTS.md", ".workflow", "docs/specs", HOOK)
+        self.git(self.main, "commit", "-m", "Add fixture")
+        self.git(self.main, "config", "core.hooksPath", str(HOOK.parent))
         self.git(self.main, "worktree", "add", "-b", "lead", str(self.lead))
         self.git(self.main, "worktree", "add", "-b", "feat/T-22", str(self.target))
 
@@ -238,6 +267,48 @@ class AgentRunTests(unittest.TestCase):
                 )
                 self.assertFalse(self.calls.exists())
                 self.assertEqual(self.rows(), [])
+
+    def test_refuses_linked_worktree_from_a_sibling_repository(self):
+        foreign = self.root / "foreign"
+        self.git(self.main, "clone", "--quiet", "--local", str(self.main), str(foreign))
+        foreign_task = self.root / "foreign task"
+        self.git(foreign, "worktree", "add", "-b", "feat/T-22", str(foreign_task))
+
+        result = self.invoke(role="rescuer", worktree=foreign_task)
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Git directories must belong to the caller's repository", result.stderr)
+        self.assertFalse((foreign_task / ".agent-tmp").exists())
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(self.rows(), [])
+
+    def test_refuses_git_directory_outside_caller_common_directory(self):
+        git_dir = self.git(self.target, "rev-parse", "--absolute-git-dir")
+        outside = self.root / "outside"
+        shutil.move(git_dir, outside)
+        (outside / "commondir").write_text(f"{self.main / '.git'}\n", encoding="utf-8")
+        (self.target / ".git").write_text(f"gitdir: {outside}\n", encoding="utf-8")
+
+        result = self.invoke(role="rescuer")
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Git directories must belong to the caller's repository", result.stderr)
+        self.assertFalse((self.target / ".agent-tmp").exists())
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(self.rows(), [])
+
+    def test_refuses_unregistered_checkout_pointing_to_task_git_directory(self):
+        impostor = self.root / "impostor"
+        impostor.mkdir()
+        shutil.copyfile(self.target / ".git", impostor / ".git")
+
+        result = self.invoke(role="rescuer", worktree=impostor)
+
+        self.assertEqual(result.returncode, 2, result.stderr)
+        self.assertIn("Git directory is registered to a different worktree", result.stderr)
+        self.assertFalse((impostor / ".agent-tmp").exists())
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(self.rows(), [])
 
     def test_refuses_caller_outside_a_git_checkout(self):
         # TMPDIR can put the fixture inside the workflow checkout.
@@ -406,10 +477,14 @@ class AgentRunTests(unittest.TestCase):
                 self.assertEqual(json.loads(result.stdout)["thread_id"], "fixture-codex")
                 call = self.call("builder", rescue=role == "rescuer")
                 self.assertEqual(call["provider"], "codex")
+                git_dir = pathlib.Path(self.git(self.target, "rev-parse", "--absolute-git-dir"))
+                roots = json.dumps([str(git_dir), str(self.main / ".git")])
                 self.assertEqual(call["args"], [
                     "exec", "--json", "--cd", str(self.target), "--sandbox", "workspace-write",
                     "-m", "fixture-model", "-c", "model_reasoning_effort=medium",
-                    "-c", "approval_policy=never", "-c", 'web_search="disabled"', "-",
+                    "-c", "approval_policy=never", "-c", 'web_search="disabled"',
+                    "-c", "sandbox_workspace_write.network_access=false",
+                    "-c", f"sandbox_workspace_write.writable_roots={roots}", "-",
                 ])
                 self.assertEqual(call["tmpdir"], str(self.target / ".agent-tmp"))
                 self.assertTrue(pathlib.Path(call["tmpdir"]).is_dir())
@@ -495,6 +570,7 @@ class AgentRunTests(unittest.TestCase):
         (self.target / "AGENTS.md").unlink()
         result = self.invoke(agent="builder")
         self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.git(self.target, "status", "--short"), " D AGENTS.md")
 
     def test_rescue_prompt_stops_at_the_next_level_two_heading(self):
         instructions = "Diagnose first.\n\n### Details\nReproduce it."
@@ -571,6 +647,7 @@ class AgentRunTests(unittest.TestCase):
                 if provider == "codex":
                     self.assertIn(f'web_search="{mode}"', call["args"])
                     self.assertIn("workspace-write", call["args"])
+                    self.assertFalse(any("writable_roots" in arg for arg in call["args"]))
                 else:
                     self.assertEqual(call["args"], [
                         "-p", "--output-format", "json", "--agent", "researcher", "--model",
@@ -611,6 +688,7 @@ class AgentRunTests(unittest.TestCase):
                     self.assertTrue(rest.startswith(CODEX_FIRST_LINE["builder"]))
                     self.assertIn("workspace-write", call["args"])
                     self.assertIn('web_search="disabled"', call["args"])
+                    self.assertFalse(any("writable_roots" in arg for arg in call["args"]))
                     self.assertTrue((self.target / ".agent-tmp" / "test-result.txt").is_file())
                 else:
                     self.assertEqual(call["args"], [
@@ -661,6 +739,66 @@ class AgentRunTests(unittest.TestCase):
         self.assertEqual(row["result"], "failed")
         for field in ("session_id", "tokens", "token_source"):
             self.assertEqual(row[field], UNAVAILABLE)
+
+    def assert_unclaimed_commit_rejected(self, provider, role, tokens):
+        result = self.invoke(provider, role=role, env={"FAKE_UNCLAIMED_COMMIT": "1",
+                                                     "FAKE_STATUS": "17"})
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("BLOCKED: files outside the claim for T-22:", result.stderr)
+        self.assertIn("unclaimed.txt", result.stderr)
+        self.assertEqual(self.git(self.target, "show", "HEAD:unclaimed.txt"), "fixture change")
+        row, = self.rows()
+        self.assertEqual((row["provider"], row["role"], row["result"], row["tokens"]),
+                         (provider, role, "rejected", tokens))
+
+    def test_codex_build_rejects_unclaimed_commit_using_callers_hook(self):
+        self.assert_unclaimed_commit_rejected("codex", "builder", "19")
+
+    def test_claude_rescue_rejects_unclaimed_commit_using_callers_hook(self):
+        self.assert_unclaimed_commit_rejected("claude", "rescuer", "30")
+
+    def test_missing_callers_hook_rejects_failed_agent_even_with_task_hook_present(self):
+        (self.lead / HOOK).unlink()
+        result = self.invoke(env={"FAKE_STATUS": "17"})
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn(f"no trusted claims hook at {self.lead / HOOK}", result.stderr)
+        self.assertEqual(self.rows()[0]["result"], "rejected")
+
+    def test_detached_worktree_after_failed_rescue_is_rejected(self):
+        result = self.invoke(role="rescuer", env={"FAKE_DETACH": "1", "FAKE_STATUS": "17"})
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("worktree must be on branch feat/T-22", result.stderr)
+        self.assertEqual(self.rows()[0]["result"], "rejected")
+
+    def test_range_uses_callers_head_pinned_before_agent_runs(self):
+        base = self.git(self.lead, "rev-parse", "HEAD")
+        claims = pathlib.Path(".workflow/claims.md")
+        (self.lead / claims).write_text("T-22 | tracked.txt, unclaimed.txt\n", encoding="utf-8")
+        self.git(self.lead, "add", claims)
+        self.git(self.lead, "commit", "-m", "Extend fixture claim")
+        expanded = self.git(self.lead, "rev-parse", "HEAD")
+        self.git(self.lead, "update-ref", "refs/heads/lead", base)
+
+        result = self.invoke(role="rescuer", env={"FAKE_MOVE_BASE": expanded,
+                                                  "FAKE_UNCLAIMED_COMMIT": "1"})
+
+        self.assertEqual(self.git(self.lead, "rev-parse", "HEAD"), expanded)
+        self.assertEqual(result.returncode, 3, result.stderr)
+        self.assertIn("BLOCKED: files outside the claim for T-22:", result.stderr)
+        self.assertEqual(self.rows()[0]["result"], "rejected")
+
+    def test_claimed_checkpoints_are_accepted_on_both_providers(self):
+        base = self.git(self.target, "rev-parse", "HEAD")
+        for provider, role in (("claude", "builder"), ("codex", "rescuer")):
+            with self.subTest(provider=provider, role=role):
+                agent = "builder" if provider == "claude" else None
+                result = self.invoke(provider, role=role, agent=agent, env={"FAKE_CHECKPOINTS": "1"})
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.git(self.target, "log", "--format=%s", f"{base}..HEAD"),
+                                 "second fixture checkpoint\nfirst fixture checkpoint")
+                self.assertEqual(self.git(self.target, "status", "--short"), "")
+                base = self.git(self.target, "rev-parse", "HEAD")
+        self.assertEqual([row["result"] for row in self.rows()], ["done", "done"])
 
     def test_codex_reviewer_can_use_detached_worktree_read_only(self):
         self.git(self.target, "checkout", "--detach")

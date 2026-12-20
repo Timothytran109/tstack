@@ -19,10 +19,11 @@ Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py &
   any helper the user runs directly, never read it. Helpers start from the files they are given.
 - Claims: before editing, read `.workflow/claims.md`; your task's files are listed under its ID. Need
   another file? If no other task claims it and it is outside the critical zones, edit it when
-  correctness needs it and list it under "Outside claim" with why; the lead extends the claim before
-  committing. Otherwise stop and report it as a blocker.
-- Branches: work on `feat/<task-id>`. Never commit or push to `main`. Commit only after the test command (Commands line) passes.
-  Codex helpers never stage or commit (the sandbox blocks writes to `.git`); the lead does it.
+  correctness needs it and list it under "Outside claim" with why. Leave it unstaged until the lead
+  extends the claim. Otherwise stop and report it as a blocker.
+- Branches: never commit or push to `main`. Builders and rescuers commit each verified checkpoint on
+  `feat/<task-id>` after the task's tests pass (use the Commands line when the task gives no focused
+  tests). Keep the hook enabled. Never amend, force a Git operation, push, or commit on another branch.
 - Critical zones (lead writes the spec, Sol builds, Claude reviews before merge; if Claude is
   unavailable, the user chooses a Codex review or waiting):
   `hooks/**`, `.githooks/**`, `install.sh`, `scripts/setup-claude-settings.py`,

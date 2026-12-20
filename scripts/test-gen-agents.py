@@ -105,6 +105,17 @@ class GeneratorTests(unittest.TestCase):
             self.assertIn("Write only under `docs/research/`.", agent)
             self.assertIn("Never edit code or run commands.", agent)
 
+    def test_builder_checkpoint_rules_match_across_providers(self):
+        claude = (ROOT / "agents/claude/builder.md").read_text(encoding="utf-8")
+        codex = (ROOT / "agents/codex/builder.toml").read_text(encoding="utf-8")
+        claude_rules = claude[claude.index("\n- Edit the files"):].strip()
+        codex_rules = codex[codex.index("\n- Edit the files"):codex.rindex("'''")].strip()
+        self.assertEqual(claude_rules, codex_rules)
+        for rule in ("Work on `feat/<task-id>`", "Commit the checkpoint only when they pass",
+                     "Keep the pre-commit hook enabled", "Never amend", "push, or commit on another branch",
+                     'under "Outside claim" with why and leave it unstaged'):
+            self.assertIn(rule, claude_rules)
+
 
 if __name__ == "__main__":
     unittest.main()

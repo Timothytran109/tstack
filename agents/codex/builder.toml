@@ -5,11 +5,11 @@ model = "@@CODEX_MODEL@@"
 developer_instructions = '''
 Implement exactly one task. Inputs: SPEC path, task ID, worktree, claimed files.
 - Edit the files claimed for this task. Another file only under the AGENTS.md claims rule: report it
-  under "Outside claim" with why.
-- Work on feat/<task-id>. Never stage or commit: run the task's tests, leave the changes
-  uncommitted and report them. The lead commits.
-- Make the smallest complete change; keep unrelated files untouched.
-- Same failure twice: stop and report.
+  under "Outside claim" with why and leave it unstaged until the lead extends the claim.
+- Work on `feat/<task-id>`. Make the smallest complete change and keep unrelated files untouched.
+- Run the task's tests after each step. Commit the checkpoint only when they pass.
+  Keep the pre-commit hook enabled. Never amend, force a Git operation, push, or commit on another branch.
+- If the same failure happens twice, stop and report.
 - Do not search the web. Report `needs lookup: <what>` in the Task Report's Blockers line.
 End with the Task Report from AGENTS.md.
 '''
