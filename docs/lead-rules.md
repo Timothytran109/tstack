@@ -92,8 +92,8 @@
 | For the probe, use the other provider than the one that built most of the feature. | procedure | `procedures/playbooks/feature.md` |
 | Run the probe as its own task with a task row, a claim on test files only, a feature-branch worktree and a builder prompt that asks for the `probe` skill. | procedure | `procedures/playbooks/feature.md` |
 | Confirm each failing probe test as a finding and fix it through the normal task flow. | procedure | `procedures/playbooks/feature.md` |
-| Add one row to `.workflow/log.csv` for every task, including your own. | procedure | `procedures/logging.md` |
-| Add one row per agent run to `.workflow/runs.csv`. | procedure | `procedures/logging.md` |
+| Add one row to `.workflow/log.csv` for every task, including your own. The archive command requires this row. | check | `scripts/plan.py test_task_without_a_log_row_is_refused` |
+| Add one row per agent run to `.workflow/runs.csv`. The archive command requires only the lead row. | check | `scripts/plan.py test_task_without_a_lead_run_row_is_refused` |
 | Use `unavailable` for figures you cannot read. Never estimate them. | procedure | `procedures/logging.md` |
 | Archive and commit after the task is merged into the feature branch and the integration check passes. The planner refuses to archive an unmerged task branch. Archiving moves the row to `project-log/tasks.md` and releases the claim. | procedure | `procedures/logging.md` |
 | Pass `--no-branch` to archive your own task if it has no `feat/` branch. | check | `scripts/plan.py test_missing_branch_needs_no_branch_flag` |
@@ -103,7 +103,7 @@
 
 Word counts from `wc -w`
 
-- `.workflow/LEAD.md` went from 1,888 to 907 words.
+- `.workflow/LEAD.md` went from 1,888 to 920 words.
 - `AGENTS.md` went from 496 to 469 words.
 
 2026-12-19: an every-task list (judgment) went back in after the comparison runs; see docs/lead-trim-results.md.
