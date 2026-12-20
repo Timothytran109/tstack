@@ -368,6 +368,38 @@ class Archive(unittest.TestCase):
         self.git("checkout", "-q", "feature/x")
         self.git("merge", "-q", "--no-ff", "-m", "merge", f"feat/{task}")
 
+    def test_builder_task_without_run_or_override_is_refused(self):
+        self.merged_branch("T-2")
+        self.claims.write_text(self.CLAIMS.replace("src/a.py", "a, b, c"), encoding="utf-8")
+        self.log.write_text("task_id,path,path_reason\nT-2,direct,no override: tiny\n"
+                            "T-3,single,override: tiny\n", encoding="utf-8")
+        with self.runs.open("a", encoding="utf-8") as runs:
+            runs.write("2026-12-20,T-2,reviewer,10\n2026-12-20,T-3,builder,10\n")
+        before = self.snapshot()
+        error = self.archive("T-2", status=2).stderr
+        self.assertIn("delegate", error)
+        self.assertIn("override: <reason>", error)
+        self.assertIn("path_reason", error)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_high_tier_needs_a_run_or_override_even_without_a_branch(self):
+        self.tasks.write_bytes(self.tasks.read_bytes().replace(b"T-1 | 1 |", b"T-1 | 2 |"))
+        before = self.snapshot()
+        self.assertIn("override:", self.archive("T-2", "--no-branch", status=2).stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_logged_override_allows_builder_task(self):
+        self.claims.write_text(self.CLAIMS.replace("src/a.py", "src/**"), encoding="utf-8")
+        self.log.write_text("task_id,path_reason\nT-2,override: small edit\n", encoding="utf-8")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_builder_and_rescuer_runs_allow_archive_without_override(self):
+        self.tasks.write_bytes(self.tasks.read_bytes().replace(b"| no |", b"| yes |"))
+        with self.runs.open("a", encoding="utf-8") as runs:
+            runs.write("2026-12-20,T-2,builder,10\n2026-12-20,T-3,rescuer,10\n")
+        for task in ("T-2", "T-3"):
+            self.assertIn("claim released", self.archive(task, "--no-branch").stdout)
+
     def test_merged_task_is_archived_and_claim_released(self):
         self.merged_branch("T-2")
         self.assertIn("claim released", self.archive("T-2").stdout)
