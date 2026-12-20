@@ -88,19 +88,36 @@ Models (optional; named models are binding):
 None.
 
 ## Relevant files
-Files the builder should read first, beyond the claimed ones (interfaces, callers, fixtures).
+- `scripts/telemetry.py` (`record-run` arguments, CSV headers), `.workflow/log.csv` and
+  `.workflow/runs.csv` (headers), `scripts/test-lead-rules.py` (how `check` rows are verified).
 
 ## Depends on
-Task IDs whose work this builds on, and what it uses from them. Mirror the Depends column in TASKS.md.
+- T-45 depends on T-43: the wording names T-43's refusal and its test names.
+- T-46 depends on T-43, T-44 and T-45: it runs the merged feature.
 
 ## Interfaces and contracts
-API shapes, schemas, file formats that other tasks depend on. Written before building.
+- The check reads `<root>/.workflow/log.csv` and `<root>/.workflow/runs.csv` with `csv.DictReader`.
+  A row counts when its `task_id` equals the task ID (and, in `runs.csv`, its `role` is `lead`).
+  A missing file or column counts as no row. Values are not checked.
+- The check runs only while the task is still in `TASKS.md`, after the branch checks and before any
+  write. Refusals exit 2 with `plan.py: <task-id>: ...; nothing changed` on stderr, as the other
+  `--archive` refusals do.
+- `agent-run.py`: exit 1 from `plan.py --brief --check` with `missing` lines on stdout stays "builder
+  brief is incomplete"; any other non-zero exit, or exit 1 with empty stdout, shows `plan.py`'s stderr.
 
 ## Tasks and claims
-Each task, the folders it claims, and which of them are critical zones.
+- T-43: `scripts/plan.py`, `scripts/test-plan.py`. Criteria 1-5. No critical zone.
+- T-44: `scripts/agent-run.py`, `scripts/test-agent-run.py`. Criterion 7. No critical zone.
+- T-45: both `LEAD.md` copies, `procedures/logging.md`, `docs/lead-rules.md`, `docs/decisions.md`.
+  Criteria 6, 8. No critical zone.
+- T-46: `docs/log-row-check-results.md`. Real-result check 1 and 2. No critical zone.
 
 ## Tests
-Test files or cases that prove the criteria, new or existing.
+- `scripts/test-plan.py` `Archive`: refusal without a `log.csv` row, refusal without a lead
+  `runs.csv` row (a builder row alone does not count), `unavailable` rows accepted, already archived
+  task without rows. Existing archive tests write both rows in `setUp`.
+- `scripts/test-agent-run.py`: `plan.py --brief --check` exit 1 with empty stdout shows its stderr.
+- `scripts/test-lead-rules.py` checks the new `check` row and the two `LEAD.md` copies.
 
 ## Threat model (critical only)
 What could go wrong, and which check catches it.
