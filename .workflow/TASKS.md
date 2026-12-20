@@ -6,3 +6,4 @@ Done when: the spec criteria the task covers (`criteria 1-3, 5` or `all criteria
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
+| T-40 | Probe pass on the LEAD.md trim feature (docs/specs/lead-trim.md) |  | 1 | no | | scripts | none | criteria 3-5, 8 probed; failing tests for real defects, or none found |
