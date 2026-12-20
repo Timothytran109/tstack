@@ -319,6 +319,8 @@ class Archive(unittest.TestCase):
     FINISHED = ("# Finished tasks\n\n| ID | What | Owner (provider/model/effort) | Folders | Zone | Done when |\n"
                 "|----|------|-------------------------------|---------|------|-----------|\n"
                 "| T-1 | old | lead | src/ | none | done |\n\nNotes stay here.\n")
+    LOG = "date,task_id,tokens_claude\n"
+    RUNS = "date,task_id,role,tokens\n"
     CLAIMS = "# Claims\nALWAYS | .workflow/HANDOFF.md, project-log/\nT-2 | src/a.py\nT-3 | src/b.py\n# T-2 | comment kept\n"
 
     def setUp(self):
@@ -335,6 +337,11 @@ class Archive(unittest.TestCase):
                               + "| T-3 | build b | T-2 | 1 | no | claude | src/ | none | tests pass |\n", encoding="utf-8")
         self.claims.write_text(self.CLAIMS, encoding="utf-8")
         self.finished.write_text(self.FINISHED, encoding="utf-8")
+        self.log = self.root / ".workflow" / "log.csv"
+        self.runs = self.root / ".workflow" / "runs.csv"
+        self.log.write_text(self.LOG + "2026-12-20,T-2,unavailable\n2026-12-20,T-3,unavailable\n", encoding="utf-8")
+        self.runs.write_text(self.RUNS + "2026-12-20,T-2,lead,unavailable\n2026-12-20,T-3,lead,unavailable\n",
+                             encoding="utf-8")
         self.git("init", "-q", "-b", "feature/x")
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "base")
@@ -350,7 +357,7 @@ class Archive(unittest.TestCase):
         return result
 
     def snapshot(self):
-        return [p.read_bytes() for p in (self.tasks, self.claims, self.finished)]
+        return [p.read_bytes() for p in (self.tasks, self.claims, self.finished, self.log, self.runs)]
 
     def merged_branch(self, task):
         self.git("checkout", "-q", "-b", f"feat/{task}")
@@ -439,6 +446,41 @@ class Archive(unittest.TestCase):
         shutil.rmtree(self.root / ".git")
         before = self.snapshot()
         self.assertIn("cannot run git", self.archive("T-2", "--no-branch", status=2).stderr)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_task_without_a_log_row_is_refused(self):
+        self.merged_branch("T-2")
+        self.log.write_text(self.LOG + "2026-12-20,T-3,unavailable\n", encoding="utf-8")
+        before = self.snapshot()
+        error = self.archive("T-2", status=2).stderr
+        self.assertIn(".workflow/log.csv", error)
+        self.assertIn("procedures/logging.md", error)
+        self.assertEqual(self.snapshot(), before)
+        self.log.unlink()
+        self.assertIn(".workflow/log.csv", self.archive("T-2", status=2).stderr)
+        self.assertEqual([p.read_bytes() for p in (self.tasks, self.claims, self.finished)], before[:3])
+
+    def test_task_without_a_lead_run_row_is_refused(self):
+        self.merged_branch("T-2")
+        self.runs.write_text(self.RUNS + "2026-12-20,T-2,builder,100\n2026-12-20,T-3,lead,unavailable\n",
+                             encoding="utf-8")
+        before = self.snapshot()
+        error = self.archive("T-2", status=2).stderr
+        self.assertIn(".workflow/runs.csv", error)
+        self.assertIn("telemetry.py record-run --role lead", error)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_rows_of_unavailable_figures_count_as_logged(self):
+        self.merged_branch("T-2")
+        self.assertIn("claim released", self.archive("T-2").stdout)
+
+    def test_already_archived_task_without_rows_is_a_no_op(self):
+        self.merged_branch("T-2")
+        self.archive("T-2")
+        self.log.write_text(self.LOG, encoding="utf-8")
+        self.runs.write_text(self.RUNS, encoding="utf-8")
+        before = self.snapshot()
+        self.assertIn("already archived", self.archive("T-2").stdout)
         self.assertEqual(self.snapshot(), before)
 
     def test_unknown_task(self):
