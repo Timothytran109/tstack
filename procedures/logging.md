@@ -4,8 +4,9 @@ Every task gets a log row, including ones you did yourself.
 
 Add one row to `.workflow/log.csv` on the feature branch. Write `unavailable` for any number you
 cannot read; never estimate it. Fill `defects_later` when one is found. No secrets or real data, and
-no commas inside a field. `path` and `path_reason` come from `plan.py` (direct, single, parallel or
-dependency, and its reason). `tests` is your own test run; `verdict` is the AI review only.
+no commas inside a field. Copy `path` (direct, single, parallel or dependency) and `path_reason` from
+`plan.py`. If you do a builder-path task yourself, put `override: <reason>` in `path_reason` and
+keep the planned `path`. `tests` is your own test run. `verdict` is the AI review only.
 
 Also add one row to `.workflow/runs.csv` per agent run (lead, builder, reviewer, rescuer; a retry is a
 new row with the next `attempt`). `agent-run.py` writes the row for runs it starts. For other runs use
@@ -47,9 +48,12 @@ For `route.py` in the desktop app, pass the same figures with `--claude-5h-left`
 
 After a task is merged into the feature branch and the integration check passes, run
 `plan.py --archive <task-id>` and commit. The command refuses a task without a row in
-`.workflow/log.csv` or without a lead row in `.workflow/runs.csv`. A row with `unavailable` for all
-figures counts as logged. There is no flag to skip this check.
+`.workflow/log.csv` or without a lead row in `.workflow/runs.csv`. For a builder path, it also
+requires a builder or rescuer run for the task, or a `path_reason` starting with `override:`.
+It computes the path from the task row and claims. A row with `unavailable` for all figures counts
+as logged. There is no flag to skip these checks.
 
 Add `--no-branch` for your own task without a `feat/` branch. The command moves the row to
 `project-log/tasks.md` and releases the claim. Archive one task at a time.
 Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md`, then overwrite `HANDOFF.md`.
+Name the PR in `HANDOFF.md` as "open for review". Omit merge status.

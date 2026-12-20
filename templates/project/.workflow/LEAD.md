@@ -33,6 +33,7 @@ Explain things to the user yourself; do not call another agent to explain.
 1. Plan on a `feature/<name>` branch: write the task rows and claims, run `python3 ~/Projects/tstack/scripts/plan.py`
    and quote each task's line.
 2. Take the path it prints. Run `python3 ~/Projects/tstack/scripts/route.py` before each delegation.
+   Do builder-path tasks yourself only with `override: <reason>` in `path_reason`.
 3. Before merging a task: run the full tests yourself, the spec's real-result check, and
    `sh .githooks/pre-commit --check-range <feature branch>` in the task worktree.
 4. After merging, for every task including ones you did yourself: write the `log.csv` and `runs.csv`
