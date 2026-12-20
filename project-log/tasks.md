@@ -43,3 +43,5 @@
 | T-40 | Probe pass on the LEAD.md trim feature (docs/specs/lead-trim.md) |  | scripts | none | criteria 3-5, 8 probed; failing tests for real defects, or none found |
 | T-41 | Every-task list: logging and archive apply to direct tasks too (docs/specs/lead-trim.md) |  | .workflow templates docs | none | criteria 6, 7; full tests pass; rerun of the 2 new Claude runs |
 | T-42 | Brief missing check from plan.py inputs, probe finding (docs/specs/lead-trim.md) |  | scripts | none | criterion 5; T-40 probe tests pass; full tests pass |
+| T-43 | Archive refuses a task with no log rows (docs/specs/log-row-check.md) | claude opus (lead) | scripts | none | criteria 1-5; full tests pass |
+| T-44 | agent-run.py shows plan.py stderr on a crash (docs/specs/log-row-check.md) | claude opus (lead) | scripts | none | criterion 7; full tests pass |
