@@ -196,6 +196,76 @@ class Plan(unittest.TestCase):
                       self.run_plan("--root", str(root), "--brief", "T-3").stdout.splitlines())
         self.assertIn("T-9: not in TASKS.md", self.run_plan("--root", str(root), "--brief", "T-9", status=2).stderr)
 
+    def brief_check_project(self):
+        root, _ = self.project()
+        self.tasks.write_text(HEADER + "| T-1 | docs/specs/cart.md | | 2 | no | | | | criterion 1 |\n",
+                              encoding="utf-8")
+        self.claims.write_text("T-1 | src/cart.py\n", encoding="utf-8")
+        return root
+
+    def test_brief_check_is_silent_for_a_complete_brief(self):
+        root = self.brief_check_project()
+        result = self.run_plan("--root", str(root), "--brief", "T-1", "--check")
+        self.assertEqual((result.stdout, result.stderr), ("", ""))
+
+    def test_brief_check_lists_missing_sections_and_test_command(self):
+        root = self.brief_check_project()
+        (root / "docs/specs/cart.md").write_text(
+            "## Relevant files\n\n## Acceptance criteria\n\n## Tests\n", encoding="utf-8")
+        agents = root / "AGENTS.md"
+        for content in ("# Rules\n", "Commands: test `   `\n", "Commands: test `<TEST_CMD>`\n"):
+            with self.subTest(content=content):
+                agents.write_text(content, encoding="utf-8")
+                result = self.run_plan("--root", str(root), "--brief", "T-1", "--check", status=1)
+                self.assertEqual(result.stdout.splitlines(), [
+                    "Relevant files (read these first): missing",
+                    "missing",
+                    "Tests: run `missing` before you report.",
+                    "Spec tests: missing",
+                ])
+                self.assertEqual(result.stderr, "")
+
+    def test_brief_check_lists_missing_spec_and_agents(self):
+        root = self.brief_check_project()
+        (root / "docs/specs/cart.md").unlink()
+        (root / "AGENTS.md").unlink()
+        for spec in ("docs/specs/cart.md", ""):
+            with self.subTest(spec=spec):
+                self.tasks.write_text(HEADER + f"| T-1 | cart {spec} | | 2 | no | | | | |\n", encoding="utf-8")
+                result = self.run_plan("--root", str(root), "--brief", "T-1", "--check", status=1)
+                spec_line = ("Spec: docs/specs/cart.md (missing: file not found)" if spec else
+                             "Spec: missing (put the spec path in the What column)")
+                self.assertEqual(result.stdout.splitlines(), [
+                    spec_line,
+                    "Relevant files (read these first): missing",
+                    "missing",
+                    "Tests: run `missing (no AGENTS.md)` before you report.",
+                    "Spec tests: missing",
+                ])
+
+    def test_brief_check_lists_uncovered_criteria(self):
+        root = self.brief_check_project()
+        spec = root / "docs/specs/cart.md"
+        spec.write_text(spec.read_text(encoding="utf-8").replace(
+            "1. Totals add up.", "1. Totals add up.\n2. Taxes are included."), encoding="utf-8")
+        result = self.run_plan("--root", str(root), "--brief", "T-1", "--check", status=1)
+        self.assertEqual(result.stdout, "Criteria coverage: missing: docs/specs/cart.md criteria 2 are in no task's "
+                         "Done when column; add them to a task\n")
+
+    def test_brief_check_accepts_missing_as_spec_prose(self):
+        root = self.brief_check_project()
+        (root / "docs/specs/cart.md").write_text(
+            "## Relevant files\nmissing\n\n## Acceptance criteria\n1. Totals add up.\nmissing\n\n"
+            "## Tests\nmissing: values are rejected\n", encoding="utf-8")
+        result = self.run_plan("--root", str(root), "--brief", "T-1", "--check")
+        self.assertEqual((result.stdout, result.stderr), ("", ""))
+
+    def test_brief_check_reports_plan_errors(self):
+        root = self.brief_check_project()
+        result = self.run_plan("--root", str(root), "--brief", "T-9", "--check", status=2)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(result.stderr, "plan.py: T-9: not in TASKS.md\n")
+
     def test_refuses_to_plan_or_brief_from_a_task_branch(self):
         root, _ = self.project()
         self.write([("T-1", "", 2, "no")], {"T-1": "a/**"})
