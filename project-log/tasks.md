@@ -58,3 +58,4 @@
 | T-55 | Install Codex deny rules and document permissions (docs/specs/permission-parity.md) | codex sol high | install.sh | permissions | criteria 5-8, 10 |
 | T-56 | Record integration evidence and decisions (docs/specs/permission-parity.md) | Codex lead | docs/permission-parity-results.md | none | criteria 1-10 and smoke results |
 | T-57 | Clarify review findings and checkpoint scope (docs/specs/permission-parity.md) | Codex lead | docs | none | criteria 3, 6, 8 |
+| T-58 | Probe integrated permission parity (docs/specs/permission-parity.md) | claude sonnet medium | scripts | none | all criteria probed using fixtures only |

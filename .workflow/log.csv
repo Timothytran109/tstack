@@ -55,3 +55,4 @@ date,task_id,tier,builder,reviewer,tokens_claude,tokens_codex,tokens_copilot,min
 2026-12-20,T-55,2,codex sol high,claude sonnet high,unavailable,3522437,unavailable,9,0,PASS-WITH-NOTES,,0,unavailable,unavailable,40,6,dependency,critical; after T-53,pass 204,2026-12-20T23:12:11Z,2026-12-20T23:20:42Z,511,532
 2026-12-20,T-56,1,codex (lead),none,unavailable,unavailable,unavailable,2,0,none,,0,unavailable,unavailable,5,1,direct,tier 1; two named files,pass 214,2026-12-20T23:21:06Z,2026-12-20T23:22:42Z,96,unavailable
 2026-12-20,T-57,1,codex (lead),none,unavailable,unavailable,unavailable,2,0,none,,0,unavailable,unavailable,6,1,direct,tier 1; two named files,pass 214,2026-12-20T23:20:45Z,2026-12-20T23:22:43Z,118,unavailable
+2026-12-20,T-58,1,claude sonnet medium (probe),none,2129503,unavailable,unavailable,6,0,none,,0,unavailable,unavailable,5,1,direct,tier 1; two named files; delegated for cross-provider probe,pass 214,2026-12-20T23:22:43Z,2026-12-20T23:28:21Z,338,318
