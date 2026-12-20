@@ -93,12 +93,14 @@
 | Run the probe as its own task with a task row, a claim on test files only, a feature-branch worktree and a builder prompt that asks for the `probe` skill. | procedure | `procedures/playbooks/feature.md` |
 | Confirm each failing probe test as a finding and fix it through the normal task flow. | procedure | `procedures/playbooks/feature.md` |
 | Add one row to `.workflow/log.csv` for every task, including your own. The archive command requires this row. | check | `scripts/plan.py test_task_without_a_log_row_is_refused` |
-| Add one row per agent run to `.workflow/runs.csv`. The archive command requires only the lead row. | check | `scripts/plan.py test_task_without_a_lead_run_row_is_refused` |
+| Add one row per agent run to `.workflow/runs.csv`. The archive command requires a lead row for every task. | check | `scripts/plan.py test_task_without_a_lead_run_row_is_refused` |
+| To archive a task on a builder path, record a builder or rescuer run for the task, or log `override: <reason>` in `path_reason` if you do it yourself. The planner uses the task row and claims to determine the path. | check | `scripts/plan.py test_builder_task_without_run_or_override_is_refused` |
 | Use `unavailable` for figures you cannot read. Never estimate them. | procedure | `procedures/logging.md` |
 | Archive and commit after the task is merged into the feature branch and the integration check passes. The planner refuses to archive an unmerged task branch. Archiving moves the row to `project-log/tasks.md` and releases the claim. | procedure | `procedures/logging.md` |
 | Pass `--no-branch` to archive your own task if it has no `feat/` branch. | check | `scripts/plan.py test_missing_branch_needs_no_branch_flag` |
 | Archive one task at a time. | procedure | `procedures/logging.md` |
 | Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md` before overwriting it. | procedure | `procedures/logging.md` |
+| Name the PR in `HANDOFF.md` as "open for review" and omit merge status. | procedure | `procedures/logging.md` |
 | After two failures or about 2x the estimate, follow the rescue procedure and use one rescue by the other provider. | procedure | `procedures/rescue.md` |
 
 Word counts from `wc -w`

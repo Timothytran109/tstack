@@ -2,6 +2,9 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-20: visible path override
+- The lead can handle a builder-path task directly if it records `override: <reason>` in `path_reason`. The archive check uses the planned path so the decision stays visible in the log. Handoffs name the PR as "open for review" and omit merge status because it can change after the handoff is written.
+
 ## 2026-12-18: rename to tstack
 - 2026-12-18: The repo and its folder are renamed `tstack` (from `Multiagent-workflow`), Tim's choice. Live files point to `~/Projects/tstack`; old reports, logs, specs and the Phase 7 harness keep the old name as history.
 
