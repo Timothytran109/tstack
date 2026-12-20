@@ -52,3 +52,4 @@
 | T-49 | Check builder paths at archive (docs/specs/path-override.md) | Codex lead | scripts | none | criteria 1-4, 7 |
 | T-51 | Record archive smoke results (docs/specs/path-override.md) | Codex lead | docs | none | criteria 1-3, 7 and real-result check |
 | T-50 | Document path overrides and handoff wording (docs/specs/path-override.md) | codex sol medium | docs, procedures, .workflow, templates | none | criteria 5-7 |
+| T-52 | Probe visible path override (docs/specs/path-override.md) | claude sonnet medium | scripts | none | all criteria probed, retain only failing defect tests |

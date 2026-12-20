@@ -4,4 +4,3 @@
 # Example:
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
-T-52 | scripts/test-plan.py
