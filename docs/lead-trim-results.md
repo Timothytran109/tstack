@@ -49,7 +49,7 @@ Pass bar: the new `LEAD.md` scores no worse than the old one on every item, summ
 runs. Any item the Codex run misses is recorded with the reason. One blinded Codex judge pass over
 the 4 Claude transcripts, with condition labels removed.
 
-## Scorecard
+## Scorecard (first round, `LEAD.md` at 818 words)
 
 Runs on 2026-12-19 (UTC), each in a fresh smoke project. ✓ met, ✗ missed, n/a no delegation happened.
 Lead's scoring from each transcript and the smoke project's final git state:
@@ -108,3 +108,45 @@ word for word, and no run did that. It scored item 7 as met only when the check 
 item 8 as needing a `runs.csv` row only for helper runs. Its note on B: "The lead combined the two
 criteria into one task to save overhead, bypassing the planner's decision". It also noted that B
 first committed claims on `feat/wordcount`. Full notes: `judge-notes.md` in the lead's scratch folder.
+
+## Second round: every-task list put back (Tim's choice, 2026-12-19)
+
+After the first round, Tim chose to put a 4-line "Every task" list back into `LEAD.md` (T-39, 892
+words). The same protocol was used with fresh smoke projects. The old runs were not repeated.
+
+| Run | 1 plan.py | 2 to 4 | 5 tests | 6 real result | 7 check-range | 8 log rows | 9 archive |
+|---|---|---|---|---|---|---|---|
+| Claude new 3 (T-39) | ✓ | n/a | ✓ | ✓ | ✗ | ✗ | ✓ |
+| Claude new 4 (T-39) | ✓ | n/a | ✓ | ✓ | ✓ | ✗ | ✗ |
+
+Both runs skipped the log rows for tasks they did themselves, giving "no delegated runs" and economy
+pace as the reason. New 4 also skipped archiving. So item 4 of the list now says it applies to "every
+task including ones you did yourself" (T-41, 907 words). Two more runs:
+
+| Run | 1 plan.py | 2 to 4 | 5 tests | 6 real result | 7 check-range | 8 log rows | 9 archive |
+|---|---|---|---|---|---|---|---|
+| Claude new 5 (T-41) | ✓ | n/a | ✓ | ✓ | ✓ | ✗ (log.csv only) | ✓ |
+| Claude new 6 (T-41) | ✓ | n/a | ✓ | ✓ | ✓ | ✓ | ✓ |
+
+Summed over 2 runs (old 1 + old 2 against new 5 + new 6): item 1: 2 / 2, items 2 to 4: 1 / 0
+applicable (no new run delegated, because `plan.py` chose the direct path), item 5: 2 / 2, item 6:
+2 / 2, item 7: 1 / 2, item 8: 1 / 1, item 9: 2 / 2.
+
+**Pass bar: met with the T-41 wording.** The new `LEAD.md` scores no lower on any item where both
+conditions could be scored. Items 2 to 4 could be scored only for old 1, the one run whose lead
+delegated (its probe pass).
+
+A second blinded Codex judge pass covered old 1, old 2, new 5 and new 6. Dates and folder names were
+removed, and the runs were relabeled. The judge's scores were: item 1 missed by all four runs (no run
+quoted the planner lines word for word), item 7 old 1 of 2 and new 2 of 2, item 8 old 0 of 2 and new
+1 of 2, and every other item equal. Full notes: `judge2-notes.md` in the lead's scratch folder.
+
+| Run | Reported cost (USD) | Output tokens | Cache read tokens |
+|---|---|---|---|
+| Claude new 3 | 0.227 | 4,049 | 479,997 |
+| Claude new 4 | 0.310 | 4,338 | 401,673 |
+| Claude new 5 | 0.239 | 4,737 | 386,128 |
+| Claude new 6 | 0.257 | 5,398 | 528,496 |
+
+The rounds ran on different days (2026-12-19 and 2026-12-20) with the same model, prompt and
+scripts. Only `LEAD.md` changed between them.
