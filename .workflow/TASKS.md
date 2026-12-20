@@ -6,5 +6,4 @@ Done when: the spec criteria the task covers (`criteria 1-3, 5` or `all criteria
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
-| T-45 | Name the archive refusal in LEAD.md, logging.md, lead-rules.md; decision entry (docs/specs/log-row-check.md) | T-43 | 1 | no | per plan.py | .workflow templates procedures docs | none | criteria 6, 8; full tests pass |
 | T-46 | Real-result check and delegation smoke test results (docs/specs/log-row-check.md) | T-43, T-44, T-45 | 1 | no | claude opus (lead) | docs | none | criterion 8; real-result checks 1 and 2 |
