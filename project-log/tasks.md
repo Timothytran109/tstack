@@ -59,3 +59,6 @@
 | T-56 | Record integration evidence and decisions (docs/specs/permission-parity.md) | Codex lead | docs/permission-parity-results.md | none | criteria 1-10 and smoke results |
 | T-57 | Clarify review findings and checkpoint scope (docs/specs/permission-parity.md) | Codex lead | docs | none | criteria 3, 6, 8 |
 | T-58 | Probe integrated permission parity (docs/specs/permission-parity.md) | claude sonnet medium | scripts | none | all criteria probed using fixtures only |
+| T-59 | Refresh Playwright CLI pin (docs/specs/playwright-cli-0.1.27.md) | Codex lead | skills, SETUP.md | none | criteria 1-2 |
+| T-60 | Record desktop approval observation (docs/specs/playwright-cli-0.1.27.md) | Codex lead | docs | none | criterion 2 and observed permission results |
+| T-61 | Probe Playwright pin consistency (docs/specs/playwright-cli-0.1.27.md) | claude sonnet medium | scripts | none | all criteria probed |

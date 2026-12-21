@@ -54,7 +54,7 @@ The `spec` skill needs Matt Pocock's `grilling` skill in both tools. In Claude C
 Claude Code and `$spec` in Codex; each says whether `grilling` is available.
 
 The playbooks use Matt Pocock's `tdd` and `diagnosing-bugs` skills from the same plugin.
-For UI work, install the Playwright CLI once per machine: `npm install -g @playwright/cli@0.1.26`.
+For UI work, install the Playwright CLI once per machine: `npm install -g @playwright/cli@0.1.27`.
 Copied skills keep their upstream license and an `UPSTREAM.md` with the source and commit.
 `python3 scripts/check-upstream.py` says whether any copied skill has a newer upstream version; it
 changes nothing. Update a copy only through a reviewed PR.

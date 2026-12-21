@@ -99,24 +99,21 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - First real project: "maybe", none chosen.
 
 ## Next steps
-1. Run one small feature in a desktop Codex lead session with **Approve for me**, and record what it
-   approved, blocked and asked about in the [permission parity results](permission-parity-results.md).
-   A candidate: the pinned Playwright CLI update from 0.1.26 to 0.1.27 (`check-upstream.py` reports it).
-2. **Phase 6:** use the workflow on a real project; log every task.
-3. Windows PC: the rename steps from `SETUP.md`, then the full test command once, including the Codex
+1. **Phase 6:** use the workflow on a real project; log every task.
+2. Windows PC: the rename steps from `SETUP.md`, then the full test command once, including the Codex
    rules and lead profile.
-4. One Claude researcher run with live search (needs the user's approval in chat).
-5. Check that Matt Pocock's plugin is installed in Codex (the `spec` skill needs `grilling`).
-6. **Later:** hook hardening (the range check cannot see every change to shared Git data); fix the
+3. One Claude researcher run with live search (needs the user's approval in chat).
+4. Check that Matt Pocock's plugin is installed in Codex (the `spec` skill needs `grilling`).
+5. **Later:** hook hardening (the range check cannot see every change to shared Git data); fix the
    hardcoded path; test Copilot as builder or reviewer; try gstack `/qa-only` once on a real web or
    API project; research more skills (only for recurring problems) and Graphify (low priority); the
    chatroom planner; Phase 7B (Sol and Sonnet alone with the scope rule on seaborn and sphinx); review
    the probe after 3 to 5 features; the deferred lead checks (critical tasks at least tier 2, no
    Haiku for critical tasks, a cross-provider review for tier 2 own-provider tasks; see the
    [lead trim spec](specs/lead-trim.md)).
-7. Check the README charts on GitHub, and the T-3 "allow" rules in `~/.codex/rules/default.rules`
+6. Check the README charts on GitHub, and the T-3 "allow" rules in `~/.codex/rules/default.rules`
    (both unverified).
-8. Start a usage-tracking project with a ccusage chart.
+7. Start a usage-tracking project with a ccusage chart.
 
 ## File index
 Repo `Timothytran109/tstack` (branch `main`):

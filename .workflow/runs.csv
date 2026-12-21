@@ -108,3 +108,7 @@ date,task_id,role,agent,attempt,minutes,tokens,result,started_at,ended_at,second
 2026-12-20,T-57,lead,codex,1,1,unavailable,done,2026-12-20T23:20:45Z,2026-12-20T23:22:43Z,118,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
 2026-12-20,T-58,builder,claude,1,5,2129503,done,2026-12-20T23:22:53Z,2026-12-20T23:28:11Z,318,claude,sonnet,medium,e042e1b3-02e0-47f9-8187-ac5d166be3a1,46,1982297,115943,31217,19103,claude-json
 2026-12-20,T-58,lead,codex,1,5,unavailable,done,2026-12-20T23:22:43Z,2026-12-20T23:28:21Z,338,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-21,T-59,lead,codex,1,3,unavailable,done,2026-12-21T02:07:02Z,2026-12-21T02:10:07Z,185,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-21,T-60,lead,codex,1,1,unavailable,done,2026-12-21T02:10:12Z,2026-12-21T02:11:34Z,82,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-21,T-61,builder,claude,1,0,137367,done,2026-12-21T02:11:45Z,2026-12-21T02:12:03Z,18,claude,sonnet,medium,7ac62c13-2a72-4470-8cef-fc9ab40434c5,10,107082,28566,1709,142,claude-json
+2026-12-21,T-61,lead,codex,1,1,unavailable,done,2026-12-21T02:11:35Z,2026-12-21T02:13:12Z,97,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
