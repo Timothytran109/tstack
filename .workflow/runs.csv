@@ -95,3 +95,16 @@ date,task_id,role,agent,attempt,minutes,tokens,result,started_at,ended_at,second
 2026-12-20,T-50,lead,codex,1,4,unavailable,done,2026-12-20T21:51:29Z,2026-12-20T21:55:39Z,250,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
 2026-12-20,T-52,builder,claude,1,1,353608,done,2026-12-20T21:55:48Z,2026-12-20T21:56:51Z,63,claude,sonnet,medium,34ec423d-5fd0-4b0f-807e-bd8444a09e69,18,302639,44425,6526,2675,claude-json
 2026-12-20,T-52,lead,codex,1,1,unavailable,done,2026-12-20T21:55:40Z,2026-12-20T21:57:03Z,83,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-20,T-53,lead,codex,1,3,unavailable,done,2026-12-20T23:08:19Z,2026-12-20T23:12:09Z,230,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-20,T-54,builder,codex,1,5,2076832,done,2026-12-20T23:12:21Z,2026-12-20T23:17:53Z,332,codex,gpt-6.2-sol,high,01a295ba-450c-7482-ab59-144ed7f51b4d,2052313,1975040,0,24519,11839,codex-rollout
+2026-12-20,T-55,builder,codex,1,5,3522437,done,2026-12-20T23:12:22Z,2026-12-20T23:18:05Z,343,codex,gpt-6.2-sol,high,01a295ba-485e-70e3-b7a7-c2d8436bfff7,3501623,3413504,0,20814,8080,codex-rollout
+2026-12-20,T-55,reviewer,claude,1,1,200844,done,2026-12-20T23:18:28Z,2026-12-20T23:19:41Z,73,claude,sonnet,high,ca592ebc-8292-4bb4-bafe-56d6d117d555,12,150144,41038,9650,6426,claude-json
+2026-12-20,T-54,verifier,claude,1,1,314259,done,2026-12-20T23:18:25Z,2026-12-20T23:20:13Z,108,claude,sonnet,high,aad84160-3012-4226-9d9e-7230fd4579cb,22,265099,43448,5690,893,claude-json
+2026-12-20,T-54,reviewer,claude,1,1,314729,done,2026-12-20T23:18:24Z,2026-12-20T23:20:15Z,111,claude,sonnet,high,7c48ab23-b42a-464f-b4ee-85a38654e9e9,12,230991,69687,14039,10738,claude-json
+2026-12-20,T-55,verifier,claude,1,1,307746,done,2026-12-20T23:18:24Z,2026-12-20T23:20:20Z,116,claude,sonnet,high,b50c8bc1-6f6c-4c21-b46b-de950aa6c105,22,261978,38759,6987,1866,claude-json
+2026-12-20,T-54,lead,codex,1,8,unavailable,done,2026-12-20T23:12:10Z,2026-12-20T23:20:41Z,511,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-20,T-55,lead,codex,1,8,unavailable,done,2026-12-20T23:12:11Z,2026-12-20T23:20:42Z,511,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-20,T-56,lead,codex,1,1,unavailable,done,2026-12-20T23:21:06Z,2026-12-20T23:22:42Z,96,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-20,T-57,lead,codex,1,1,unavailable,done,2026-12-20T23:20:45Z,2026-12-20T23:22:43Z,118,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-20,T-58,builder,claude,1,5,2129503,done,2026-12-20T23:22:53Z,2026-12-20T23:28:11Z,318,claude,sonnet,medium,e042e1b3-02e0-47f9-8187-ac5d166be3a1,46,1982297,115943,31217,19103,claude-json
+2026-12-20,T-58,lead,codex,1,5,unavailable,done,2026-12-20T23:22:43Z,2026-12-20T23:28:21Z,338,codex,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable

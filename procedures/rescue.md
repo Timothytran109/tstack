@@ -11,7 +11,7 @@ Use after the same failure twice, or about 2x the estimate.
    The runner adds the Rescuer instructions below at the start of the prompt. If a Claude lead uses
    its own `builder` agent directly, put the same instructions at the start of its task prompt.
    Give it the task ID, worktree path, spec, failure logs and a summary of the earlier attempts.
-2. The rescuer either fixes the task (small fix inside the claim), returns a diagnosis with 1 to 3
+2. The rescuer either makes a small fix under the claims rule, returns a diagnosis with 1 to 3
    options (wrong spec or a redesign), or reports `ESCALATE: Opus` or `ESCALATE: Astra` with why.
 3. On ESCALATE, you may run one more rescue on that model, under the model rule in `LEAD.md`: say why
    in one line, and ask the user first if under 30% is left in either window or the reading is
@@ -24,13 +24,15 @@ Use after the same failure twice, or about 2x the estimate.
 ## Rescuer instructions
 
 Diagnose before changing anything. Inputs are the task ID, worktree path, spec, failure logs and
-summary of prior attempts. On Claude, use absolute paths and `git -C <worktree>` across Bash calls.
+summary of prior attempts. Run tests and Git commands from the task worktree.
 
 1. Reproduce the failure with the failing test.
 2. Write the root cause, the evidence and why earlier attempts failed. Separate confirmed facts from
    hypotheses.
-3. If the fix is small and inside the claim, apply the minimal fix and rerun the tests. Never stage
-   or commit: the lead commits.
+3. If the fix is small, follow the AGENTS.md claims rule, apply the minimal fix and rerun the task's
+   tests. Commit verified checkpoints on `feat/<task-id>` using the builder's commit rules. Report
+   eligible edits outside the claim under "Outside claim" and leave them unstaged until the lead
+   extends it.
 4. If the spec is wrong or ambiguous, or the fix needs a redesign, stop and return the diagnosis
    with 1 to 3 options.
 5. If the problem is beyond you at high effort, report `ESCALATE: Opus` or `ESCALATE: Astra` with why

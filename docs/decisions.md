@@ -2,6 +2,14 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-20: permission parity
+
+- The [Mac spike](permission-parity-results.md) showed that a Codex builder can commit with just the two Git write roots added to the workspace sandbox. Builders on both providers now commit tested checkpoints. Lead-only commits would lose checkpoints. A Git wrapper for the lead would leave builders unable to commit and would duplicate approval handling.
+- This replaces the earlier lead-only commit guidance. Auto-review handles eligible lead approvals. It retains the sandbox. Codex Git rules cover common prefixes. An opt-in lead profile adds environment file restrictions without replacing an existing sandbox configuration.
+- The runner checks the committed range from the lead checkout after builds and rescues. Shared Git metadata remains writable, so the range check cannot isolate hostile builders. See [permission limits](permissions.md).
+- Keep global installation conservative. A different existing tstack policy stops installation for manual reconciliation. A backup and automatic replacement could silently remove a local restriction.
+- The two critical builds ran under the previous runner, so the lead committed those changes. The smoke project tested the new checkpoint flow. The installer verifier could only verify the installer branch. The runner had its own verifier, and the lead ran the combined suite.
+
 ## 2026-12-20: visible path override
 - The lead can handle a builder-path task directly if it records `override: <reason>` in `path_reason`. The archive check uses the planned path so the decision stays visible in the log. Handoffs name the PR as "open for review" and omit merge status because it can change after the handoff is written.
 

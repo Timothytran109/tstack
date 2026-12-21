@@ -2,6 +2,7 @@
 # Usage:
 #   ./install.sh global [--copy] [--dry-run]   install agents (~/.claude, ~/.codex)
 #                                            and skills (~/.claude/skills, ~/.agents/skills)
+#                                            and Codex permissions (~/.codex)
 #   ./install.sh project <dir> [--dry-run]     add templates and git hooks to a project repo
 #   ./install.sh update <dir> [--dry-run]      update an installed project
 # Skills and Claude agents are symlinked (copied automatically on Windows).
@@ -137,6 +138,23 @@ install_agents() {
       place "$src" "$dst/${src##*/}"
     fi
   done
+}
+
+install_codex_permissions() {
+  local rules="$HOME/.codex/rules/tstack.rules" profile="$HOME/.codex/tstack-lead.config.toml"
+  local src dst COPY=1
+  for dst in "$rules" "$profile"; do
+    case "$dst" in
+      "$rules") src="$ROOT/config/codex-tstack.rules" ;;
+      *) src="$ROOT/config/codex-tstack-lead.toml" ;;
+    esac
+    if [ -L "$dst" ] || { [ -e "$dst" ] && ! cmp -s "$src" "$dst"; }; then
+      printf 'Cannot install over %s. Move or reconcile it with %s, then rerun.\n' "$dst" "$src" >&2
+      return 1
+    fi
+  done
+  place "$ROOT/config/codex-tstack.rules" "$rules"
+  place "$ROOT/config/codex-tstack-lead.toml" "$profile"
 }
 
 update_workflow_file() {
@@ -343,6 +361,8 @@ update_project() {
 
 case "$MODE" in
   global)
+    echo "Codex permissions -> $HOME/.codex"
+    install_codex_permissions
     echo "Claude agents -> $HOME/.claude/agents"
     install_agents claude md software-engineer.md data-engineer.md rescuer.md
     echo "Codex agents -> $HOME/.codex/agents"
@@ -358,6 +378,7 @@ case "$MODE" in
     if [ "$DRY" = "1" ]; then echo "Dry run: nothing was changed."; fi
     echo "Next: merge config/claude-settings-snippet.json into ~/.claude/settings.json by hand"
     echo "(it pins the default model to sonnet and denies --no-verify and .env reads)."
+    echo "Codex lead: use codex --profile tstack-lead. See SETUP.md for sandbox compatibility."
     ;;
   project)
     [ -n "$TARGET" ] || { echo "usage: ./install.sh project <dir>"; exit 1; }

@@ -65,6 +65,12 @@ and the retry rule.
 Fix any `missing` line before you hand off; `agent-run.py` refuses a builder brief that has one.
 Run every delegated build through `agent-run.py`.
 
+Builders and rescuers on both providers commit each checkpoint on `feat/<task-id>` after the
+task's tests pass. The runner checks the final branch and calls the lead checkout's claims hook
+with the lead commit recorded before launch. A failed check exits nonzero and records `rejected`
+in `.workflow/runs.csv`. The range check covers committed changes. Inspect any staged, unstaged or
+untracked work before review. Leave eligible edits outside the claim unstaged until the lead extends it.
+
 ## From Claude, to Codex
 
     python3 ~/Projects/tstack/scripts/agent-run.py codex --task <task-id> --role builder --worktree <worktree> \
@@ -79,9 +85,9 @@ Run every delegated build through `agent-run.py`.
   `LEAD.md`.
 - Do not use `/codex:rescue` for builds: its forwarder runs Codex in your session folder, not the task
   worktree, with write access there. `/codex:review` stays allowed for reviews (read-only).
-- Codex builders and rescuers do not commit. Check their changed files against the claim, run the
-  tests, then commit on `feat/<task-id>` yourself, before review. The Codex sandbox on macOS cannot
-  write the system temp folder; `agent-run.py` sets `TMPDIR` to `.agent-tmp/` inside the worktree.
+- Codex builders and rescuers use `workspace-write` with network disabled. The runner adds write
+  access to the task's linked Git directory and the caller's common Git directory so they can commit.
+  On macOS the runner sets `TMPDIR` to `.agent-tmp/` inside the task worktree.
 
 ## From Codex, to Claude
 Needs network approval. The build call is untested with the installed agents:
@@ -93,10 +99,9 @@ Needs network approval. The build call is untested with the installed agents:
   diff and test output files in the prompt.
 - `--role rescuer --agent builder` runs a rescue. The runner starts the prompt with the Rescuer
   instructions from `rescue.md`.
-- Claude builders and rescuers may edit files and run the project's test command (each part of the
-  `Commands: test` line in `AGENTS.md`, with any arguments), nothing else. The runner refuses to start
-  without that line, and tells the agent not to commit: check the changed files and commit yourself,
-  as for Codex.
+- Claude builders and rescuers may edit task files and run each part of the `Commands: test` line
+  in `AGENTS.md` with arguments. The runner requires that line. For checkpoints, use `git status`,
+  `git add -- <claimed paths>` and `git commit -m <message>` from the task worktree.
 - Use the installed agents by name with `--agent`. Never pass `--agents`: it replaces them. Do not
   search for their files first (they may be links that searches skip). If `claude` says an agent is
   missing, stop and tell the user.
