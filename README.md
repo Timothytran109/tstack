@@ -8,16 +8,21 @@ for it. Each role exists on both the Claude and Codex side so a task can switch 
 
 ## Architecture
 ```mermaid
-flowchart TD
-    U["You"] --> L["Lead: Astra or Opus<br/>(Sonnet or Sol can also lead)"]
-    L --> CL
-    L --> CX
-    subgraph CL["Claude subagents"]
-        C1["builder<br/>Sonnet medium or high"] ~~~ C2["researcher"] ~~~ C3["reviewer<br/>Sonnet high, Read, Grep, Glob only"]
+flowchart LR
+    U["You"] --> L["Lead<br/>Astra or Opus<br/>(Sonnet or Sol can also lead)"]
+    L --> SA
+    subgraph SA["Subagents (Claude or Codex)"]
+        B["builder<br/>Sonnet or Sol<br/>medium or high<br/>commits checkpoints"]
+        R["researcher<br/>Sonnet or Sol, low"]
+        V["reviewer<br/>Sonnet or Sol<br/>high, read-only"]
     end
-    subgraph CX["Codex subagents"]
-        X1["builder<br/>Sol medium or high"] ~~~ X2["researcher"] ~~~ X3["reviewer<br/>Sol high"]
-    end
+    classDef you fill:#e5e7eb,stroke:#6b7280,color:#111827
+    classDef lead fill:#ddd6fe,stroke:#7c3aed,color:#1e1b4b
+    classDef agent fill:#bfdbfe,stroke:#2563eb,color:#172554
+    class U you
+    class L lead
+    class B,R,V agent
+    style SA fill:#eff6ff,stroke:#2563eb,color:#172554
 ```
 The lead picks builder effort per task: medium by default, high for harder work. Reviewer effort shown
 is the agent file's setting. A rescue runs the builder with the rescuer instructions from
@@ -45,27 +50,44 @@ right sandbox and puts the role's instructions from `agents/codex/` into the pro
 One task, start to finish:
 
 ```mermaid
-flowchart TD
-    U["You: describe the task"] --> SP["spec skill: interview,<br/>your sections of the spec"]
-    SP --> L["Lead: technical sections,<br/>task row, claim on feature/name"]
-    L --> P["Lead: pick builder and effort<br/>(small tasks: lead does them itself)"]
-    P --> B["Builder: edit and test<br/>in a worktree on feat/task-id"]
-    B --> V["Lead: runs the tests and the<br/>real-result check itself"]
-    V --> C["Builder commits on feat/task-id"]
-    C --> Q{"Critical, production, weak tests,<br/>uncertain, or a retry?"}
-    Q -->|yes| R["Reviewer from the other provider<br/>(read-only)"]
-    Q -->|no| H
-    R --> H["Lead: write HANDOFF.md"]
-    H --> M{"You approve the merge?"}
-    M -->|yes| G["Merge"]
-    M -->|no| X["Stays on its branch"]
-    B -->|"two failures or about 2x the estimate"| S["Rescuer from the other provider, once"]
+flowchart TB
+    subgraph P["1. Plan"]
+        direction LR
+        U["You describe<br/>the task"] --> SP["spec skill:<br/>your sections"] --> L["Lead: tasks, claims,<br/>path from plan.py"]
+    end
+    subgraph B["2. Build"]
+        direction LR
+        BD["Builder: edit, test and<br/>commit checkpoints on<br/>feat/task-id in a worktree"] --> V["Lead: runs the tests and<br/>the real-result check itself"]
+        BD -.->|"two failures or<br/>about 2x the estimate"| S["Rescuer from the<br/>other provider, once"]
+    end
+    subgraph F["3. Finish"]
+        direction LR
+        Q{"Critical, production,<br/>weak tests, uncertain<br/>or a retry?"} -->|yes| R["Reviewer from the<br/>other provider"]
+        Q -->|no| H
+        R --> H["Lead: log, archive,<br/>write HANDOFF.md"] --> M{"You approve<br/>the merge?"} -->|yes| G["main"]
+    end
+    P --> B --> F
+    classDef you fill:#e5e7eb,stroke:#6b7280,color:#111827
+    classDef lead fill:#ddd6fe,stroke:#7c3aed,color:#1e1b4b
+    classDef agent fill:#bfdbfe,stroke:#2563eb,color:#172554
+    classDef ask fill:#fef3c7,stroke:#d97706,color:#451a03
+    classDef warn fill:#fecaca,stroke:#dc2626,color:#450a0a
+    classDef done fill:#bbf7d0,stroke:#16a34a,color:#052e16
+    class U you
+    class SP,L,V,H lead
+    class BD,R agent
+    class Q,M ask
+    class S warn
+    class G done
+    style P fill:#f5f3ff,stroke:#7c3aed,color:#1e1b4b
+    style B fill:#eff6ff,stroke:#2563eb,color:#172554
+    style F fill:#f0fdf4,stroke:#16a34a,color:#052e16
 ```
 
 Who builds, and how hard it thinks (`.workflow/LEAD.md` has the full rules):
 
 ```mermaid
-flowchart TD
+flowchart LR
     T["Task"] --> C{"Critical?<br/>listed zone, hard to undo<br/>or hard to notice"}
     C -->|yes| CS["Sol high builds<br/>Claude reviews"]
     C -->|no| D{"How hard?"}
@@ -73,15 +95,31 @@ flowchart TD
     D -->|"normal"| T1["Sol or Sonnet, medium<br/>tie: Sol"]
     D -->|"harder"| T2["Sol high: clear spec<br/>Sonnet high: must trace code,<br/>or many command-line steps"]
     D -->|"hardest"| T3["Astra or Opus medium<br/>asks you first only if under 30% left"]
+    classDef task fill:#e5e7eb,stroke:#6b7280,color:#111827
+    classDef ask fill:#fef3c7,stroke:#d97706,color:#451a03
+    classDef warn fill:#fecaca,stroke:#dc2626,color:#450a0a
+    classDef tier fill:#bfdbfe,stroke:#2563eb,color:#172554
+    classDef top fill:#ddd6fe,stroke:#7c3aed,color:#1e1b4b
+    class T task
+    class C,D ask
+    class CS warn
+    class T0,T1,T2 tier
+    class T3 top
 ```
 
 Branches:
 
 ```mermaid
 flowchart LR
-    F["feature/name<br/>spec, claim, handoff"] -->|worktree| K["feat/task-id<br/>code and tests"]
-    K -->|"merge after review, you approve"| F
+    F["feature/name<br/>spec, claim, handoff"] -->|worktree| K["feat/task-id<br/>code, tests, checkpoints"]
+    K -->|"merge after the lead's checks"| F
     F -->|"only you decide"| M["main"]
+    classDef feat fill:#ddd6fe,stroke:#7c3aed,color:#1e1b4b
+    classDef task fill:#bfdbfe,stroke:#2563eb,color:#172554
+    classDef main fill:#bbf7d0,stroke:#16a34a,color:#052e16
+    class F feat
+    class K task
+    class M main
 ```
 
 Two scripts support these choices: `scripts/route.py` (the decision card and the 30% rule) and
