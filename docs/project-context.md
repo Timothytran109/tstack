@@ -1,6 +1,6 @@
 # Project context: tstack (multi-agent workflow)
 
-Last updated: 2026-12-14 (PR c). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run. Reasons for decisions are in [`docs/decisions.md`](decisions.md).
+Last updated: 2026-12-20 (README and next steps). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run. Reasons for decisions are in [`docs/decisions.md`](decisions.md).
 
 ## Goal
 A reusable engineering workflow for software and data engineering, from small fixes and scripts to complete end-to-end systems, using three subscriptions: Claude Pro, ChatGPT Edu (Codex) and GitHub Copilot.
@@ -99,11 +99,24 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - First real project: "maybe", none chosen.
 
 ## Next steps
-1. After PR (c) merges: the user installs Matt Pocock's plugin in Codex, then runs `install.sh global`.
+1. Run one small feature in a desktop Codex lead session with **Approve for me**, and record what it
+   approved, blocked and asked about in the [permission parity results](permission-parity-results.md).
+   A candidate: the pinned Playwright CLI update from 0.1.26 to 0.1.27 (`check-upstream.py` reports it).
 2. **Phase 6:** use the workflow on a real project; log every task.
-3. **Later:** fix the hardcoded path; test Copilot as builder or reviewer; try gstack `/qa-only` once on a real web or API project; research more skills (only for recurring problems) and Graphify (low priority); the chatroom planner; Phase 7B (Sol and Sonnet alone with the scope rule on seaborn and sphinx); review the probe after 3 to 5 features.
-4. Set up the desktop with `SETUP.md`. Check the README charts and the T-3 "allow" rules in `~/.codex/rules/default.rules` (both unverified).
-5. Start a usage-tracking project with a ccusage chart.
+3. Windows PC: the rename steps from `SETUP.md`, then the full test command once, including the Codex
+   rules and lead profile.
+4. One Claude researcher run with live search (needs the user's approval in chat).
+5. Check that Matt Pocock's plugin is installed in Codex (the `spec` skill needs `grilling`).
+6. **Later:** hook hardening (the range check cannot see every change to shared Git data); fix the
+   hardcoded path; test Copilot as builder or reviewer; try gstack `/qa-only` once on a real web or
+   API project; research more skills (only for recurring problems) and Graphify (low priority); the
+   chatroom planner; Phase 7B (Sol and Sonnet alone with the scope rule on seaborn and sphinx); review
+   the probe after 3 to 5 features; the deferred lead checks (critical tasks at least tier 2, no
+   Haiku for critical tasks, a cross-provider review for tier 2 own-provider tasks; see the
+   [lead trim spec](specs/lead-trim.md)).
+7. Check the README charts on GitHub, and the T-3 "allow" rules in `~/.codex/rules/default.rules`
+   (both unverified).
+8. Start a usage-tracking project with a ccusage chart.
 
 ## File index
 Repo `Timothytran109/tstack` (branch `main`):
@@ -113,7 +126,7 @@ Repo `Timothytran109/tstack` (branch `main`):
 - `SETUP.md`: per-machine setup for a person or an agent.
 - `install.sh`: installs agents globally, adds templates and hooks to a project, and updates installed projects.
 - `roles/*.md`: one source per role (builder, researcher, reviewer). `scripts/gen-agents.py` writes `agents/claude/*.md` and `agents/codex/*.toml` from them. Codex model IDs come from `config/models.env`.
-- `skills/`: `spec`, `probe`, `data-engineering` (one folder each with `SKILL.md`).
+- `skills/`: `spec`, `probe`, `data-engineering`, `correct`, `no-prose`, `playwright-cli` (one folder each with `SKILL.md`).
 - `agents/retired/`: earlier explainers, the Copilot explainer and the Copilot estimator.
 - `procedures/`: step procedures the lead opens only at that step (calling agents, review, logging, rescue with the rescuer's instructions, context window).
 - `templates/project/`: AGENTS.md, CLAUDE.md, `.workflow/` (LEAD, claims, tasks, handoff, log, runs), `docs/` (spec template, decisions). `templates/zone-AGENTS.md`: rules for a critical zone folder.

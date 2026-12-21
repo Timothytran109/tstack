@@ -22,7 +22,7 @@ flowchart LR
     class U you
     class L lead
     class B,R,V agent
-    style SA fill:#eff6ff,stroke:#2563eb,color:#172554
+    style SA fill:transparent,stroke:#2563eb
 ```
 The lead picks builder effort per task: medium by default, high for harder work. Reviewer effort shown
 is the agent file's setting. A rescue runs the builder with the rescuer instructions from
@@ -39,6 +39,9 @@ Codex:
 - `correct` (from Lauren Tan's pstack): turns a mistake agents keep repeating into a check (types, a
   lint, a test) and proves the check fails on a past mistake. Runs only when you type `/correct`
   (`$correct` in Codex).
+- `no-prose` (from Lauren Tan's pstack): audits an instruction file, turns the rules a check can
+  enforce into checks, and deletes the prose they replace. Runs only when you type `/no-prose`
+  (`$no-prose` in Codex).
 - `playwright-cli` (from Microsoft's Playwright CLI): drives a browser for UI checks. Needs the CLI
   installed (see SETUP.md).
 The lead also matches each request to a playbook in `procedures/playbooks/` (feature, bug fix, data
@@ -79,9 +82,9 @@ flowchart TB
     class Q,M ask
     class S warn
     class G done
-    style P fill:#f5f3ff,stroke:#7c3aed,color:#1e1b4b
-    style B fill:#eff6ff,stroke:#2563eb,color:#172554
-    style F fill:#f0fdf4,stroke:#16a34a,color:#052e16
+    style P fill:transparent,stroke:#7c3aed
+    style B fill:transparent,stroke:#2563eb
+    style F fill:transparent,stroke:#16a34a
 ```
 
 Who builds, and how hard it thinks (`.workflow/LEAD.md` has the full rules):
@@ -129,19 +132,21 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 - `roles/` source for builder, researcher and reviewer. Run `python3 scripts/gen-agents.py` to
   regenerate `agents/claude/` (Markdown) and `agents/codex/` (TOML). Use `--check` to check for drift.
 - `agents/retired/` earlier agents, including the Copilot explainer
-- `skills/` spec, probe, data-engineering, correct, playwright-cli (installed into `~/.claude/skills` and `~/.agents/skills`)
+- `skills/` spec, probe, data-engineering, correct, no-prose, playwright-cli (installed into `~/.claude/skills` and `~/.agents/skills`)
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
 - `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window); `procedures/playbooks/` one playbook per kind of request
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
-- `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads)
+- `config/` model IDs, Claude settings snippet (pin Sonnet, deny `--no-verify` and `.env` reads), Codex
+  rules with the same deny list, and the Codex lead profile
 - `scripts/` models-check, copilot-estimate, setup-claude-settings, test-hooks, claude-statusline (saves Claude usage limits); usage, route, plan, telemetry, agent-run, review-guard (see below); gen-agents; check-upstream (reports newer upstream versions of copied skills)
-- `docs/` [project context](docs/project-context.md) (read first), feature specs in `docs/specs/`, phase results (below)
+- `docs/` [project context](docs/project-context.md) (read first), [role permissions](docs/permissions.md),
+  [where each lead rule is enforced](docs/lead-rules.md), feature specs in `docs/specs/`, results (below)
 - `benchmarks/phase7/` Phase 7 benchmark harness, run records and reports (kept as a record, not a ready-to-run tool)
 - `project-log/` finished tasks, handoffs, Phase 4 calibration data and analysis
 
 ## Use
 ```
-./install.sh global            # agents into ~/.claude and ~/.codex, skills into ~/.claude/skills and ~/.agents/skills
+./install.sh global            # agents, skills, Codex rules and the Codex lead profile
 ./install.sh project ~/code/x  # templates and hooks into a project (needs git init)
 ./scripts/models-check.sh      # every ~2 weeks
 sh scripts/test-hooks.sh       # after changing a hook
@@ -209,7 +214,8 @@ different waves. `--json` for structured output. Test with `python3 scripts/test
 - `python3 scripts/usage.py --compare START.json END.json --started EPOCH` gives the percent used in each
   window between two saved readings, or the reason it cannot.
 - `python3 scripts/plan.py --archive T-N` moves a merged task to `project-log/tasks.md` and releases its
-  claim.
+  claim. It refuses a task with no `log.csv` row or no lead row in `runs.csv`, and a builder-path task
+  with no builder run unless `path_reason` starts with `override:`.
 - `python3 project-log/calibration/analyze.py` reproduces the Phase 4 statistics
   ([inputs](project-log/calibration/README.md)); test with `python3 scripts/test-calibration.py`.
 
@@ -218,8 +224,10 @@ Same commands on both. On Windows, install Git for Windows and run them in Git B
 copies instead of symlinking, so rerun it after pulling changes. Not yet tested on real Windows.
 
 ## Choosing the lead
-- Claude leads: open Claude Code (Sonnet by default, `/model` for Opus).
-- Codex leads: open Codex and pick the model with `/model`.
+- Claude leads: open Claude Code (Sonnet by default, `/model` for Opus). Auto mode approves safe steps.
+- Codex leads: open Codex and pick the model with `/model`. In the desktop app, choose **Approve for
+  me**; in a terminal, run `codex --profile tstack-lead`. Both are Codex's counterpart of auto mode.
+  Role permissions on each side: [docs/permissions.md](docs/permissions.md).
 Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history does not carry over.
 
 ## Rules in short
@@ -236,19 +244,24 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
   for critical, production, weakly tested, uncertain or retried work. Work based on live research
   counts as uncertain. At tier 2 or above, if the builder and lead use the same provider, run a review
   by the other provider and a verifier.
+- Claude and Codex share one deny list: no `--no-verify`, no force-push, no push to `main`, no `.env`
+  reads (Claude settings snippet; Codex rules and lead profile).
 - Claude and Codex builders and rescuers commit verified checkpoints on `feat/<task-id>`. The
   Codex runner adds only the linked and common Git directories as writable roots for these roles.
   Network access stays disabled. Approve `claude -p` calls when asked. Never turn off the sandbox.
 - Codex reviewers are read-only by how Codex is launched (`sandbox_mode` in the agent file is ignored).
 
 ## Results so far
-Each phase's write-up has the method, numbers and limits. All are exploratory: one run per setup.
+Each phase's write-up has the method, numbers and limits. All are exploratory: one to a few runs per setup.
 
 | Phase | What was tested | Main finding | Write-up |
 |---|---|---|---|
 | 3 | One Sonnet agent vs the full workflow on Commit0 tinydb and marshmallow | Same score; the workflow took 4 to 6 times as long (2 vs 13 min, 7 vs 29 min) and 2 to 3 times the Claude 5-hour points, plus Codex | [tinydb](docs/phase3-results.md), [marshmallow](docs/phase3-results-marshmallow.md) |
 | 4 | Copilot size and tier estimates on 12 tasks | Size tracked time as well as human sizes (Spearman 0.67 vs 0.66) but added nothing beyond them; tier barely varied. Not expanded | [phase4-results.md](docs/phase4-results.md) |
 | 5 | Operational reliability | Builds run in the right worktree (`agent-run.py`), reviewer is tool-limited and checked (`review-guard.py`), times and tokens logged per run | [spec](docs/specs/phase5-reliability.md) |
+| Lead trim | `LEAD.md` cut from 1,888 to 907 words: rules that code enforces became checks or pointers | The first round missed its bar (one run skipped `plan.py` and logging); a 4-line "Every task" list fixed it | [lead-trim-results.md](docs/lead-trim-results.md) |
+| Log check | `--archive` refuses tasks without log rows; first delegated task under the new `LEAD.md` | Logging met in 2 of 2 runs (5 of 6 missed it before). One lead skipped delegation for a fair reason without marking it in the log, which led to the path override check | [log-row-check-results.md](docs/log-row-check-results.md), [path-override-results.md](docs/path-override-results.md) |
+| Permissions | Codex builders commit checkpoints with only Git data writable | Checkpoints worked; network and other folders stayed blocked. Write access to shared Git data is broader than one branch | [permission-parity-results.md](docs/permission-parity-results.md) |
 | 7 | A: Sonnet alone. B: Opus lead, one Codex builder, Sonnet reviewer. C: same with 2 to 3 parallel builders. 6 workloads | A solved 4 of 6 and was fastest everywhere. B and C solved 6 of 6 at 2 to 13 times A's time. The gain likely came from the Opus lead's planning (Opus vs Sonnet is a confound). Parallel builders paid off only when the work after the base task was large and divisible (1 of 4) | [phase7-results.md](docs/phase7-results.md) |
 
 What this means for use today: for small, well-specified tasks and familiar code, let the lead do the work
@@ -261,4 +274,5 @@ See [project context](docs/project-context.md#next-steps): Phase 6 on real proje
 
 ## Unverified
 Whether `/codex:rescue` can target a named Codex agent (research says no). Builds no longer use it.
-The `claude -p` commands in `procedures/calling-agents.md`. PowerShell deny rules. Astra's exact model ID (see `codex debug models`).
+The `claude -p` commands in `procedures/calling-agents.md`. PowerShell deny rules. Codex rules and the
+lead profile on Windows. A desktop Codex lead session with **Approve for me** (pending). Astra's exact model ID (see `codex debug models`).
