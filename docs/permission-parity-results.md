@@ -359,6 +359,14 @@ $ codex execpolicy check -r "$CODEX_HOME/rules/tstack.rules" -- git push origin 
 
 ### Desktop lead observation
 
-Pending Tim's run of a small feature with **Approve for me**. Record the feature,
-requests approved automatically, requests blocked and requests shown to Tim.
-The CLI fixture runs do not establish the desktop behavior.
+On 2026-12-20 Tim ran the [Playwright CLI update](specs/playwright-cli-0.1.27.md)
+in Codex desktop with **Approve for me** active. He reported no command approval
+prompts at check-in. He authorized local Git work, the push and a draft PR in chat.
+
+- Auto-review allowed the feature branch creation, registry queries, temporary npm
+  install and local Git commits. The live upstream check reported 0.1.27 as current.
+- The sandbox blocked DNS during the CLI's FFmpeg download. The approved retry
+  completed in the temporary fixture. No automatic review rejection was observed.
+
+This run exercised the desktop approval setting. It did not verify activation of
+the optional CLI permission profile.
