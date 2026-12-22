@@ -42,6 +42,19 @@ Keep the clone outside synced folders such as OneDrive, and do not move it after
     ./install.sh global --dry-run     # prints only; changes nothing
     ./install.sh global
 
+The lead's instructions refer to `~/Projects/tstack` on every machine. If your clone is somewhere else,
+link that path to it once, before `./install.sh global`.
+
+- Windows (PowerShell, no administrator rights needed; untested):
+
+      New-Item -ItemType Directory -Force "$HOME\Projects"
+      New-Item -ItemType Junction -Path "$HOME\Projects\tstack" -Target "<full path to your clone>"
+
+- Mac: `mkdir -p ~/Projects && ln -s "<full path to your clone>" ~/Projects/tstack`
+
+Check: `python3 ~/Projects/tstack/scripts/plan.py --help` prints the usage text. To remove a junction, use
+`cmd /c rmdir "$HOME\Projects\tstack"` in PowerShell. Do not use `rm -rf`, which can delete the clone's files.
+
 `global` installs builder, researcher and reviewer into `~/.claude/agents` and `~/.codex/agents`,
 skills into `~/.claude/skills` and `~/.agents/skills` (Codex), and the Codex rules and lead profile.
 The agent files come from `roles/`.
@@ -116,7 +129,8 @@ rejects changes outside the notes directory. The verifier runs the tests and the
 check with the builder agent. The review guard rejects detected changes. [Agent commands](procedures/calling-agents.md)
 
 ## Moving from the old name (Multiagent-workflow)
-The repo was renamed `tstack` on 2026-12-18. GitHub redirects the old URL. On each machine, once:
+The repo was renamed `tstack` on 2026-12-18. GitHub redirects the old URL. On each machine, once
+(if the clone is not in `~/Projects`, use its own folder below, then add the link from step 3):
 
     cd ~/Projects/Multiagent-workflow && git switch main && git pull
     git worktree list        # remove finished task worktrees first: git worktree remove <path>

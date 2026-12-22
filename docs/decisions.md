@@ -2,6 +2,9 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-22: install path
+- A clone kept outside `~/Projects/tstack` gets a folder link at that path (`SETUP.md`, step 3). Writing the real path into `LEAD.md` at install time was rejected: projects commit `LEAD.md`, so one machine's path would break the others, and `install.sh update` would see each copy as edited. An environment variable would lengthen every command and break the Markdown links.
+
 ## 2026-12-20: permission parity
 
 - The [Mac spike](permission-parity-results.md) showed that a Codex builder can commit with just the two Git write roots added to the workspace sandbox. Builders on both providers now commit tested checkpoints. Lead-only commits would lose checkpoints. A Git wrapper for the lead would leave builders unable to commit and would duplicate approval handling.
