@@ -5,3 +5,4 @@
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
 T-63 | .workflow/LEAD.md, templates/project/AGENTS.md, templates/project/.workflow/LEAD.md, AGENTS.md, templates/zone-AGENTS.md, procedures/review.md, procedures/logging.md, procedures/playbooks/feature.md, procedures/playbooks/bug-fix.md, procedures/playbooks/small-change.md, docs/lead-rules.md, docs/decisions.md, docs/project-context.md, README.md, docs/review-small-defects-results.md, docs/specs/review-small-defects.md
+T-65 | scripts/plan.py, scripts/test-plan.py
