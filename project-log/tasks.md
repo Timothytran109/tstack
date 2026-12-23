@@ -66,3 +66,4 @@
 | T-64 | Probe the archive checks (docs/specs/review-small-defects.md) | claude sonnet | scripts | none | all criteria probed that plan.py enforces |
 | T-63 | Rule text for the three changes (docs/specs/review-small-defects.md) | claude opus 5.6 (lead) | docs, procedures | none | criteria 3, 4, 6, 8, 10, 11, 12 |
 | T-65 | Refuse a small mark on a claim with no file or a folder (docs/specs/review-small-defects.md) | claude opus 5.6 (lead) | scripts | none | criterion 7; full tests pass |
+| T-73 | Say that a response returns only named public fields in the security skill, and list the local change | lead | skills/security-and-hardening/ | none | old wording gone, UPSTREAM.md lists four local changes, check-upstream.py still compares the untouched original |
