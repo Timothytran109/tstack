@@ -2,6 +2,13 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-23: review lead code, small changes, defect counts
+- The lead's own code gets an independent review, and `plan.py --archive` refuses the task without a verdict. Reviews of 7 lead tasks had 3 FAILs, and the 12 tasks the lead did itself since 2026-12-14 had none. Small sample. A check, because leads skipped steps that were only written down. Markdown-only tasks are exempt, even when agents follow the file as instructions.
+- If the reviewing provider is unavailable, a non-critical task gets a fresh session of the same provider, named in the verdict. Waiting would stall the work, and no review at all is worse. For a critical task the user chooses, now also when Sol is missing as builder.
+- Small changes (tier 0, text or a version number, one or two files) skip the spec, review and probe. The Playwright version update took 3 tasks, a spec, a probe and 147 changed lines. `plan.py` checks the tier, critical flag and claim. Whether logic changed stays the lead's judgment.
+- `defects_later` is filled in after each probe and each later bug, so the log can show whether the workflow improves quality. The probe is found by its `What` cell and task numbers, which needs no new column. Old rows stay blank: guessed values would hide that nobody checked.
+- Spec: [review-small-defects.md](specs/review-small-defects.md). Results: [review-small-defects-results.md](review-small-defects-results.md).
+
 ## 2026-12-22: install path
 - A clone kept outside `~/Projects/tstack` gets a folder link at that path (`SETUP.md`, step 3). Writing the real path into `LEAD.md` at install time was rejected: projects commit `LEAD.md`, so one machine's path would break the others, and `install.sh update` would see each copy as edited. An environment variable would lengthen every command and break the Markdown links.
 
@@ -82,7 +89,7 @@ Newest first. "(superseded)" marks an entry a later one replaced. The current re
 - 2026-12-11: The goal is quality first, replacing token efficiency first. Spend more allowance only for a meaningful quality gain; if quality cannot be met, pause and say so. From the user's interview with GPT.
 - 2026-12-11: Per-project settings are reduced to maturity, check-in level, pace and learning; the rest are inferred. Eighteen independent settings would turn every interview into a form.
 - 2026-12-11: Every task gets baseline verification by the lead; independent review is added for critical zones, production maturity, weak tests, uncertain tasks and retries. No separate validator agent. Reviews found real defects on harder tasks and almost none on easy ones (Phases 3 and 7).
-- 2026-12-11: If Claude is unavailable for a critical review, the user chooses between a Codex review and waiting. Replaces "the merge waits".
+- 2026-12-11: If Claude is unavailable for a critical review, the user chooses between a Codex review and waiting. Replaces "the merge waits". (Widened 2026-12-23 to a missing Sol builder.)
 - 2026-12-11: The engineer chooses Opus or Astra with a one-line reason the user can override; approval is needed when under 30% is left in either window, weekly included. Replaces approval every time, and makes a low weekly reading more than a warning for these two models.
 - 2026-12-11: Planning is an on-demand skill whose output is the extended spec template, not a separate planner agent. A skill keeps the conversation context and needs no handoff.
 - 2026-12-11: Copilot allowance is 200 AI credits a month (63 used on 2026-12-11); measure a build's cost before giving Copilot a bigger role.

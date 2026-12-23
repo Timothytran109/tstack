@@ -29,8 +29,8 @@ Optional `deps:` line: comma-separated names or globs for extra dependency files
 - Branches: never commit or push to `main`. Builders and rescuers commit each verified checkpoint on
   `feat/<task-id>` after the task's tests pass (use the Commands line when the task gives no focused
   tests). Keep the hook enabled. Never amend, force a Git operation, push, or commit on another branch.
-- Critical zones (lead writes the spec, Sol builds, Claude reviews before merge; if Claude is
-  unavailable, the user chooses a Codex review or waiting):
+- Critical zones (lead writes the spec, Sol builds, Claude reviews before merge; if either is
+  unavailable, the user chooses the other provider or waiting):
   `<src/payments/**>`, `<src/auth/**>`
 - Escalation: same failure twice, or about 2x the estimate: stop and report. The lead calls the rescuer.
 - Never touch real data or credentials. Fixtures and sample data only.
