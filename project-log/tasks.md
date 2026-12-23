@@ -62,3 +62,5 @@
 | T-59 | Refresh Playwright CLI pin (docs/specs/playwright-cli-0.1.27.md) | Codex lead | skills, SETUP.md | none | criteria 1-2 |
 | T-60 | Record desktop approval observation (docs/specs/playwright-cli-0.1.27.md) | Codex lead | docs | none | criterion 2 and observed permission results |
 | T-61 | Probe Playwright pin consistency (docs/specs/playwright-cli-0.1.27.md) | claude sonnet medium | scripts | none | all criteria probed |
+| T-62 | Review, small-change and defect-count checks in plan.py (docs/specs/review-small-defects.md) | claude sonnet high | scripts | none | criteria 1, 2, 5, 7, 9, 13 |
+| T-64 | Probe the archive checks (docs/specs/review-small-defects.md) | claude sonnet | scripts | none | all criteria probed that plan.py enforces |
