@@ -80,10 +80,13 @@ None for the user. The lead proposes the default website setup and records why.
   procedures. [test-lead-rules.py](../../scripts/test-lead-rules.py) checks both lead copies.
 
 ## Depends on
-The user requires [build skills, PR #55](https://github.com/Timothytran109/tstack/pull/55)
-to be merged first. Check the merged playbook and installed skill names before building.
-This is an external prerequisite, not an invented local task ID. Keep this plan separate
-from [the source spec, PR #56](https://github.com/Timothytran109/tstack/pull/56).
+- [Build skills, PR #55](https://github.com/Timothytran109/tstack/pull/55) and
+  [the source spec, PR #56](https://github.com/Timothytran109/tstack/pull/56) are merged and in this branch.
+- [The build skills fixes, PR #57](https://github.com/Timothytran109/tstack/pull/57), must be in `main` and in
+  this branch before any task starts. It changes the playbook, review and role rules used below, and files that
+  T-69 and T-73 claim. This plan was checked against its commit 9802a60. Check again if it merges with changes.
+- These are external prerequisites, so they have no local task ID.
+- Run `install.sh global` from a checkout that has both PRs. The trial needs the three new skills and the new roles.
 
 ## Interfaces and contracts
 
@@ -142,12 +145,39 @@ and overlap checks. Use the existing small-change eligibility rules only for act
 text changes. Treat ambiguous changes as code. Require a successful independent
 other-provider review and passing verdict before integrating or archiving code.
 Use the recorded builder or rescuer and reviewer runs for the same task. A lead row,
-`override:` or a failed verdict cannot substitute. Preserve the separate probe
-and research workflows. Keep builder web access disabled and all live-search approvals.
+`override:` or a failed verdict cannot substitute, except for the verification skill below.
+Preserve the separate probe and research workflows. A probe keeps its own verdict rules.
+Keep builder web access disabled and all live-search approvals.
 
 Ask about product behavior in plain language. Explain and obtain explicit approval
 before any action in criterion 3, even after plan approval. Record important choices
 and departures from defaults in the target project's `docs/decisions.md`.
+
+### Skills, roles and reviews after PRs #55 and #57
+The mode uses the [feature playbook](../../procedures/playbooks/feature.md) and
+[review procedure](../../procedures/review.md) as they are. The mode procedure links to them and states only
+these points:
+
+- **Builder skills.** Name up to three from the playbook table, or none. New UI gets `frontend-design`, with what
+  the product is and who uses it. Sign-in, user input, personal data or an outside service gets
+  `security-and-hardening`. The spec and `AGENTS.md` win over a skill.
+- **Verification skill.** The lead makes `skills/verify-<app>/` itself when the app first works, because builders
+  may not start the app. This is the one exception to "delegate implementation". Its log row says
+  `override: must run the app`. `plan.py` accepts that row in mode only when every claimed path is under one
+  `skills/verify-<app>/` folder. If the claim has any entry that does not end in `.md`, the provider that is not
+  leading must review it. Every other `override:` is still refused for code.
+- **Complexity findings.** The builder fixes confirmed ones once and the full tests run again. This is not a failed
+  build, so it does not permit high effort, and it does not start another review. `PASS-WITH-NOTES` is a pass.
+- **Codex reviews** go through `agent-run.py --role reviewer`, never `/codex:review`. Always pass the model and
+  effort that `route.py` chose, because the reviewer role files default to high effort.
+- **Unavailable provider.** The review procedure allows a same-provider review of an ordinary task and asks the user
+  about a critical one. In mode, code waits in both cases. A probe may still use a fresh same-provider session.
+- **Skills for one tool,** such as `expo/skills`, are not part of the phone default. If one is needed, the lead reads
+  its files, says in plain words what it runs, installs or sends, and asks before copying it into the project.
+- **New dependency.** The task is critical, so it waits when Codex or Claude is low. The simple site needs none.
+- **Exposed secret.** The builder stops and reports where it is, never its value. The lead tells the user in plain
+  words how to replace the key. No agent replaces keys or rewrites history.
+
 ### Website and phone defaults
 
 Use one website setup that can grow with the product. Ask in plain words:
@@ -182,6 +212,22 @@ under the current workflow with the mode off. No listed critical-zone files chan
 | T-69 | None | Off-by-default project template, setup, mode procedure and website choice |
 | T-70 | T-67, T-69 | Lead updates both startup instructions and checks parity |
 | T-71 | T-68, T-70 | Reading-list trial, ordinary switch and critical wait with recorded output |
+| T-73 | None | Wording fix in the `security-and-hardening` skill, listed in its `UPSTREAM.md` |
+
+T-72 is skipped. A usage row from the PR #57 review already has that ID.
+
+### T-73: wording fix
+Tim asked for this on 2026-12-23. It is separate from the mode and follows the
+[small-change playbook](../../procedures/playbooks/small-change.md). In `skills/security-and-hardening/SKILL.md`,
+under "Headers, CORS, and responses":
+
+- Now: "Strip sensitive fields (`passwordHash`, reset tokens) before any response."
+- New: "A response returns only named public fields, never the whole record (`passwordHash` and reset tokens stay
+  private)."
+
+The rest of that line stays. In the skill's `UPSTREAM.md`, add this as the fourth local change and change both counts
+from three to four. Do not edit `upstream/security-and-hardening/SKILL.md`, the untouched original. The task row does
+not name this spec, because the probe would then expect a defect count that small changes do not have.
 
 Run the usual independent probe after integration. Assign a test-only claim then.
 
@@ -198,10 +244,14 @@ Run the usual independent probe after integration. Assign a test-only claim then
   CRLF, a nested file, a linked worktree and an unrelated project.
 - Exercise one-file code, text, mixed claims, critical tasks and failed or same-provider
   reviews. Verify archive refusal leaves files unchanged. Check lead parity and line growth.
+- T-68 also covers the verification skill exception: accepted for one `skills/verify-<app>/` folder, refused for any
+  other path, for a mixed claim, for another override reason, and for a non-Markdown file with no review. Check that
+  `PASS-WITH-NOTES` passes and that a probe with verdict `none` still archives.
 - T-71 installs into an empty disposable project, commits the on line and runs a
   real reading-list request with sample titles. Use no hosted service or real accounts.
   Add a title, reject blank input and capture the resulting UI using Playwright. Keep
   the actual questions, anonymized task log, verdicts, screenshot and plain report.
+  Record the skills named in each builder prompt. Make the app's `skills/verify-<app>/` and archive that task.
   Run `route.py` twice with the same synthetic readings and an empty cost history.
   Set Codex to 30% remaining in the five-hour window and 80% weekly, and Claude
   to 80% in both windows. An ordinary tier 2 build must switch from Sol to Sonnet
@@ -210,6 +260,9 @@ Run the usual independent probe after integration. Assign a test-only claim then
   in `docs/full-self-coding-results.md`. These checks supplement the unit tests.
   Check the installed project with the mode off again. Run the full AGENTS.md command.
   Record operating systems actually tested. Do not infer a Windows pass from macOS.
+- T-73: search the skill for the old wording and find none, compare the new line with the example in
+  `references/hardening-patterns.md`, and run `python3 scripts/check-upstream.py`. The skill must still be compared
+  with the untouched original. Run the full test command.
 
 ## Threat model (critical only)
 The switch changes decisions, never permissions. An accidental project opt-in, low
