@@ -233,9 +233,13 @@ def plan(rows, claims, completed, root, enabled):
     if len(wave_of) != len(ids):
         raise PlanError("dependency cycle among: " + ", ".join(i for i in ids if i not in wave_of))
 
-    code = {task["id"] for task in tasks if enabled and mode_code(task["globs"], root)}
-    reasons = {task["id"]: not_direct_reason(task) or
-               ("Full Self-Coding delegates code" if task["id"] in code else None) for task in tasks}
+    probes = {row["id"] for row in rows if is_probe(row)}
+    code = {task["id"] for task in tasks if enabled and task["id"] not in probes
+            and (task["critical"] or mode_code(task["globs"], root))}
+    reasons = {task["id"]: not_direct_reason(task) for task in tasks}
+    ordinary_delegated = sum(reason is not None for reason in reasons.values())
+    for task_id in code:
+        reasons[task_id] = reasons[task_id] or "Full Self-Coding delegates code"
     delegated = sum(reason is not None for reason in reasons.values())
     linked = {a for a, after in edges.items() if after} | {b for after in edges.values() for b in after}
     results = []
@@ -251,13 +255,13 @@ def plan(rows, claims, completed, root, enabled):
             after = [f"after {d}" for d in task["depends"]]
             after += [f"shares files with {s}" for s in sorted(shared[task_id], key=ids.index)]
             reason = f"{why_not}; wave {wave_of[task_id]}" + (f" ({', '.join(after)})" if after else "")
-        elif delegated > 1:
+        elif (ordinary_delegated if task_id in probes else delegated) > 1:
             path = "parallel"
             reason = f"{why_not}; no dependencies or shared files: own worktree, runs with the others"
         else:
             path = "single"
             reason = f"{why_not}; the only delegated task"
-        if task_id in code or (enabled and task["critical"]):
+        if task_id in code:
             review = "required (the other provider than the builder must review)"
         elif task["critical"]:
             review = "required (critical: Sol high builds, Claude reviews)"
@@ -416,7 +420,7 @@ def brief(task_id, rows, claims, result, root, completed, uncovered=None, enable
         f"Retries: {RETRY_RULE}",
     ]
     bug = re.sub(r"<!--.*?-->", "", sections.get("bug", ""), flags=re.S).strip()
-    if enabled:
+    if enabled and not is_probe(row):
         lines.append(f"Review: {task['review']}")
     if bug:
         lines.insert(lines.index("Acceptance criteria:"), f"Bug:\n{bug}")
@@ -498,6 +502,7 @@ def refuse_unverified_code(task_id, runs, log, verification_skill):
                      if runs[index].get("role") in roles), (-1, {}))
 
     if verification_skill:
+        # The lead row is recorded after integration, so use its start time.
         _, author = last_run({"lead"})
         _, review = last_run({"reviewer"})
     else:
@@ -506,13 +511,13 @@ def refuse_unverified_code(task_id, runs, log, verification_skill):
             raise PlanError(f"{task_id}: the last builder or rescuer run in {RUNS_FILE} must have "
                             "result 'done'; nothing changed")
         _, review = last_run({"reviewer"}, index)
-        built = parse_time(author.get("ended_at"))
-        review_started = parse_time(review.get("started_at"))
-        if built and review_started and review_started < built:
-            review = {}
-    if review.get("result") != "done":
+    earliest_review = parse_time(author.get("started_at" if verification_skill else "ended_at"))
+    review_started = parse_time(review.get("started_at"))
+    if (review.get("result") != "done"
+            or (earliest_review and review_started and review_started < earliest_review)):
+        when = "after the lead run starts" if verification_skill else "after the code is ready"
         raise PlanError(f"{task_id}: record a successful reviewer run in {RUNS_FILE} "
-                        "after the code is ready; nothing changed")
+                        f"{when}; nothing changed")
     providers = {"claude", "codex"}
     if (author.get("provider") not in providers or review.get("provider") not in providers
             or author["provider"] == review["provider"]):
@@ -553,7 +558,7 @@ def refuse_unlogged(task_id, root, record, claims_path, enabled):
         if verification_skill and not verification_skill_claim(task["globs"]):
             raise PlanError(f"{task_id}: this override requires all claims in one skills/verify-<app>/ "
                             "folder; nothing changed")
-        if code:
+        if code or (task["critical"] and not verification_skill):
             if small:
                 raise PlanError(f"{task_id}: 'small: <reason>' is only for text in Full Self-Coding; nothing changed")
             if reason.startswith("override:") and not verification_skill:

@@ -71,6 +71,22 @@ class Plan(unittest.TestCase):
         self.assertIn("Dependency-aware builders", brief)
         self.assertIn(tasks["T-1"]["review"], brief)
 
+    def test_mode_preserves_probe_plan_and_brief(self):
+        self.write([("T-1", "", 1, "no"), ("T-2", "", 1, "yes"), ("T-3", "", 1, "no")],
+                   {"T-1": "src/a.py", "T-2": "src/b.py", "T-3": "src/c.py"})
+        self.tasks.write_bytes(self.tasks.read_bytes().replace(b"| work |", b"| Probe docs/specs/a.md |", 2))
+        agents = self.root / "AGENTS.md"
+        commands = "Commands: test `make test`\n"
+        agents.write_text(commands, encoding="utf-8")
+        ordinary_plan = self.run_plan().stdout.splitlines()[:4]
+        calls = (("--brief", "T-1"), ("--brief", "T-2"))
+        ordinary = [self.run_plan(*args).stdout for args in calls]
+        agents.write_text(commands + "Full Self-Coding: on\n", encoding="utf-8")
+        self.assertEqual(self.run_plan().stdout.splitlines()[:4], ordinary_plan)
+        for args, output in zip(calls, ordinary):
+            with self.subTest(args=args):
+                self.assertEqual(self.run_plan(*args).stdout, output)
+
     def test_planner_and_router_agree_on_the_committed_project_switch(self):
         project = self.root / "project"
         home = self.root / "home"
@@ -618,11 +634,11 @@ class Archive(unittest.TestCase):
         self.assertEqual(self.snapshot(), before)
         return error
 
-    def mode_runs(self, *runs):
+    def mode_runs(self, *runs, lead="lead,codex,1,done"):
         (self.root / "AGENTS.md").write_text("Full Self-Coding: on\n", encoding="utf-8")
         self.runs.write_text("task_id,role,provider,attempt,result,started_at,ended_at\n"
                              + "".join(f"T-2,{run}\n" for run in runs)
-                             + "T-2,lead,codex,1,done\n", encoding="utf-8")
+                             + f"T-2,{lead}\n", encoding="utf-8")
 
     def test_mode_requires_a_successful_review_after_the_latest_build(self):
         build = "builder,codex,1,done"
@@ -652,6 +668,14 @@ class Archive(unittest.TestCase):
         self.lead_task(critical="yes", globs="a.py, b.md", verdict="PASS-WITH-NOTES")
         self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
 
+    def test_mode_critical_markdown_requires_a_review(self):
+        self.lead_task(globs="guide.md", critical="yes")
+        self.mode_runs("builder,codex,1,done")
+        self.assertIn("reviewer", self.refused())
+        self.lead_task(globs="guide.md", critical="yes", verdict="PASS")
+        self.mode_runs("builder,codex,1,done", "reviewer,claude,1,done")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
     def test_mode_verification_skill_override(self):
         override = "override: must run the app"
         self.mode_runs("reviewer,claude,1,done")
@@ -672,8 +696,16 @@ class Archive(unittest.TestCase):
         self.assertIn("other provider", self.refused())
         self.mode_runs("reviewer,claude,1,done")
         self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
-        self.lead_task(globs="skills/verify-app/SKILL.md", reason=override)
+        self.lead_task(globs="skills/verify-app/SKILL.md", critical="yes", reason=override)
         self.mode_runs()
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_mode_verification_skill_review_cannot_predate_lead_run(self):
+        self.lead_task(globs="skills/verify-app/check.py", reason="override: must run the app", verdict="PASS")
+        lead = "lead,codex,1,done,2026-12-20T15:10:00Z,2026-12-20T15:30:00Z"
+        self.mode_runs("reviewer,claude,1,done,2026-12-20T15:05:00Z,2026-12-20T15:15:00Z", lead=lead)
+        self.assertIn("after the lead run starts", self.refused())
+        self.mode_runs("reviewer,claude,1,done,2026-12-20T15:15:00Z,2026-12-20T15:20:00Z", lead=lead)
         self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
 
     def test_mode_preserves_small_text_and_probe_archival(self):
