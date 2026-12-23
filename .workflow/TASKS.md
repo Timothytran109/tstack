@@ -6,3 +6,4 @@ Done when: the spec criteria the task covers (`criteria 1-3, 5` or `all criteria
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
+| T-66 | Spike: sandboxed commands for a Claude reviewer (docs/specs/reviewer-commands.md) |  | 1 | no | claude opus 5.6 (lead) | docs | none | criterion 1 |

@@ -4,3 +4,4 @@
 # Example:
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
+T-66 | docs/reviewer-commands-results.md, docs/specs/reviewer-commands.md

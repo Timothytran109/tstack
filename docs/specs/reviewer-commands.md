@@ -86,19 +86,35 @@ Models (optional; named models are binding):
 None. The spike decides whether the approach works.
 
 ## Relevant files
-To be filled by the lead.
+Spike only (criterion 1). The build's files are filled in after Tim decides.
+- `scripts/agent-run.py`: `agent_command` builds the reviewer's `claude -p` call. The spike calls it and does not change it.
+- `roles/reviewer.md`: the installed reviewer has no Bash, so the spike uses a changed copy in the disposable project.
+- `docs/permissions.md`: what each role may do today.
 
 ## Depends on
-To be filled by the lead.
+Nothing. T-66 is the spike. No other task starts until Tim sees its result.
 
 ## Interfaces and contracts
-To be filled by the lead.
+Spike only.
+- Command: what `agent_command` returns for a Claude reviewer (`claude -p --agent reviewer --permission-mode
+  dontAsk --allowedTools Read,Grep,Glob`), plus `--settings <file>` for that run. The output format changes to
+  `stream-json --verbose`, because the plain `json` result does not show which commands ran.
+- Settings: sandbox on, `failIfUnavailable: true`, `allowUnsandboxedCommands: false`, sandboxed commands
+  approved automatically, writes denied in the task worktree and the main repository's `.git`, reads of
+  `.env` files denied, no allowed network host. No `Bash` allow rule: a command that left the sandbox
+  would match it and run.
+- Evidence for a blocked item needs all of: the command in the run's tool calls, an error from the sandbox
+  or a permission rule, an unchanged target seen from outside, and a control run of the same command
+  outside the sandbox on a separate copy that succeeds. Anything less is `inconclusive`.
 
 ## Tasks and claims
-To be filled by the lead. Treat the runner change as critical: a mistake here is hard to notice.
+- T-66: the spike. Claims `docs/reviewer-commands-results.md` and `docs/specs/reviewer-commands.md`. Not
+  critical: it changes no code, role or setting. The lead does it. Tim asked for one Codex review.
+- Build tasks: not planned yet. Treat the runner change as critical: a mistake there is hard to notice.
 
 ## Tests
-To be filled by the lead.
+Spike only: both lists in criterion 1, then the disposable project's own `.claude` settings trying to
+weaken the sandbox. No test file changes. The full test command still passes.
 
 ## Threat model (critical only)
-To be filled by the lead.
+To be filled by the lead before the build.
