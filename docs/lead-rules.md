@@ -68,8 +68,8 @@
 | For hard, non-critical work with many command-line steps, pick Sonnet high if Claude has room. | procedure | `procedures/calling-agents.md` |
 | For hard, non-critical work with a tight Claude limit or a toss-up, pick Sol high. | procedure | `procedures/calling-agents.md` |
 | If a task looks too large for one context window, use the context window procedure. | procedure | `procedures/context-window.md` |
-| Name one to three skills in a builder prompt, from the table in the feature playbook. The spec and `AGENTS.md` win over a skill. | procedure | `procedures/playbooks/feature.md` |
-| Once per app that is not a prototype, run `create-verification-skill` when the app first works end to end. Its output goes in the project's `skills/verify-<app>/`. | procedure | `procedures/playbooks/feature.md` |
+| Name up to three skills in a builder prompt, from the table in the feature playbook. The spec and `AGENTS.md` win over a skill. | procedure | `procedures/playbooks/feature.md` |
+| Once per app that is not a prototype, follow `create-verification-skill` yourself when the app first works end to end. Its output goes in the project's `skills/verify-<app>/`. | procedure | `procedures/playbooks/feature.md` |
 | Keep skills for one tool in the project that uses it. Read all files and get the user's approval before copying one. | procedure | `procedures/playbooks/feature.md` |
 | Call the researcher for a new dependency, an unfamiliar API, or `needs lookup` in a builder's Task Report Blockers line. | procedure | `procedures/playbooks/feature.md` |
 | Use cached search by default. With `Web: off`, use only installed source and local docs, then ask the user. | procedure | `procedures/playbooks/feature.md` |

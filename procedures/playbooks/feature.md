@@ -7,7 +7,7 @@ Adds to the normal flow in `LEAD.md`; it replaces no step there.
    this repo and for a library the project already uses. Follow the research steps below for a new
    dependency or an API the project has not used. Cite the source in the spec.
 3. Mark a task that adds a dependency as critical (`Critical` is `yes` in `.workflow/TASKS.md`).
-4. Builder prompt: name one to three skills from [skills for the builder](#skills-for-the-builder). If
+4. Builder prompt: name up to three skills from [skills for the builder](#skills-for-the-builder). If
    the builder reports `needs lookup` in the Task Report's Blockers line, follow the research steps
    before resuming.
 5. Real result: for a UI change, drive the app with the `playwright-cli` skill and keep the snapshot or
@@ -16,9 +16,9 @@ Adds to the normal flow in `LEAD.md`; it replaces no step there.
 
 ## Skills for the builder
 
-This table is for every playbook. Name at most three skills, the ones the task most needs, and none for
-a task that needs none. The task's spec and `AGENTS.md` win over a skill, for example when a skill asks for extras
-the spec does not.
+This table is for every playbook. Name up to three skills, the ones the task most needs, and none for a
+task that needs none. The spec and `AGENTS.md` win over a skill, for example when a skill asks for extras the spec
+does not.
 
 | The task involves | Skill |
 |---|---|
@@ -31,10 +31,12 @@ the spec does not.
 | A bug whose cause is not obvious | `diagnosing-bugs` |
 
 **Verification skill, once per app.** When an app first works end to end, unless its maturity is
-prototype, run one task that names `create-verification-skill` (`$create-verification-skill` in Codex).
-In the prompt, tell it to write to `skills/verify-<app>/` in the project, not to a tool's own skill folder,
-so both providers use one copy. Later prompts give that path. Update it in the task that changes a
-feature it describes.
+prototype, do one task yourself, in your own session: open
+`~/Projects/tstack/skills/create-verification-skill/SKILL.md` and follow it. Do not delegate it, because it
+must start and use the app, and builders may run only the tests. Log it with `override: must run the app`.
+Write to `skills/verify-<app>/` in the project, not to a tool's own skill folder, so both providers use one
+copy. Ask the user before any step that needs a permission you do not have. Later prompts give that path.
+Update it in the task that changes a feature it describes.
 
 **Skills for one tool stay in the project that uses it,** never in tstack. Look first at the vendor's own:
 `expo/skills` for phone apps, `dbt-labs/dbt-agent-skills` for dbt, `astronomer/agents` for Airflow,

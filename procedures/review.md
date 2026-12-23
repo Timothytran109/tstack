@@ -43,7 +43,8 @@ Unavailable means out of allowance or not reachable.
    - Claude reviewer: the `reviewer` agent has only Read, Grep and Glob, so it cannot run commands or
      edit. It reads the files you give it.
    - Codex reviewer: `python3 ~/Projects/tstack/scripts/agent-run.py codex --role reviewer ...`
-     (read-only sandbox; it runs the guard itself and adds the reviewer instructions) or `/codex:review`.
+     (read-only sandbox; it runs the guard itself and adds the reviewer instructions). Do not use
+     `/codex:review` for a task review: it does not get those instructions.
 4. Log the verdict in `verdict`. Act on a finding only after you confirm it at the file and line, or
    with a failing test.
 5. Complexity findings (duplicated code, unused code, layers that add nothing): send the confirmed ones

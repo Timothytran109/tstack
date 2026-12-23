@@ -8,8 +8,9 @@ Help builders make better apps, UI, pipelines and features by giving them a few 
 Keep code simple through the existing review. Agreed in the claude.ai project on 2026-12-23.
 
 ## Acceptance criteria
-1. `frontend-design`, `security-and-hardening` and `create-verification-skill` are in `skills/`, unchanged from
-   a named upstream commit, each with its license and an `UPSTREAM.md` that `check-upstream.py` can check.
+1. `frontend-design`, `security-and-hardening` and `create-verification-skill` are in `skills/`, copied from a
+   named upstream commit, each with its license and an `UPSTREAM.md` that lists any local change and that
+   `check-upstream.py` can check.
 2. `install.sh global` installs all three into Claude Code and Codex.
 3. The feature playbook says which skill fits which task, limits a builder to three, and covers `tdd`,
    `codebase-design` and `prototype` from Matt Pocock's plugin. The bug-fix and data playbooks point to it.
