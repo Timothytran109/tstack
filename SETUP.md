@@ -120,6 +120,18 @@ missing lint tool. An optional `deps:` line adds dependency names or globs to ch
 file change needs a `feat/<task-id>` branch with `Critical` set to `yes` for the task in
 `.workflow/TASKS.md`. Merge commits skip the dependency check.
 
+### Full Self-Coding
+
+The mode is off by default. Add this standalone line to the project's root
+`AGENTS.md` to turn it on.
+
+```text
+Full Self-Coding: on
+```
+
+Change that line to `Full Self-Coding: off` to turn it off. Commit the line so a
+fresh clone uses the same setting. Projects without the line use the usual workflow.
+
 ## 7. Use it
 Open Claude Code (terminal, or the desktop Code tab: Local, project folder, worktree off) or Codex
 in the project, and start with: "You are the lead. Follow .workflow/LEAD.md." Then give the task.

@@ -4,6 +4,9 @@ Commands: test `<TEST_CMD>` · lint `<LINT_CMD>` · build `<BUILD_CMD>`
 Set `lint` to a command in backticks or to `none`. The pre-commit hook blocks if lint fails or its tool is missing.
 Optional `deps:` line: comma-separated names or globs for extra dependency files. Entries with `/` match the full path.
 
+Full Self-Coding: off
+Set this to on to let the lead make technical choices and delegate the build.
+
 ## How to work
 - Think before coding: state your assumptions. If something is unclear, ask instead of guessing.
 - Keep it simple: the least code that meets the spec. No speculative features, options or abstractions.
