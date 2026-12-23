@@ -191,7 +191,8 @@ def mode_choices(args):
 def mode_result(args, readings):
     choices = mode_choices(args)
     builder = args.role == "builder"
-    samples = cost_samples(args.log, args.tier) if builder else {}
+    tier = max(args.tier, 2) if args.critical else args.tier
+    samples = cost_samples(args.log, tier) if builder else {}
     blocked = []
     for provider, model, effort in choices:
         costs = {}
@@ -208,7 +209,7 @@ def mode_result(args, readings):
             if review_problem:
                 blocked.append(f"Opus review: {review_problem}")
                 break
-        if builder and args.retry:
+        if builder and args.retry and effort is not None:
             effort = "high"
         pick = {"provider": provider, "model": model, "effort": effort}
         reason = f"{model} has room{cost_note}"

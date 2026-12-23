@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 
-DECLARATION = re.compile(r"Full Self-Coding\s*:", re.IGNORECASE)
+DECLARATION = re.compile(r"(?:(?:[-+*]|[0-9]{1,9}[.)])[ \t]+)?Full Self-Coding\s*:", re.IGNORECASE)
 FENCE = re.compile(r"(`{3,}|~{3,})(.*)")
 ON = "Full Self-Coding: on"
 OFF = "Full Self-Coding: off"
@@ -16,10 +16,10 @@ class ModeError(ValueError):
 def mode_enabled(root) -> bool:
     path = Path(root) / "AGENTS.md"
     try:
-        lines = path.read_text(encoding="utf-8").splitlines()
+        lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
     except FileNotFoundError:
         return False
-    except (OSError, UnicodeError) as exc:
+    except OSError as exc:
         raise ModeError(f"{path}: could not read the mode declaration ({exc})") from exc
 
     enabled = None

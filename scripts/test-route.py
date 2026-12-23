@@ -436,14 +436,29 @@ class DecisionCard(unittest.TestCase):
                     "~~~text\r\nFull Self-Coding: invalid\r\n~~~~\r\n")
         instructions.write_bytes(examples.encode("utf-8"))
         self.assertEqual(self.run_script(cwd=nested).stdout, off)
+        instructions.write_bytes((examples + "```text\r\nFull Self-Coding: on\r\n").encode("utf-8"))
+        self.assertEqual(self.run_script(cwd=nested).stdout, off)
         instructions.write_bytes((examples + "Full Self-Coding: on\r\n").encode("utf-8"))
         self.claude()
         self.codex()
         self.assertTrue(self.run_script(cwd=nested).stdout.startswith("AUTO: codex Sol medium"))
 
+    def test_root_declaration_accepts_utf8_bom(self):
+        project = self.enabled_project()
+        (project / "AGENTS.md").write_text("Full Self-Coding: on\n", encoding="utf-8-sig")
+        self.mode_decision(cwd=project, expected=("codex", "Sol", "medium"))
+
+    def test_non_utf8_instructions_without_declaration_leave_mode_off(self):
+        project = self.project()
+        off = self.run_script(cwd=project).stdout
+        (project / "AGENTS.md").write_bytes(b"Project instructions\nCaf\xe9\n")
+        self.assertEqual(self.run_script(cwd=project).stdout, off)
+
     def test_malformed_or_duplicate_switch_exits_with_correction(self):
         project = self.project()
         for declaration in ("Full Self-Coding: maybe", "Full Self-Coding:",
+                            "- Full Self-Coding: on", "* Full Self-Coding: off",
+                            "+ Full Self-Coding: on", "1. Full Self-Coding: on",
                             "Full Self-Coding: on\nFull Self-Coding: on",
                             "Full Self-Coding: off\nFull Self-Coding: on"):
             with self.subTest(declaration=declaration):
@@ -546,6 +561,8 @@ class DecisionCard(unittest.TestCase):
         self.mode_decision("--critical", "--retry", cwd=project, expected=("codex", "Sol", "high"))
         self.mode_decision("--retry", "--unavailable", "sol", cwd=project, expected=("claude", "Sonnet", "high"))
         self.mode_decision("--text", "--unavailable", "sol", cwd=project, expected=("claude", "Haiku", None))
+        self.mode_decision("--text", "--retry", "--unavailable", "sol", cwd=project,
+                           expected=("claude", "Haiku", None))
 
     def test_mode_research_uses_low_effort_and_ignores_builder_costs(self):
         project = self.enabled_project()
@@ -589,6 +606,15 @@ class DecisionCard(unittest.TestCase):
         self.codex()
         self.claude()
         self.mode_decision(cwd=project, expected=("codex", "Sol", "medium"))
+
+    def test_mode_critical_build_uses_at_least_tier_two_cost_history(self):
+        project = self.enabled_project()
+        self.codex(left=34)
+        self.codex_cost(tier=2)
+        for tier in (0, 1, 2):
+            with self.subTest(tier=tier):
+                reason = self.mode_decision("--critical", cwd=project, tier=tier, expected=None)
+                self.assertIn("Codex 5-hour after the task has 30% left", reason)
 
     def test_mode_critical_build_waits_for_both_builder_and_reviewer(self):
         project = self.enabled_project()
