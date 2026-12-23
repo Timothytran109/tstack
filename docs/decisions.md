@@ -2,6 +2,14 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-23: build skills
+- Three more copied skills: `frontend-design`, `security-and-hardening`, `create-verification-skill`. This is a trial that goes past the 2026-12-14 rule (add a skill only for a recurring problem), Tim's choice: they cover UI, security and app checks, which no skill here covered. None has strong test evidence, so the spec has a comparison with and without each one; one that does not help is removed.
+- Playbooks name one to three skills per task. SkillsBench (arXiv 2602.12670) found small, focused sets work better than large ones, and agents pick badly from large collections (arXiv 2604.04323).
+- No simplifying skill. The reviewer flags duplicated code, unused code and empty layers, and the builder fixes them once. The review already runs in a fresh session, and refactoring by a model can break edge cases (arXiv 2602.21833), so the tests run again. `ce-simplify-code` was rejected because it starts its own agents.
+- Skills for one tool (Expo, dbt, Airflow, a host) stay in the project that uses it. `api-and-interface-design` and `shipping-and-launch` were not added: most personal apps have no public API, and the launch checklist assumes a team.
+- `create-verification-skill` writes to the project's `skills/` folder, not to `.claude/skills` or `.agents/skills`, so both providers follow one copy.
+- Spec: [build-skills.md](specs/build-skills.md).
+
 ## 2026-12-23: review lead code, small changes, defect counts
 - The lead's own code gets an independent review, and `plan.py --archive` refuses the task without a verdict. Reviews of 7 lead tasks had 3 FAILs, and the 12 tasks the lead did itself since 2026-12-14 had none. Small sample. A check, because leads skipped steps that were only written down. Markdown-only tasks are exempt, even when agents follow the file as instructions.
 - If the reviewing provider is unavailable, a non-critical task gets a fresh session of the same provider, named in the verdict. Waiting would stall the work, and no review at all is worse. For a critical task the user chooses, now also when Sol is missing as builder.

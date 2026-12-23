@@ -44,6 +44,12 @@ Codex:
   (`$no-prose` in Codex).
 - `playwright-cli` (from Microsoft's Playwright CLI): drives a browser for UI checks. Needs the CLI
   installed (see SETUP.md).
+- `frontend-design` (from Anthropic): visual design for new or reshaped UI.
+- `security-and-hardening` (from Addy Osmani): login, user input, secrets, personal data and outside services.
+- `create-verification-skill` (from Lauren Tan's pstack): once per app, writes the project's own steps to
+  start the app, use its main features and keep evidence. Runs only when the prompt names it.
+
+The feature playbook says which skill fits which task. A builder gets one to three.
 The lead also matches each request to a playbook in `procedures/playbooks/` (feature, bug fix, data
 change, investigation, small change) and opens it only then.
 Codex runs through `scripts/agent-run.py`, which starts `codex exec` in the task worktree with the
@@ -132,7 +138,7 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 - `roles/` source for builder, researcher and reviewer. Run `python3 scripts/gen-agents.py` to
   regenerate `agents/claude/` (Markdown) and `agents/codex/` (TOML). Use `--check` to check for drift.
 - `agents/retired/` earlier agents, including the Copilot explainer
-- `skills/` spec, probe, data-engineering, correct, no-prose, playwright-cli (installed into `~/.claude/skills` and `~/.agents/skills`)
+- `skills/` spec, probe, data-engineering, correct, no-prose, playwright-cli, frontend-design, security-and-hardening, create-verification-skill (installed into `~/.claude/skills` and `~/.agents/skills`)
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
 - `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window); `procedures/playbooks/` one playbook per kind of request
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
