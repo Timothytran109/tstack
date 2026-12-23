@@ -482,6 +482,11 @@ def refuse_unlogged(task_id, root, record, claims_path):
     task = parse_task(record, read_claims(claims_path))
     if small:
         too_big = not_direct_reason(task) or (f"tier {task['tier']}" if task["tier"] else None)
+        folder = next((glob for glob in task["globs"] if (root / glob).is_dir()), None)
+        if not too_big and not task["globs"]:
+            too_big = "claim lists no file"
+        elif not too_big and folder:
+            too_big = f"claim has a folder ({folder})"
         if too_big:
             raise PlanError(f"{task_id}: 'small: <reason>' is only for a non-critical tier 0 task with one or "
                             f"two named files, not: {too_big}; remove the mark from path_reason in "

@@ -597,7 +597,9 @@ class Archive(unittest.TestCase):
     def test_small_mark_outside_its_limits_is_refused(self):
         cases = {"tier 1": {"tier": 1}, "critical": {"tier": 0, "critical": "yes"},
                  "3 files": {"tier": 0, "globs": "a.py, b.py, c.py"},
-                 "pattern": {"tier": 0, "globs": "src/*.py"}}
+                 "pattern": {"tier": 0, "globs": "src/*.py"},
+                 "no file": {"tier": 0, "globs": ""}, "folder": {"tier": 0, "globs": "src"}}
+        (self.root / "src").mkdir()
         for builder in (False, True):
             if builder:
                 with self.runs.open("a", encoding="utf-8") as runs:
