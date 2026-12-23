@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Exercise plan.py against made-up TASKS.md and claims.md files."""
 import json
+import os
 import pathlib
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 SCRIPT = pathlib.Path(__file__).resolve().with_name("plan.py")
@@ -45,6 +47,92 @@ class Plan(unittest.TestCase):
         self.assertEqual(tasks["T-1"]["path"], "direct")
         self.assertIn("the lead does it", tasks["T-1"]["reason"])
         self.assertEqual(waves, [["T-1"]])
+
+    def test_mode_delegates_code_and_keeps_dependency_waves(self):
+        self.write([("T-1", "", 0, "no"), ("T-2", "T-1", 1, "no"), ("T-3", "", 0, "no"),
+                    ("T-4", "", 3, "yes"), ("T-5", "", 0, "no"), ("T-6", "", 0, "no"),
+                    ("T-7", "", 0, "no")],
+                   {"T-1": "a.py", "T-2": "a.py, b.md", "T-3": "guide.md", "T-4": "c.py",
+                    "T-5": "docs/*.md", "T-6": "", "T-7": "folder.md"})
+        (self.root / "folder.md").mkdir()
+        ordinary, waves = self.plan()
+        (self.root / "AGENTS.md").write_bytes(b"Full Self-Coding: on\r\n")
+        tasks, enabled_waves = self.plan()
+        self.assertEqual(enabled_waves, waves)
+        self.assertEqual(tasks["T-2"]["shares_files_with"], ["T-1"])
+        self.assertEqual(tasks["T-3"], ordinary["T-3"])
+        for task_id in ("T-1", "T-2", "T-4", "T-5", "T-6", "T-7"):
+            with self.subTest(task=task_id):
+                self.assertEqual(tasks[task_id]["path"],
+                                 "dependency" if task_id in ("T-1", "T-2") else "parallel")
+                self.assertIn("other provider than the builder", tasks[task_id]["review"])
+        self.assertIn(tasks["T-1"]["review"], self.run_plan().stdout)
+        brief = self.run_plan("--brief", "T-1").stdout
+        self.assertIn("Dependency-aware builders", brief)
+        self.assertIn(tasks["T-1"]["review"], brief)
+
+    def test_mode_preserves_probe_plan_and_brief(self):
+        self.write([("T-1", "", 1, "no"), ("T-2", "", 1, "yes"), ("T-3", "", 1, "no")],
+                   {"T-1": "src/a.py", "T-2": "src/b.py", "T-3": "src/c.py"})
+        self.tasks.write_bytes(self.tasks.read_bytes().replace(b"| work |", b"| Probe docs/specs/a.md |", 2))
+        agents = self.root / "AGENTS.md"
+        commands = "Commands: test `make test`\n"
+        agents.write_text(commands, encoding="utf-8")
+        ordinary_plan = self.run_plan().stdout.splitlines()[:4]
+        calls = (("--brief", "T-1"), ("--brief", "T-2"))
+        ordinary = [self.run_plan(*args).stdout for args in calls]
+        agents.write_text(commands + "Full Self-Coding: on\n", encoding="utf-8")
+        self.assertEqual(self.run_plan().stdout.splitlines()[:4], ordinary_plan)
+        for args, output in zip(calls, ordinary):
+            with self.subTest(args=args):
+                self.assertEqual(self.run_plan(*args).stdout, output)
+
+    def test_planner_and_router_agree_on_the_committed_project_switch(self):
+        project = self.root / "project"
+        home = self.root / "home"
+        home.mkdir()
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        env.update(HOME=str(home), USERPROFILE=str(home), XDG_CONFIG_HOME=str(home),
+                   GIT_CONFIG_NOSYSTEM="1", GIT_CEILING_DIRECTORIES=str(self.root),
+                   USAGE_DIR=str(home), CODEX_SESSIONS_DIR=str(home / "sessions"))
+        now = int(time.time())
+        (home / "claude-limits.json").write_text(json.dumps({
+            window: {"used_percentage": 20, "captured_at": now, "resets_at": now + 3600}
+            for window in ("five_hour", "seven_day")
+        }), encoding="utf-8")
+
+        def run(*args, cwd=self.root):
+            return subprocess.run(args, cwd=cwd, env=env, check=True, capture_output=True, text=True).stdout
+
+        run("git", "init", "-qb", "feature/test", str(project))
+        (project / "sub").mkdir()
+        (project / "sub" / "AGENTS.md").write_text("Full Self-Coding: on\n", encoding="utf-8")
+        (project / ".workflow").mkdir()
+        self.write([("T-1", "", 1, "no")], {"T-1": "a.py"})
+        for path in (self.tasks, self.claims):
+            (project / ".workflow" / path.name).write_bytes(path.read_bytes())
+        for value, expected in (("on", ("single", "auto")), ("off", ("direct", "card"))):
+            with self.subTest(value=value):
+                (project / "AGENTS.md").write_text(f"Full Self-Coding: {value}\n", encoding="utf-8")
+                run("git", "add", ".", cwd=project)
+                run("git", "-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                    "commit", "-qm", value, cwd=project)
+                clone = self.root / f"clone-{value}"
+                run("git", "clone", "-q", str(project), str(clone))
+                for folder in (project / "sub", clone / "sub"):
+                    plan = json.loads(run(sys.executable, str(SCRIPT), "--json", cwd=folder))
+                    route = json.loads(run(sys.executable, str(SCRIPT.with_name("route.py")), "--json",
+                                           "--tier", "1", "--pick", "codex", cwd=folder))
+                    self.assertEqual((plan["tasks"][0]["path"], route["result"]), expected)
+        linked = self.root / "linked"
+        run("git", "worktree", "add", "-qb", "feature/linked", str(linked), "HEAD~1", cwd=project)
+        plan = json.loads(run(sys.executable, str(SCRIPT), "--json", cwd=linked / "sub"))
+        self.assertEqual(plan["tasks"][0]["path"], "single")
+        unrelated = self.root / "unrelated"
+        run("git", "init", "-qb", "feature/unrelated", str(unrelated))
+        plan = json.loads(run(sys.executable, str(SCRIPT), "--json", "--tasks", str(self.tasks),
+                              "--claims", str(self.claims), cwd=unrelated))
+        self.assertEqual(plan["tasks"][0]["path"], "direct")
 
     def test_review_line_names_the_leads_own_code(self):
         self.write([("T-1", "", 0, "no"), ("T-2", "", 1, "no"), ("T-3", "", 1, "no"), ("T-4", "", 0, "no"),
@@ -545,6 +633,104 @@ class Archive(unittest.TestCase):
         self.assertIn("nothing changed", error)
         self.assertEqual(self.snapshot(), before)
         return error
+
+    def mode_runs(self, *runs, lead="lead,codex,1,done"):
+        (self.root / "AGENTS.md").write_text("Full Self-Coding: on\n", encoding="utf-8")
+        self.runs.write_text("task_id,role,provider,attempt,result,started_at,ended_at\n"
+                             + "".join(f"T-2,{run}\n" for run in runs)
+                             + f"T-2,{lead}\n", encoding="utf-8")
+
+    def test_mode_requires_a_successful_review_after_the_latest_build(self):
+        build = "builder,codex,1,done"
+        review = "reviewer,claude,1,done"
+        cases = (
+            ((), "builder or rescuer"),
+            ((build, review, "builder,codex,2,failed"), "builder or rescuer"),
+            ((review, build), "reviewer"),
+            ((build, review, "rescuer,codex,2,done"), "reviewer"),
+            ((build, "reviewer,claude,1,rejected: worktree changed"), "reviewer"),
+            ((build + ",2026-12-20T15:00:00Z,2026-12-20T15:10:00Z",
+              review + ",2026-12-20T15:05:00Z,2026-12-20T15:12:00Z"), "reviewer"),
+            ((build, "reviewer,codex,1,done"), "other provider"),
+            ((build, "reviewer,unknown,1,done"), "other provider"),
+        )
+        self.lead_task(verdict="PASS")
+        for runs, missing in cases:
+            with self.subTest(runs=runs):
+                self.mode_runs(*runs)
+                self.assertIn(missing, self.refused())
+        self.mode_runs(build, review)
+        self.lead_task(verdict="PASS")
+        with self.log.open("a", encoding="utf-8") as log:
+            log.write("T-2,,FAIL\n")
+        self.assertIn("verdict", self.refused())
+        self.mode_runs(build, review, "rescuer,claude,2,done", "reviewer,codex,1,done")
+        self.lead_task(critical="yes", globs="a.py, b.md", verdict="PASS-WITH-NOTES")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_mode_critical_markdown_requires_a_review(self):
+        self.lead_task(globs="guide.md", critical="yes")
+        self.mode_runs("builder,codex,1,done")
+        self.assertIn("reviewer", self.refused())
+        self.lead_task(globs="guide.md", critical="yes", verdict="PASS")
+        self.mode_runs("builder,codex,1,done", "reviewer,claude,1,done")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_mode_verification_skill_override(self):
+        override = "override: must run the app"
+        self.mode_runs("reviewer,claude,1,done")
+        for globs, reason in (("docs/verify-app/SKILL.md", override),
+                              ("skills/verify-app/SKILL.md, outside.py", override),
+                              ("skills/verify-app/SKILL.md, skills/verify-other/check.py", override),
+                              ("skills/verify-app/../outside.py", override),
+                              ("skills/verify-*/check.py", override),
+                              ("skills/verify-app/check.py", "override: tiny")):
+            with self.subTest(globs=globs, reason=reason):
+                self.lead_task(globs=globs, reason=reason, verdict="PASS")
+                self.assertIn("override", self.refused())
+        self.lead_task(globs="skills/verify-app/SKILL.md, skills/verify-app/tools/check.py",
+                       reason=override, verdict="PASS")
+        self.mode_runs()
+        self.assertIn("reviewer", self.refused())
+        self.mode_runs("reviewer,codex,1,done")
+        self.assertIn("other provider", self.refused())
+        self.mode_runs("reviewer,claude,1,done")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+        self.lead_task(globs="skills/verify-app/SKILL.md", critical="yes", reason=override)
+        self.mode_runs()
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_mode_verification_skill_review_cannot_predate_lead_run(self):
+        self.lead_task(globs="skills/verify-app/check.py", reason="override: must run the app", verdict="PASS")
+        lead = "lead,codex,1,done,2026-12-20T15:10:00Z,2026-12-20T15:30:00Z"
+        self.mode_runs("reviewer,claude,1,done,2026-12-20T15:05:00Z,2026-12-20T15:15:00Z", lead=lead)
+        self.assertIn("after the lead run starts", self.refused())
+        self.mode_runs("reviewer,claude,1,done,2026-12-20T15:15:00Z,2026-12-20T15:20:00Z", lead=lead)
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_mode_preserves_small_text_and_probe_archival(self):
+        self.mode_runs()
+        self.lead_task(globs="guide.md", tier=0, reason="small: wording")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+        self.lead_task(tier=0, reason="small: implementation", verdict="PASS")
+        self.assertIn("small:", self.refused())
+        self.lead_task()
+        self.tasks.write_bytes(self.tasks.read_bytes().replace(b"build a", b"Probe docs/specs/a.md"))
+        self.mode_runs("builder,codex,1,done")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_invalid_mode_refuses_every_command_without_changes(self):
+        before = self.snapshot()
+        for declaration in ("Full Self-Coding: maybe\n", "Full Self-Coding: on\nFull Self-Coding: off\n"):
+            (self.root / "AGENTS.md").write_text(declaration, encoding="utf-8")
+            for args in ((), ("--json",), ("--brief", "T-2"), ("--archive", "T-2", "--no-branch")):
+                with self.subTest(declaration=declaration, args=args):
+                    result = subprocess.run([sys.executable, str(SCRIPT), "--root", str(self.root), *args],
+                                            capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("AGENTS.md: use exactly one line", result.stderr)
+                    self.assertEqual(result.stdout, "")
+                    self.assertEqual(self.snapshot(), before)
 
     def test_lead_code_without_a_review_is_refused(self):
         for verdict in ("", "none", "unavailable", "rejected: wrong diff"):

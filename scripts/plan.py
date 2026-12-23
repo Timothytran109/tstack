@@ -9,6 +9,7 @@ Both outputs name acceptance criteria that no task's Done when column covers.
 a log row and a lead run. Builder paths also need a builder or rescuer run or a logged override.
 The lead's own code also needs a review verdict unless it is logged as a small change, and a probe
 waits for the defect counts of the tasks it covers.
+Full Self-Coding delegates code and requires a successful independent review and passing verdict.
 """
 import argparse
 import csv
@@ -19,6 +20,11 @@ import re
 import subprocess
 import sys
 import tempfile
+
+# Do not create a bytecode cache when reading the plan or refusing an archive.
+sys.dont_write_bytecode = True
+from full_self_coding import ModeError, mode_enabled
+from telemetry import parse_time
 
 PATHS = {
     "direct": "Direct",
@@ -166,6 +172,11 @@ def documentation_only(globs):
     return bool(globs) and all(glob.lower().endswith(".md") for glob in globs)
 
 
+def mode_code(globs, root):
+    return not documentation_only(globs) or any(WILDCARD.search(glob) or (root / glob).is_dir()
+                                               for glob in globs)
+
+
 def reaches(edges, start, goal):
     seen, stack = set(), [start]
     while stack:
@@ -178,7 +189,7 @@ def reaches(edges, start, goal):
     return False
 
 
-def plan(rows, claims, completed):
+def plan(rows, claims, completed, root, enabled):
     tasks = [parse_task(row, claims) for row in rows]
     ids = [task["id"] for task in tasks]
     if len(set(ids)) != len(ids):
@@ -222,12 +233,19 @@ def plan(rows, claims, completed):
     if len(wave_of) != len(ids):
         raise PlanError("dependency cycle among: " + ", ".join(i for i in ids if i not in wave_of))
 
-    delegated = [task for task in tasks if not_direct_reason(task)]
+    probes = {row["id"] for row in rows if is_probe(row)}
+    code = {task["id"] for task in tasks if enabled and task["id"] not in probes
+            and (task["critical"] or mode_code(task["globs"], root))}
+    reasons = {task["id"]: not_direct_reason(task) for task in tasks}
+    ordinary_delegated = sum(reason is not None for reason in reasons.values())
+    for task_id in code:
+        reasons[task_id] = reasons[task_id] or "Full Self-Coding delegates code"
+    delegated = sum(reason is not None for reason in reasons.values())
     linked = {a for a, after in edges.items() if after} | {b for after in edges.values() for b in after}
     results = []
     for task in tasks:
-        why_not = not_direct_reason(task)
         task_id = task["id"]
+        why_not = reasons[task_id]
         if why_not is None:
             path = "direct"
             reason = (f"not critical, tier {task['tier']}, {len(task['globs'])} named file(s): "
@@ -237,13 +255,15 @@ def plan(rows, claims, completed):
             after = [f"after {d}" for d in task["depends"]]
             after += [f"shares files with {s}" for s in sorted(shared[task_id], key=ids.index)]
             reason = f"{why_not}; wave {wave_of[task_id]}" + (f" ({', '.join(after)})" if after else "")
-        elif len(delegated) > 1:
+        elif (ordinary_delegated if task_id in probes else delegated) > 1:
             path = "parallel"
             reason = f"{why_not}; no dependencies or shared files: own worktree, runs with the others"
         else:
             path = "single"
             reason = f"{why_not}; the only delegated task"
-        if task["critical"]:
+        if task_id in code:
+            review = "required (the other provider than the builder must review)"
+        elif task["critical"]:
             review = "required (critical: Sol high builds, Claude reviews)"
         elif task["tier"] >= 2:
             review = "required (tier 2 or 3)"
@@ -342,7 +362,7 @@ def git_commit(root, branch):
         return None
 
 
-def brief(task_id, rows, claims, result, root, completed, uncovered=None):
+def brief(task_id, rows, claims, result, root, completed, uncovered=None, enabled=False):
     """Return the builder brief and its missing field lines."""
     row = next((r for r in rows if r["id"] == task_id), None)
     if row is None:
@@ -400,6 +420,8 @@ def brief(task_id, rows, claims, result, root, completed, uncovered=None):
         f"Retries: {RETRY_RULE}",
     ]
     bug = re.sub(r"<!--.*?-->", "", sections.get("bug", ""), flags=re.S).strip()
+    if enabled and not is_probe(row):
+        lines.append(f"Review: {task['review']}")
     if bug:
         lines.insert(lines.index("Acceptance criteria:"), f"Bug:\n{bug}")
     if uncovered and spec_path in uncovered:
@@ -463,12 +485,62 @@ def task_rows(path, task_id):
         return [row for row in csv.DictReader(handle) if row.get("task_id") == task_id]
 
 
-def refuse_unlogged(task_id, root, record, claims_path):
+def verification_skill_claim(globs):
+    folders = set()
+    for glob in globs:
+        parts = glob.split("/")
+        if (len(parts) < 3 or parts[0] != "skills" or not re.fullmatch(r"verify-.+", parts[1])
+                or WILDCARD.search(parts[1]) or ".." in parts or "\\" in glob):
+            return False
+        folders.add(parts[1])
+    return len(folders) == 1
+
+
+def refuse_unverified_code(task_id, runs, log, verification_skill):
+    def last_run(roles, after=-1):
+        return next(((index, runs[index]) for index in range(len(runs) - 1, after, -1)
+                     if runs[index].get("role") in roles), (-1, {}))
+
+    if verification_skill:
+        # The lead row is recorded after integration, so use its start time.
+        _, author = last_run({"lead"})
+        _, review = last_run({"reviewer"})
+    else:
+        index, author = last_run({"builder", "rescuer"})
+        if author.get("result") != "done":
+            raise PlanError(f"{task_id}: the last builder or rescuer run in {RUNS_FILE} must have "
+                            "result 'done'; nothing changed")
+        _, review = last_run({"reviewer"}, index)
+    earliest_review = parse_time(author.get("started_at" if verification_skill else "ended_at"))
+    review_started = parse_time(review.get("started_at"))
+    if (review.get("result") != "done"
+            or (earliest_review and review_started and review_started < earliest_review)):
+        when = "after the lead run starts" if verification_skill else "after the code is ready"
+        raise PlanError(f"{task_id}: record a successful reviewer run in {RUNS_FILE} "
+                        f"{when}; nothing changed")
+    providers = {"claude", "codex"}
+    if (author.get("provider") not in providers or review.get("provider") not in providers
+            or author["provider"] == review["provider"]):
+        raise PlanError(f"{task_id}: the reviewer in {RUNS_FILE} must use the other provider "
+                        "than the code author; nothing changed")
+    verdict = log.get("verdict") or ""
+    if not verdict.startswith("PASS") or re.search(r"\(same provider:", verdict, re.I):
+        raise PlanError(f"{task_id}: the last verdict in {LOG_FILE} must start with PASS "
+                        "and reflect an other-provider review; nothing changed")
+
+
+def is_probe(record):
+    what = record.get("what", "")
+    return bool(re.match(r"Probe\b", what, re.I) and SPEC_PATH.search(what))
+
+
+def refuse_unlogged(task_id, root, record, claims_path, enabled):
     logs = task_rows(root / LOG_FILE, task_id)
     if not logs:
         raise PlanError(f"{task_id}: no row in {LOG_FILE}; log the task first (procedures/logging.md), "
                         "with unavailable for any figure you cannot read; nothing changed")
-    roles = {row.get("role") for row in task_rows(root / RUNS_FILE, task_id)}
+    runs = task_rows(root / RUNS_FILE, task_id)
+    roles = {row.get("role") for row in runs}
     if "lead" not in roles:
         raise PlanError(f"{task_id}: no lead row in {RUNS_FILE}; record it first with python3 "
                         f"~/Projects/tstack/scripts/telemetry.py record-run --role lead --runs {RUNS_FILE} "
@@ -476,10 +548,30 @@ def refuse_unlogged(task_id, root, record, claims_path):
     override = any((row.get("path_reason") or "").startswith("override:") for row in logs)
     # An override after a builder run means the builder failed and the lead finished the task.
     lead_did = override or not roles.intersection({"builder", "rescuer"})
-    small = (logs[-1].get("path_reason") or "").startswith("small:")
+    reason = logs[-1].get("path_reason") or ""
+    small = reason.startswith("small:")
+    task = None
+    if enabled and not is_probe(record):
+        task = parse_task(record, read_claims(claims_path))
+        code = mode_code(task["globs"], root)
+        verification_skill = reason == "override: must run the app"
+        if verification_skill and not verification_skill_claim(task["globs"]):
+            raise PlanError(f"{task_id}: this override requires all claims in one skills/verify-<app>/ "
+                            "folder; nothing changed")
+        if code or (task["critical"] and not verification_skill):
+            if small:
+                raise PlanError(f"{task_id}: 'small: <reason>' is only for text in Full Self-Coding; nothing changed")
+            if reason.startswith("override:") and not verification_skill:
+                raise PlanError(f"{task_id}: Full Self-Coding requires a builder or rescuer for code; "
+                                f"remove the override from {LOG_FILE} and delegate the task; nothing changed")
+            refuse_unverified_code(task_id, runs, logs[-1], verification_skill)
+            return
+        if verification_skill:
+            return
     if not lead_did and not small:
         return
-    task = parse_task(record, read_claims(claims_path))
+    if task is None:
+        task = parse_task(record, read_claims(claims_path))
     if small:
         too_big = not_direct_reason(task) or (f"tier {task['tier']}" if task["tier"] else None)
         folder = next((glob for glob in task["globs"] if (root / glob).is_dir()), None)
@@ -505,10 +597,9 @@ def refuse_unlogged(task_id, root, record, claims_path):
 
 def refuse_uncounted(task_id, root, record, open_rows):
     """A probe waits until every task it covers has a defects_later count."""
-    what = record.get("what", "")
-    spec = SPEC_PATH.search(what)
-    if not re.match(r"Probe\b", what, re.I) or not spec:
+    if not is_probe(record):
         return
+    spec = SPEC_PATH.search(record["what"])
 
     def number(other):
         digits = re.search(r"\d+$", other)
@@ -531,7 +622,7 @@ def refuse_uncounted(task_id, root, record, open_rows):
                         "(0 if the probe found no defect) before archiving the probe; nothing changed")
 
 
-def archive(task_id, root, tasks_path, claims_path, no_branch=False):
+def archive(task_id, root, tasks_path, claims_path, no_branch=False, enabled=False):
     """Archive one task. Returns the messages to print. Raises PlanError and changes nothing on refusal.
 
     Not safe to run twice at the same time on one project; the lead archives one task at a time.
@@ -570,7 +661,7 @@ def archive(task_id, root, tasks_path, claims_path, no_branch=False):
         if exists and not git_ok(root, "merge-base", "--is-ancestor", branch, "HEAD"):
             raise PlanError(f"{task_id}: feat/{task_id} is not merged into the current branch; nothing changed")
         record = dict(zip(header, cells(active[index]) + [""] * len(header)))
-        refuse_unlogged(task_id, root, record, claims_path)
+        refuse_unlogged(task_id, root, record, claims_path, enabled)
         refuse_uncounted(task_id, root, record, read_task_table(tasks_path)[1])
 
     messages = []
@@ -644,11 +735,16 @@ def main():
     if args.check and (not args.brief or args.archive):
         parser.error("--check requires --brief without --archive")
     root = args.root or project_root()
+    try:
+        enabled = mode_enabled(root)
+    except ModeError as error:
+        print(f"plan.py: {error}", file=sys.stderr)
+        return 2
     tasks_path = args.tasks or root / ".workflow" / "TASKS.md"
     claims_path = args.claims or root / CLAIMS_FILE
     if args.archive:
         try:
-            print("\n".join(archive(args.archive, root, tasks_path, claims_path, args.no_branch)))
+            print("\n".join(archive(args.archive, root, tasks_path, claims_path, args.no_branch, enabled)))
         except (OSError, UnicodeDecodeError, csv.Error, PlanError) as error:
             print(f"plan.py: {error}", file=sys.stderr)
             sys.exit(2)
@@ -662,10 +758,11 @@ def main():
                             "give the task the next free ID")
         completed_rows = read_completed_rows(root)
         completed = {row["id"] for row in completed_rows}
-        result = plan(rows, claims, completed)
+        result = plan(rows, claims, completed, root, enabled)
         result["uncovered_criteria"] = uncovered_criteria(rows, completed_rows, root)
         if args.brief:
-            text, missing = brief(args.brief, rows, claims, result, root, completed, result["uncovered_criteria"])
+            text, missing = brief(args.brief, rows, claims, result, root, completed,
+                                  result["uncovered_criteria"], enabled)
             if not args.check:
                 print(text)
             elif missing:
