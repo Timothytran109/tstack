@@ -95,7 +95,7 @@ Pattern: [Authentication](references/hardening-patterns.md#broken-authentication
 
 - Security headers on every response (helmet or the framework equivalent); CSP starts from `default-src 'self'` and is tightened, not loosened.
 - CORS restricted to an explicit origin list from configuration. Never `*` with credentials.
-- Strip sensitive fields (`passwordHash`, reset tokens) before any response. Error bodies are generic; internals go to server logs only.
+- A response returns only named public fields, never the whole record (`passwordHash` and reset tokens stay private). Error bodies are generic; internals go to server logs only.
 
 Patterns: [Misconfiguration](references/hardening-patterns.md#security-misconfiguration), [Sensitive data exposure](references/hardening-patterns.md#sensitive-data-exposure).
 
