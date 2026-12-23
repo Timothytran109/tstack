@@ -80,13 +80,11 @@ None for the user. The lead proposes the default website setup and records why.
   procedures. [test-lead-rules.py](../../scripts/test-lead-rules.py) checks both lead copies.
 
 ## Depends on
-- [Build skills, PR #55](https://github.com/Timothytran109/tstack/pull/55) and
-  [the source spec, PR #56](https://github.com/Timothytran109/tstack/pull/56) are merged and in this branch.
-- [The build skills fixes, PR #57](https://github.com/Timothytran109/tstack/pull/57), must be in `main` and in
-  this branch before any task starts. It changes the playbook, review and role rules used below, and files that
-  T-69 and T-73 claim. This plan was checked against its commit 9802a60. Check again if it merges with changes.
-- These are external prerequisites, so they have no local task ID.
-- Run `install.sh global` from a checkout that has both PRs. The trial needs the three new skills and the new roles.
+- [Build skills, PR #55](https://github.com/Timothytran109/tstack/pull/55),
+  [the source spec, PR #56](https://github.com/Timothytran109/tstack/pull/56) and
+  [the build skills fixes, PR #57](https://github.com/Timothytran109/tstack/pull/57) are merged and in this branch.
+  They are external prerequisites, so they have no local task ID.
+- Run `install.sh global` from a checkout that has all three PRs. The trial needs the three new skills and the new roles.
 
 ## Interfaces and contracts
 
