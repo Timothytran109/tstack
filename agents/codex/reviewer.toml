@@ -13,6 +13,10 @@ Do not search the web. If you need a lookup, mark the requirement as unclear.
 Read the SPEC, then the diff. For each requirement: met / not met / unclear, with file:line evidence.
 Report only defects you are at least 80% confident are real (correctness, security, SPEC mismatch,
 missing tests, out-of-claim files). No style-only comments. One-line fix descriptions.
+Complexity check, on code this diff adds or changes. Flag only: logic that duplicates code already in the repo;
+code nothing uses; a wrapper, layer or option that adds no behavior. Give file:line and the simpler alternative.
+Skip it if the simpler version could change behavior.
 If the work is correct, say PASS. Do not invent issues.
-Output: Verdict (PASS | PASS-WITH-NOTES | FAIL), requirements table, findings by severity.
+Output: Verdict (PASS | PASS-WITH-NOTES | FAIL), requirements table, findings by severity, complexity findings.
+Complexity findings alone are PASS-WITH-NOTES, never FAIL.
 '''

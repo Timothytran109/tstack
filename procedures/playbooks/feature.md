@@ -7,10 +7,41 @@ Adds to the normal flow in `LEAD.md`; it replaces no step there.
    this repo and for a library the project already uses. Follow the research steps below for a new
    dependency or an API the project has not used. Cite the source in the spec.
 3. Mark a task that adds a dependency as critical (`Critical` is `yes` in `.workflow/TASKS.md`).
-4. Builder prompt: ask for the `tdd` skill when the logic has clear inputs and outputs. If the builder
-   reports `needs lookup` in the Task Report's Blockers line, follow the research steps before resuming.
+4. Builder prompt: name one to three skills from [skills for the builder](#skills-for-the-builder). If
+   the builder reports `needs lookup` in the Task Report's Blockers line, follow the research steps
+   before resuming.
 5. Real result: for a UI change, drive the app with the `playwright-cli` skill and keep the snapshot or
-   screenshot. Report only during the check; fixes go back to the builder.
+   screenshot. If the project has a `skills/verify-<app>/`, follow it. Report only during the check;
+   fixes go back to the builder.
+
+## Skills for the builder
+
+This table is for every playbook. Name at most three skills, the ones the task most needs, and none for
+a task that needs none. The task's spec and `AGENTS.md` win over a skill, for example when a skill asks for extras
+the spec does not.
+
+| The task involves | Skill |
+|---|---|
+| Logic with clear inputs and outputs | `tdd` |
+| A new module or a major restructure | `codebase-design` |
+| A design question the spec leaves open | `prototype`, as a task of its own before the build |
+| New or reshaped UI | `frontend-design`. Say in the prompt what the product is and who uses it |
+| Login, user input, uploads, secrets, personal data or an outside service | `security-and-hardening` |
+| Schema, pipeline, migration or query | `data-engineering` |
+| A bug whose cause is not obvious | `diagnosing-bugs` |
+
+**Verification skill, once per app.** When an app first works end to end, unless its maturity is
+prototype, run one task that names `create-verification-skill` (`$create-verification-skill` in Codex).
+In the prompt, tell it to write to `skills/verify-<app>/` in the project, not to a tool's own skill folder,
+so both providers use one copy. Later prompts give that path. Update it in the task that changes a
+feature it describes.
+
+**Skills for one tool stay in the project that uses it,** never in tstack. Look first at the vendor's own:
+`expo/skills` for phone apps, `dbt-labs/dbt-agent-skills` for dbt, `astronomer/agents` for Airflow,
+and the host's own for deployment. For an API that others will call, use `api-and-interface-design` from
+`addyosmani/agent-skills`. Before you copy one, read all its files, tell the user what it runs, installs
+or sends, and get approval. Copy it to `skills/<name>/` in the project with its license and an
+`UPSTREAM.md` with the source and commit, and give the path in the prompt.
 
 ## Research for a task
 

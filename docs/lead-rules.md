@@ -68,6 +68,9 @@
 | For hard, non-critical work with many command-line steps, pick Sonnet high if Claude has room. | procedure | `procedures/calling-agents.md` |
 | For hard, non-critical work with a tight Claude limit or a toss-up, pick Sol high. | procedure | `procedures/calling-agents.md` |
 | If a task looks too large for one context window, use the context window procedure. | procedure | `procedures/context-window.md` |
+| Name one to three skills in a builder prompt, from the table in the feature playbook. The spec and `AGENTS.md` win over a skill. | procedure | `procedures/playbooks/feature.md` |
+| Once per app that is not a prototype, run `create-verification-skill` when the app first works end to end. Its output goes in the project's `skills/verify-<app>/`. | procedure | `procedures/playbooks/feature.md` |
+| Keep skills for one tool in the project that uses it. Read all files and get the user's approval before copying one. | procedure | `procedures/playbooks/feature.md` |
 | Call the researcher for a new dependency, an unfamiliar API, or `needs lookup` in a builder's Task Report Blockers line. | procedure | `procedures/playbooks/feature.md` |
 | Use cached search by default. With `Web: off`, use only installed source and local docs, then ask the user. | procedure | `procedures/playbooks/feature.md` |
 | Before live research, say what you will look up and why in one line and get approval in chat. This applies to every Claude researcher. | procedure | `procedures/playbooks/feature.md` |
@@ -93,6 +96,7 @@
 | Reviewers never edit. | procedure | `procedures/review.md` |
 | Confirm findings at the file and line or with a failing test before acting. | procedure | `procedures/review.md` |
 | Follow the review procedure and use the review guard. Log the verdict in `verdict`. | procedure | `procedures/review.md` |
+| Send confirmed complexity findings back once and rerun the full tests. Do not start another review only for complexity. | procedure | `procedures/review.md` |
 | Run the `probe` skill once after all tasks are merged into the feature branch and the integration check passes, unless maturity is prototype. | procedure | `procedures/playbooks/feature.md` |
 | For the probe, use the other provider than the one that built most of the feature. | procedure | `procedures/playbooks/feature.md` |
 | Run the probe as its own task with a task row, a claim on test files only, a feature-branch worktree and a builder prompt that asks for the `probe` skill. | procedure | `procedures/playbooks/feature.md` |
