@@ -129,3 +129,5 @@ date,task_id,role,agent,attempt,minutes,tokens,result,started_at,ended_at,second
 2026-12-23,T-67,reviewer,claude,1,1,211401,done,2026-12-23T21:55:47Z,2026-12-23T21:57:28Z,101,claude,sonnet,high,a6c9deee-516c-4678-88da-af85e8179c7b,10,141292,57114,12985,10308,claude-json
 2026-12-23,T-67,builder,codex,2,4,2838494,done,2026-12-23T21:57:48Z,2026-12-23T22:02:40Z,292,codex,gpt-6.2-sol,medium,01a2a4e9-158e-7b83-8c7b-94899a406069,2833350,2759680,0,5144,818,codex-rollout
 2026-12-23,T-67,reviewer,claude,1,0,168625,done,2026-12-23T22:03:34Z,2026-12-23T22:04:32Z,58,claude,sonnet,high,8d1e3079-fc54-44ba-8f5b-b6df827cf433,10,122195,38923,7497,4681,claude-json
+2026-12-23,T-67,lead,claude,1,17,unavailable,done,2026-12-23T21:47:37Z,2026-12-23T22:05:31Z,1074,claude,opus-5.6,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-23,T-70,lead,claude,1,9,unavailable,done,2026-12-23T21:55:58Z,2026-12-23T22:05:31Z,573,claude,opus-5.6,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable

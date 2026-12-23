@@ -68,3 +68,5 @@
 | T-65 | Refuse a small mark on a claim with no file or a folder (docs/specs/review-small-defects.md) | claude opus 5.6 (lead) | scripts | none | criterion 7; full tests pass |
 | T-73 | Say that a response returns only named public fields in the security skill, and list the local change | lead | skills/security-and-hardening/ | none | old wording gone, UPSTREAM.md lists four local changes, check-upstream.py still compares the untouched original |
 | T-69 | Document the switch, website choice and mode procedure (docs/specs/full-self-coding.md) | codex sol medium | procedures/full-self-coding.md | none | criteria 1-12 |
+| T-67 | Read the root AGENTS.md switch and route roles and limits (docs/specs/full-self-coding.md) | codex sol high | scripts/full_self_coding.py | none | criteria 1, 4-9, 13 and fresh-clone regression |
+| T-70 | Connect the lead startup instructions (docs/specs/full-self-coding.md) | Codex lead | .workflow/LEAD.md | none | criteria 1, 12, 13 |
