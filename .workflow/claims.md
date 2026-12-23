@@ -4,5 +4,4 @@
 # Example:
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
-T-68 | scripts/plan.py, scripts/test-plan.py
 T-71 | docs/full-self-coding-results.md, docs/full-self-coding-reading-list.png

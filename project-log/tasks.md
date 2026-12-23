@@ -70,3 +70,4 @@
 | T-69 | Document the switch, website choice and mode procedure (docs/specs/full-self-coding.md) | codex sol medium | procedures/full-self-coding.md | none | criteria 1-12 |
 | T-67 | Read the root AGENTS.md switch and route roles and limits (docs/specs/full-self-coding.md) | codex sol high | scripts/full_self_coding.py | none | criteria 1, 4-9, 13 and fresh-clone regression |
 | T-70 | Connect the lead startup instructions (docs/specs/full-self-coding.md) | Codex lead | .workflow/LEAD.md | none | criteria 1, 12, 13 |
+| T-68 | Apply code review and delegation rules (docs/specs/full-self-coding.md) | codex sol medium | scripts/plan.py | none | criteria 1, 5-8, 13 |
