@@ -562,12 +562,26 @@ class Archive(unittest.TestCase):
             with self.subTest(verdict=verdict):
                 self.lead_task(verdict=verdict)
                 self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+        # A builder failed and the lead finished the task: an override in any row makes it the lead's.
+        with self.runs.open("a", encoding="utf-8") as runs:
+            runs.write("2026-12-20,T-2,builder,10\n")
+        for verdict in ("none", "PASS"):
+            with self.subTest(override_after_builder=verdict):
+                self.lead_task(tier=2, reason="override: builder failed", verdict="none")
+                with self.log.open("a", encoding="utf-8") as log:
+                    log.write(f"T-2,finished,{verdict}\n")
+                if verdict == "PASS":
+                    self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+                else:
+                    self.assertIn("review", self.refused())
 
     def test_lead_documentation_needs_no_review(self):
         for globs in ("docs/**", "docs/", "a.md, b.py"):
             with self.subTest(globs=globs):
                 self.lead_task(globs=globs, reason="override: tiny")
                 self.assertIn("review", self.refused())
+        self.lead_task(globs="")
+        self.assertIn("review", self.refused())
         self.lead_task(globs="a.md, docs/B.MD")
         self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
 
@@ -609,7 +623,7 @@ class Archive(unittest.TestCase):
             return f"| {task} | {what} |  | 1 | no |  |  |  |  |\n"
 
         self.finished.write_text("# Finished tasks\n\n" + HEADER + row("T-1", f"part, {spec}")
-                                 + row("T-4", f"Probe {spec}") + row("T-7", "part, docs/specs/other.md")
+                                 + row("T-4", f"probe {spec}") + row("T-7", "part, docs/specs/other.md")
                                  + row("T-8", f"never logged, {spec}"), encoding="utf-8")
         self.tasks.write_text("# Tasks\n\n" + HEADER + row("T-9", f"Probe: {spec}") + row("T-3", f"part, {spec}")
                               + row("T-10", f"fix, {spec}"), encoding="utf-8")
@@ -625,6 +639,19 @@ class Archive(unittest.TestCase):
                 self.assertIn("for T-1, T-3 ", error)
         self.log.write_text(header + others + "T-1,0\nT-3,0\nT-3,\n", encoding="utf-8")
         self.assertIn("for T-3 ", self.refused("T-9"))
+        self.log.write_text(header + others + "T-1,0\nT-3,\n", encoding="utf-8")
+        tasks = self.tasks.read_text(encoding="utf-8")
+        for what in ("probe pass", "PROBE"):
+            with self.subTest(what=what):
+                self.tasks.write_text(tasks.replace("Probe:", what), encoding="utf-8")
+                self.assertIn("for T-3 ", self.refused("T-9"))
+        claims = self.claims.read_text(encoding="utf-8")
+        finished = self.finished.read_text(encoding="utf-8")
+        self.tasks.write_text(tasks.replace("Probe:", "Probing"), encoding="utf-8")
+        self.assertIn("row removed", self.archive("T-9", "--no-branch").stdout)
+        self.tasks.write_text(tasks, encoding="utf-8")
+        self.claims.write_text(claims, encoding="utf-8")
+        self.finished.write_text(finished, encoding="utf-8")
         self.log.write_text(header + others + "T-1,\nT-1,0\nT-3,2\n", encoding="utf-8")
         self.assertIn("row removed", self.archive("T-9", "--no-branch").stdout)
         self.assertNotIn("| T-9 |", self.tasks.read_text(encoding="utf-8"))

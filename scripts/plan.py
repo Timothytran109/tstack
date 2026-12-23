@@ -163,7 +163,7 @@ def not_direct_reason(task):
 
 
 def documentation_only(globs):
-    return all(glob.lower().endswith(".md") for glob in globs)
+    return bool(globs) and all(glob.lower().endswith(".md") for glob in globs)
 
 
 def reaches(edges, start, goal):
@@ -473,7 +473,9 @@ def refuse_unlogged(task_id, root, record, claims_path):
         raise PlanError(f"{task_id}: no lead row in {RUNS_FILE}; record it first with python3 "
                         f"~/Projects/tstack/scripts/telemetry.py record-run --role lead --runs {RUNS_FILE} "
                         f"--task {task_id} ... (procedures/logging.md); nothing changed")
-    lead_did = not roles.intersection({"builder", "rescuer"})
+    override = any((row.get("path_reason") or "").startswith("override:") for row in logs)
+    # An override after a builder run means the builder failed and the lead finished the task.
+    lead_did = override or not roles.intersection({"builder", "rescuer"})
     small = (logs[-1].get("path_reason") or "").startswith("small:")
     if not lead_did and not small:
         return
@@ -486,7 +488,6 @@ def refuse_unlogged(task_id, root, record, claims_path):
                             f"{LOG_FILE} and use the normal path; nothing changed")
     if not lead_did:
         return
-    override = any((row.get("path_reason") or "").startswith("override:") for row in logs)
     if not_direct_reason(task) and not override:
         raise PlanError(f"{task_id}: delegate the task or log 'override: <reason>' in path_reason "
                         f"in {LOG_FILE}; nothing changed")
@@ -501,7 +502,7 @@ def refuse_uncounted(task_id, root, record, open_rows):
     """A probe waits until every task it covers has a defects_later count."""
     what = record.get("what", "")
     spec = SPEC_PATH.search(what)
-    if not re.match(r"Probe\b", what) or not spec:
+    if not re.match(r"Probe\b", what, re.I) or not spec:
         return
 
     def number(other):
@@ -512,7 +513,7 @@ def refuse_uncounted(task_id, root, record, open_rows):
     covered = set()
     for row in open_rows + read_completed_rows(root):
         other = SPEC_PATH.search(row.get("what", ""))
-        if (other and other.group(0) == spec.group(0) and not re.match(r"Probe\b", row["what"])
+        if (other and other.group(0) == spec.group(0) and not re.match(r"Probe\b", row["what"], re.I)
                 and last is not None and number(row["id"]) is not None and number(row["id"]) < last):
             covered.add(row["id"])
     blank = []
