@@ -103,14 +103,16 @@ None.
 
 ## Interfaces and contracts
 Used by both tasks. All checks run in `plan.py --archive`, before any file is written, and exit 2.
-- The lead did a task itself when `runs.csv` has no `builder` or `rescuer` row for it.
-- Documentation only: every glob in the claim ends in `.md`, ignoring case. A folder or `docs/**` is not.
+- The lead did a task itself when `runs.csv` has no `builder` or `rescuer` row for it, or when any of its
+  `log.csv` rows has a `path_reason` starting with `override:` (a builder failed and the lead finished it).
+- Documentation only: the claim has at least one glob and every glob ends in `.md`, ignoring case. A folder
+  or `docs/**` is not.
 - Reviewed: the task's last `log.csv` row has a `verdict` that starts with `PASS` or `FAIL`. So `none`,
   empty, `unavailable` and `rejected: ...` are not reviews.
 - Small: the last row's `path_reason` starts with `small:`. Allowed only when the task is tier 0 and
   `not_direct_reason` returns nothing. An invalid mark is refused whoever did the task. A valid mark
   removes the review need.
-- Probe task: its `What` cell starts with the word `Probe`, as all earlier ones do. It covers the finished
+- Probe task: its `What` cell starts with the word `Probe`, in any case, as all earlier ones do. It covers the finished
   or open tasks with the same spec path, a lower task number and a `log.csv` row, except other probes. The
   last row of each needs a whole number in `defects_later`. Later task numbers are fixes for the probe's
   own findings, which the probe did not check.
