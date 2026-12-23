@@ -64,3 +64,5 @@
 | T-61 | Probe Playwright pin consistency (docs/specs/playwright-cli-0.1.27.md) | claude sonnet medium | scripts | none | all criteria probed |
 | T-62 | Review, small-change and defect-count checks in plan.py (docs/specs/review-small-defects.md) | claude sonnet high | scripts | none | criteria 1, 2, 5, 7, 9, 13 |
 | T-64 | Probe the archive checks (docs/specs/review-small-defects.md) | claude sonnet | scripts | none | all criteria probed that plan.py enforces |
+| T-63 | Rule text for the three changes (docs/specs/review-small-defects.md) | claude opus 5.6 (lead) | docs, procedures | none | criteria 3, 4, 6, 8, 10, 11, 12 |
+| T-65 | Refuse a small mark on a claim with no file or a folder (docs/specs/review-small-defects.md) | claude opus 5.6 (lead) | scripts | none | criterion 7; full tests pass |

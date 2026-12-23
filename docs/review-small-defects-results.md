@@ -9,7 +9,8 @@ claude.ai cloud session on Linux. Every helper was Claude Sonnet, because Codex 
 - Done: T-65, a gap that the second review found in the T-62 checks.
 
 ## Tests
-The full test command passed on the integrated branch: 221 Python tests, 0 failures in both shell suites.
+The full test command passed on the integrated branch, again after T-65: 221 Python tests (1 skipped), 0 failures in
+both shell suites.
 Each new refusal has a test that failed before the change.
 
 ## Review and probe
@@ -28,6 +29,8 @@ Each new refusal has a test that failed before the change.
     starting other tasks with `Probe`. These five are fixed.
   - Partly open: the `probe` skill still says that only the other provider may run it. `skills/` is outside the
     T-63 claim, so the feature playbook tells the lead to say so in the prompt.
+- Third review (fresh Sonnet session, same provider) of T-65: PASS-WITH-NOTES, no wrong refusal or regression.
+  Left as is: the folder check sees only folders that exist, so a claim on a missing path still passes.
 
 ## Smoke project
 `plan.py` from this branch after the fixes, in a disposable project. T-1 is lead code, T-2 lead documentation,
