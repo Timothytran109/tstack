@@ -12,6 +12,7 @@ import time
 
 # Import the reader without creating a bytecode cache on a read-only run.
 sys.dont_write_bytecode = True
+from full_self_coding import ModeError, mode_enabled
 import usage
 
 
@@ -98,14 +99,14 @@ def route_readings(args, now):
     return readings
 
 
-def project_log():
-    """The log of the git project that holds the current folder, or None outside a git project."""
+def project_root():
+    """The git project that holds the current folder, or None outside a git project."""
     try:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True,
                              text=True, check=True).stdout.strip()
     except (OSError, subprocess.CalledProcessError):
         return None
-    return pathlib.Path(top) / ".workflow" / "log.csv" if top else None
+    return pathlib.Path(top) if top else None
 
 
 def log_info(path, tier):
@@ -149,6 +150,72 @@ def estimated_cost(samples, min_samples):
     ordered = sorted(samples)
     # Use both middle positions to round an even sample's median up with integer arithmetic.
     return (ordered[(len(ordered) - 1) // 2] + ordered[len(ordered) // 2] + 1) // 2
+
+
+def mode_problem(provider, model, unavailable, readings, costs):
+    if model.lower() in unavailable:
+        return "model unavailable"
+    for window in usage.WINDOWS:
+        reading = readings[provider, window]
+        label = window_label(reading)
+        left = reading["left_percent"]
+        if left is None:
+            return f"{label} reading unknown ({reading['unavailable']})"
+        cost = costs.get(window)
+        if cost is not None:
+            left -= cost
+            label += " after the task"
+        if left <= THRESHOLD:
+            return f"{label} has {left}% left ({THRESHOLD}% or less)"
+    return None
+
+
+def mode_choices(args):
+    opus = ("claude", "Opus", "medium")
+    astra = ("codex", "Astra", "medium")
+    sol = ("codex", "Sol", "medium")
+    sonnet = ("claude", "Sonnet", "medium")
+    if args.role == "lead":
+        return (opus, astra) if args.pick == "claude" else (astra, opus)
+    if args.role == "reviewer":
+        if args.builder_provider == "claude":
+            return (astra, sol)
+        return (opus,) if args.critical else (opus, sonnet)
+    if args.role == "researcher" or (args.text and not args.critical):
+        choices = (("codex", "Sol", "low"), ("claude", "Haiku", None))
+    else:
+        choices = (sol, sonnet)
+    return choices[:1] if args.critical else choices
+
+
+def mode_result(args, readings):
+    choices = mode_choices(args)
+    builder = args.role == "builder"
+    samples = cost_samples(args.log, args.tier) if builder else {}
+    blocked = []
+    for provider, model, effort in choices:
+        costs = {}
+        if builder:
+            costs = {window: estimated_cost(samples.get((provider, window), []), args.min_samples)
+                     for window in usage.WINDOWS}
+        cost_note = " (cost unknown)" if None in costs.values() else ""
+        problem = mode_problem(provider, model, args.unavailable, readings, costs)
+        if problem:
+            blocked.append(f"{model}: {problem}{cost_note}")
+            continue
+        if builder and args.critical:
+            review_problem = mode_problem("claude", "Opus", args.unavailable, readings, {})
+            if review_problem:
+                blocked.append(f"Opus review: {review_problem}")
+                break
+        if builder and args.retry:
+            effort = "high"
+        pick = {"provider": provider, "model": model, "effort": effort}
+        reason = f"{model} has room{cost_note}"
+        if blocked:
+            reason = f"Switch from {choices[0][1]} to {model}. {'. '.join(blocked)}. {reason}"
+        return {"result": "auto", "reason": reason, "pick": pick}
+    return {"result": "wait", "reason": ". ".join(blocked), "pick": None}
 
 
 def build_options(args, readings):
@@ -260,7 +327,7 @@ def print_card(result, min_samples, now):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--tier", type=int, choices=range(4), required=True)
+    parser.add_argument("--tier", "--t", type=int, choices=range(4), required=True)
     parser.add_argument("--pick", choices=PROVIDERS, required=True)
     parser.add_argument("--json", action="store_true")
     parser.add_argument("--claude-5h-left", type=percent)
@@ -273,17 +340,46 @@ def main():
     parser.add_argument("--log", type=pathlib.Path,
                         help="task log (default: .workflow/log.csv of the git project you run it from)")
     parser.add_argument("--critical", action="store_true")
+    parser.add_argument("--role", choices=("lead", "builder", "reviewer", "researcher"),
+                        help="Full Self-Coding role (default: builder)")
+    parser.add_argument("--builder-provider", choices=PROVIDERS, help="provider of the build under review")
+    parser.add_argument("--text", action="store_true", help="route a small text edit")
+    parser.add_argument("--retry", action="store_true", help="retry a documented failed build")
+    parser.add_argument("--unavailable", action="append", default=[],
+                        choices=("opus", "sonnet", "haiku", "astra", "sol"),
+                        help="exclude an unavailable model (repeatable)")
     args = parser.parse_args()
     for window, reset, left in (("5h", args.claude_5h_resets, args.claude_5h_left),
                                 ("weekly", args.claude_weekly_resets, args.claude_weekly_left)):
         if reset is not None and left is None:
             parser.error(f"--claude-{window}-resets requires --claude-{window}-left")
 
-    if args.log is None:
-        args.log = project_log()
+    root = project_root()
+    try:
+        enabled = root is not None and mode_enabled(root)
+    except ModeError as exc:
+        parser.error(str(exc))
+    if not enabled and any((args.role, args.builder_provider, args.text, args.retry, args.unavailable)):
+        parser.error("Full Self-Coding mode is off. Enable it to use the role routing options.")
+    if args.role == "reviewer" and args.builder_provider is None:
+        parser.error("--role reviewer requires --builder-provider")
+    args.role = args.role or "builder"
+    if args.log is None and root is not None:
+        args.log = root / ".workflow" / "log.csv"
     now = time.time()
     readings = route_readings(args, now)
     by_window = {(reading["tool"], reading["window"]): reading for reading in readings}
+    if enabled:
+        result = mode_result(args, by_window)
+        pick = result["pick"]
+        if args.json:
+            print(json.dumps(result))
+        elif pick is None:
+            print(f"WAIT: {result['reason']}")
+        else:
+            default = " (default effort)" if pick["effort"] is None else ""
+            print(f"AUTO: {option_label(pick)}{default}. {result['reason']}")
+        return 3 if pick is None else 0
     pick, options = build_options(args, by_window)
     picked = next((option for option in options if option["provider"] == args.pick), None)
     five_hour = by_window[args.pick, "5h"]
@@ -310,4 +406,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

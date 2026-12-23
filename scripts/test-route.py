@@ -31,14 +31,27 @@ class DecisionCard(unittest.TestCase):
         self.now = int(time.time())
         self.reset = self.now + 3600
 
+    def git_env(self):
+        env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        return dict(env, HOME=str(self.home), USERPROFILE=str(self.home),
+                    XDG_CONFIG_HOME=str(self.home), GIT_CONFIG_NOSYSTEM="1",
+                    GIT_CEILING_DIRECTORIES=str(self.root))
+
+    def git(self, *args, cwd=None):
+        subprocess.run(["git", *args], cwd=cwd or self.root, env=self.git_env(), check=True)
+
+    def commit_agents(self, project, *files):
+        self.git("add", "AGENTS.md", *files, cwd=project)
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.test",
+                 "commit", "-qm", "Set project switch", cwd=project)
+
     def run_script(self, *args, tier=1, pick="codex", status=0, cwd=None, log=True):
-        env = dict(os.environ, HOME=str(self.home), USAGE_DIR=str(self.usage),
-                   CODEX_SESSIONS_DIR=str(self.sessions), GIT_CEILING_DIRECTORIES=str(self.root))
+        env = dict(self.git_env(), USAGE_DIR=str(self.usage), CODEX_SESSIONS_DIR=str(self.sessions))
         log_args = ["--log", str(self.log)] if log else []
         result = subprocess.run([sys.executable, str(SCRIPT), "--tier", str(tier), "--pick", pick,
                                  *log_args, *args], env=env, capture_output=True, text=True, cwd=cwd)
         self.assertEqual(result.returncode, status, result.stderr)
-        if status == 0:
+        if status in (0, 3):
             self.assertEqual(result.stderr, "")
         return result
 
@@ -314,7 +327,7 @@ class DecisionCard(unittest.TestCase):
         """A fixture git project with three tier-1 Codex rows in its own log."""
         project = self.root / "project"
         (project / ".workflow").mkdir(parents=True)
-        subprocess.run(["git", "init", "-q", str(project)], check=True)
+        self.git("init", "-q", str(project))
         self.log = project / ".workflow" / "log.csv"
         self.codex_cost()
         return project
@@ -384,6 +397,221 @@ class DecisionCard(unittest.TestCase):
                 result = self.run_script(*args, status=2)
                 self.assertEqual(result.stdout, "")
                 self.assertIn("error:", result.stderr)
+
+    def test_committed_switch_survives_cloning(self):
+        project = self.project()
+        self.claude(left=80, weekly=80)
+        self.codex(left=30, weekly=80)
+        sub = project / "sub"
+        sub.mkdir()
+        (sub / "AGENTS.md").write_text("Full Self-Coding: off\n", encoding="utf-8")
+        for value, expected in (("on", "auto"), ("off", "card")):
+            with self.subTest(value=value):
+                (project / "AGENTS.md").write_text(f"Full Self-Coding: {value}\n", encoding="utf-8")
+                self.commit_agents(project, "sub/AGENTS.md")
+                clone = self.root / f"clone-{value}"
+                self.git("clone", "-q", str(project), str(clone))
+                results = [json.loads(self.run_script("--json", tier=2, log=False, cwd=folder).stdout)
+                           for folder in (sub, clone / "sub")]
+                for result in results:
+                    self.assertEqual(result["result"], expected)
+                    if value == "on":
+                        self.assertEqual(result["pick"], {"provider": "claude", "model": "Sonnet",
+                                                          "effort": "medium"})
+                        self.assertIn("Sol", result["reason"])
+                        self.assertIn("Sonnet", result["reason"])
+                if value == "on":
+                    self.assertEqual(results[0], results[1])
+
+    def test_root_declaration_ignores_prose_fences_and_nested_files(self):
+        project = self.project()
+        nested = project / "sub"
+        nested.mkdir()
+        (nested / "AGENTS.md").write_text("Full Self-Coding: on\n", encoding="utf-8")
+        off = self.run_script(cwd=nested).stdout
+        self.assertTrue(off.startswith("DECISION CARD\n"))
+        instructions = project / "AGENTS.md"
+        examples = ("To enable Full Self-Coding: on must appear on its own line.\r\n"
+                    "````markdown\r\n```\r\nFull Self-Coding: on\r\n````\r\n"
+                    "~~~text\r\nFull Self-Coding: invalid\r\n~~~~\r\n")
+        instructions.write_bytes(examples.encode("utf-8"))
+        self.assertEqual(self.run_script(cwd=nested).stdout, off)
+        instructions.write_bytes((examples + "Full Self-Coding: on\r\n").encode("utf-8"))
+        self.claude()
+        self.codex()
+        self.assertTrue(self.run_script(cwd=nested).stdout.startswith("AUTO: codex Sol medium"))
+
+    def test_malformed_or_duplicate_switch_exits_with_correction(self):
+        project = self.project()
+        for declaration in ("Full Self-Coding: maybe", "Full Self-Coding:",
+                            "Full Self-Coding: on\nFull Self-Coding: on",
+                            "Full Self-Coding: off\nFull Self-Coding: on"):
+            with self.subTest(declaration=declaration):
+                (project / "AGENTS.md").write_text(declaration + "\n", encoding="utf-8")
+                result = self.run_script(cwd=project, status=2)
+                self.assertEqual(result.stdout, "")
+                for detail in (str(project.resolve() / "AGENTS.md"), "exactly one line",
+                               "Full Self-Coding: on", "Full Self-Coding: off"):
+                    self.assertIn(detail, result.stderr)
+
+    def test_linked_worktree_and_unrelated_project_use_their_own_switch(self):
+        project = self.project()
+        self.claude()
+        self.codex()
+        (project / "AGENTS.md").write_text("Full Self-Coding: on\n", encoding="utf-8")
+        self.commit_agents(project)
+        linked = self.root / "linked"
+        self.git("worktree", "add", "-qb", "fixture-linked", str(linked), cwd=project)
+        (linked / "AGENTS.md").write_text("Full Self-Coding: off\n", encoding="utf-8")
+        self.commit_agents(linked)
+        unrelated = self.root / "unrelated"
+        self.git("init", "-q", str(unrelated))
+        self.assertTrue(self.run_script(cwd=project, tier=3).stdout.startswith("AUTO: codex Sol medium"))
+        for root in (linked, unrelated):
+            # --log can point at a different project without selecting its mode.
+            self.assertEqual(self.decision(cwd=root, tier=3)["result"], "card")
+
+    def enabled_project(self):
+        project = self.project()
+        self.log.unlink()
+        (project / "AGENTS.md").write_text("Full Self-Coding: on\n", encoding="utf-8")
+        self.claude()
+        self.codex()
+        return project
+
+    def mode_decision(self, *args, expected, **kwargs):
+        status = 3 if expected is None else 0
+        result = json.loads(self.run_script("--json", *args, status=status, **kwargs).stdout)
+        self.assertEqual(result["result"], "wait" if status == 3 else "auto")
+        pick = None if expected is None else dict(zip(("provider", "model", "effort"), expected))
+        self.assertEqual(result["pick"], pick)
+        self.assertTrue(result["reason"])
+        return result["reason"]
+
+    def test_mode_flags_require_opt_in_and_reviewer_requires_builder_provider(self):
+        project = self.project()
+        (project / "AGENTS.md").write_text("Full Self-Coding: off\n", encoding="utf-8")
+        for args in (("--role", "builder"), ("--builder-provider", "codex"),
+                     ("--text",), ("--retry",), ("--unavailable", "opus")):
+            with self.subTest(args=args):
+                result = self.run_script(*args, cwd=project, status=2)
+                self.assertIn("mode is off", result.stderr)
+        (project / "AGENTS.md").write_text("Full Self-Coding: on\n", encoding="utf-8")
+        result = self.run_script("--role", "reviewer", cwd=project, status=2)
+        self.assertIn("--builder-provider", result.stderr)
+
+    def test_mode_lead_uses_the_current_provider_then_switches(self):
+        project = self.enabled_project()
+        lead = ("--role", "lead")
+        # Builder cost history should not affect leads.
+        self.log_rows(*[(1, "codex sol", "", "", 90, 90), (1, "claude sonnet", 90, 90)] * 3)
+        for provider, model in (("claude", "Opus"), ("codex", "Astra")):
+            self.mode_decision(*lead, cwd=project, pick=provider, expected=(provider, model, "medium"))
+        self.claude(weekly=30)
+        reason = self.mode_decision(*lead, cwd=project, pick="claude", expected=("codex", "Astra", "medium"))
+        self.assertIn("Switch from Opus to Astra", reason)
+        self.claude()
+        self.codex(left=30)
+        reason = self.mode_decision(*lead, cwd=project, expected=("claude", "Opus", "medium"))
+        self.assertIn("Switch from Astra to Opus", reason)
+        self.claude(weekly=30)
+        self.mode_decision(*lead, cwd=project, expected=None)
+
+    def test_mode_review_stays_on_the_other_provider(self):
+        project = self.enabled_project()
+        review_codex = ("--role", "reviewer", "--builder-provider", "codex")
+        review_claude = ("--role", "reviewer", "--builder-provider", "claude")
+        self.mode_decision(*review_codex, cwd=project, expected=("claude", "Opus", "medium"))
+        reason = self.mode_decision(*review_codex, "--unavailable", "opus", cwd=project,
+                                    expected=("claude", "Sonnet", "medium"))
+        self.assertIn("Switch from Opus to Sonnet", reason)
+        self.mode_decision(*review_codex, "--unavailable", "opus", "--critical", cwd=project, expected=None)
+        self.mode_decision(*review_claude, cwd=project, expected=("codex", "Astra", "medium"))
+        self.mode_decision(*review_claude, "--unavailable", "astra", cwd=project,
+                           expected=("codex", "Sol", "medium"))
+        self.mode_decision(*review_claude, "--unavailable", "astra", "--unavailable", "sol", cwd=project,
+                           expected=None)
+        self.claude(left=30)
+        self.mode_decision(*review_codex, cwd=project, expected=None)
+        self.claude()
+        self.codex(weekly=30)
+        self.mode_decision(*review_claude, cwd=project, expected=None)
+
+    def test_mode_build_effort_depends_on_work_and_retry(self):
+        project = self.enabled_project()
+        for tier in range(4):
+            self.mode_decision(cwd=project, tier=tier, pick="claude", expected=("codex", "Sol", "medium"))
+        self.mode_decision("--critical", "--text", cwd=project, expected=("codex", "Sol", "medium"))
+        self.mode_decision("--text", cwd=project, tier=3, expected=("codex", "Sol", "low"))
+        self.mode_decision("--critical", "--retry", cwd=project, expected=("codex", "Sol", "high"))
+        self.mode_decision("--retry", "--unavailable", "sol", cwd=project, expected=("claude", "Sonnet", "high"))
+        self.mode_decision("--text", "--unavailable", "sol", cwd=project, expected=("claude", "Haiku", None))
+
+    def test_mode_research_uses_low_effort_and_ignores_builder_costs(self):
+        project = self.enabled_project()
+        self.log_rows(*[(1, "codex sol", "", "", 90, 90)] * 3)
+        research = ("--role", "researcher")
+        self.mode_decision(*research, cwd=project, expected=("codex", "Sol", "low"))
+        self.codex(left=30)
+        self.mode_decision(*research, cwd=project, expected=("claude", "Haiku", None))
+        self.mode_decision(*research, "--critical", cwd=project, expected=None)
+
+    def test_mode_builder_projects_cost_in_either_window(self):
+        project = self.enabled_project()
+        reason = self.mode_decision(cwd=project, expected=("codex", "Sol", "medium"))
+        self.assertIn("cost unknown", reason)
+        self.codex_cost()
+        for left, weekly, label in ((34, 99, "5-hour"), (94, 31, "weekly")):
+            with self.subTest(window=label):
+                self.codex(left=left, weekly=weekly)
+                reason = self.mode_decision(cwd=project, expected=("claude", "Sonnet", "medium"))
+                self.assertIn(f"Codex {label} after the task has 30% left", reason)
+        self.codex(left=35, weekly=32)
+        reason = self.mode_decision(cwd=project, expected=("codex", "Sol", "medium"))
+        self.assertNotIn("cost unknown", reason)
+
+    def test_mode_missing_or_stale_readings_and_reset_recovery(self):
+        project = self.enabled_project()
+        self.codex(weekly=None)
+        reason = self.mode_decision(cwd=project, expected=("claude", "Sonnet", "medium"))
+        self.assertIn("Codex weekly reading unknown", reason)
+        self.codex(age=95)
+        self.claude(weekly=30)
+        reason = self.mode_decision(cwd=project, expected=None)
+        self.assertIn("stale", reason)
+        self.assertIn("Claude weekly has 30% left", reason)
+        self.reset = self.now - 1
+        self.codex()
+        self.claude()
+        reason = self.mode_decision(cwd=project, expected=None)
+        self.assertIn("reset time has passed", reason)
+        self.reset = self.now + 3600
+        self.codex()
+        self.claude()
+        self.mode_decision(cwd=project, expected=("codex", "Sol", "medium"))
+
+    def test_mode_critical_build_waits_for_both_builder_and_reviewer(self):
+        project = self.enabled_project()
+        self.codex(left=30, weekly=80)
+        self.claude(left=80, weekly=80)
+        ordinary = self.run_script(cwd=project, tier=2).stdout
+        self.assertTrue(ordinary.startswith("AUTO: claude Sonnet medium"))
+        self.assertIn("Switch from Sol to Sonnet", ordinary)
+        critical = self.run_script("--critical", cwd=project, tier=2, status=3).stdout
+        self.assertTrue(critical.startswith("WAIT:"))
+        self.assertIn("Codex 5-hour has 30% left", critical)
+        self.mode_decision("--critical", cwd=project, tier=2, expected=None)
+        self.codex()
+        self.claude(weekly=30)
+        reason = self.mode_decision("--critical", cwd=project, expected=None)
+        self.assertIn("Claude weekly has 30% left", reason)
+        (self.usage / "claude-limits.json").unlink()
+        reason = self.mode_decision("--critical", cwd=project, expected=None)
+        self.assertIn("Claude 5-hour reading unknown", reason)
+        self.claude()
+        reason = self.mode_decision("--critical", "--unavailable", "opus", cwd=project, expected=None)
+        self.assertIn("Opus", reason)
+        self.mode_decision("--critical", cwd=project, expected=("codex", "Sol", "medium"))
 
 
 if __name__ == "__main__":
