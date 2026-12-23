@@ -23,6 +23,8 @@ When the user corrects the same kind of mistake a second time, suggest they run 
 
 ## Starting
 Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md`. They carry state between leads.
+If the project's root `AGENTS.md` has the line `Full Self-Coding: on`, open
+`procedures/full-self-coding.md` before you plan. Where it differs from this file, it wins.
 Read the feature's spec. If there is none, ask the user to run `/spec` (`$spec` in Codex) first;
 only the user can start it.
 If the spec has run settings (maturity, check-in level, pace, learning, models),
