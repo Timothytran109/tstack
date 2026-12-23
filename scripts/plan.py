@@ -7,6 +7,8 @@ The choice is deterministic: it reads TASKS.md and claims.md and makes no model 
 Both outputs name acceptance criteria that no task's Done when column covers.
 --archive <task-id> moves a merged task to project-log/tasks.md and releases its claim. It requires
 a log row and a lead run. Builder paths also need a builder or rescuer run or a logged override.
+The lead's own code also needs a review verdict unless it is logged as a small change, and a probe
+waits for the defect counts of the tasks it covers.
 """
 import argparse
 import csv
@@ -160,6 +162,10 @@ def not_direct_reason(task):
     return None
 
 
+def documentation_only(globs):
+    return bool(globs) and all(glob.lower().endswith(".md") for glob in globs)
+
+
 def reaches(edges, start, goal):
     seen, stack = set(), [start]
     while stack:
@@ -241,8 +247,16 @@ def plan(rows, claims, completed):
             review = "required (critical: Sol high builds, Claude reviews)"
         elif task["tier"] >= 2:
             review = "required (tier 2 or 3)"
+        elif path == "direct" and documentation_only(task["globs"]):
+            review = "not required (documentation only)"
+        elif path == "direct":
+            review = "required (the lead's own code)"
+            if task["tier"] == 0:
+                review += ", unless logged as small: <reason>"
         else:
             review = "as LEAD.md says for tier 0 and 1"
+            if not documentation_only(task["globs"]):
+                review += "; required if you do it yourself"
         results.append({"id": task_id, "path": path, "label": PATHS[path], "reason": reason,
                         "wave": wave_of[task_id], "depends": task["depends"],
                         "shares_files_with": sorted(shared[task_id], key=ids.index),
@@ -459,13 +473,62 @@ def refuse_unlogged(task_id, root, record, claims_path):
         raise PlanError(f"{task_id}: no lead row in {RUNS_FILE}; record it first with python3 "
                         f"~/Projects/tstack/scripts/telemetry.py record-run --role lead --runs {RUNS_FILE} "
                         f"--task {task_id} ... (procedures/logging.md); nothing changed")
-    if roles.intersection({"builder", "rescuer"}):
+    override = any((row.get("path_reason") or "").startswith("override:") for row in logs)
+    # An override after a builder run means the builder failed and the lead finished the task.
+    lead_did = override or not roles.intersection({"builder", "rescuer"})
+    small = (logs[-1].get("path_reason") or "").startswith("small:")
+    if not lead_did and not small:
         return
     task = parse_task(record, read_claims(claims_path))
-    override = any((row.get("path_reason") or "").startswith("override:") for row in logs)
+    if small:
+        too_big = not_direct_reason(task) or (f"tier {task['tier']}" if task["tier"] else None)
+        folder = next((glob for glob in task["globs"] if (root / glob).is_dir()), None)
+        if not too_big and not task["globs"]:
+            too_big = "claim lists no file"
+        elif not too_big and folder:
+            too_big = f"claim has a folder ({folder})"
+        if too_big:
+            raise PlanError(f"{task_id}: 'small: <reason>' is only for a non-critical tier 0 task with one or "
+                            f"two named files, not: {too_big}; remove the mark from path_reason in "
+                            f"{LOG_FILE} and use the normal path; nothing changed")
+    if not lead_did:
+        return
     if not_direct_reason(task) and not override:
         raise PlanError(f"{task_id}: delegate the task or log 'override: <reason>' in path_reason "
                         f"in {LOG_FILE}; nothing changed")
+    reviewed = (logs[-1].get("verdict") or "").startswith(("PASS", "FAIL"))
+    if not (small or reviewed or documentation_only(task["globs"])):
+        raise PlanError(f"{task_id}: the lead's own code needs an independent review; get one "
+                        f"(procedures/review.md) and put its PASS or FAIL in the verdict column of "
+                        f"{LOG_FILE}; nothing changed")
+
+
+def refuse_uncounted(task_id, root, record, open_rows):
+    """A probe waits until every task it covers has a defects_later count."""
+    what = record.get("what", "")
+    spec = SPEC_PATH.search(what)
+    if not re.match(r"Probe\b", what, re.I) or not spec:
+        return
+
+    def number(other):
+        digits = re.search(r"\d+$", other)
+        return int(digits.group(0)) if digits else None
+
+    last = number(task_id)
+    covered = set()
+    for row in open_rows + read_completed_rows(root):
+        other = SPEC_PATH.search(row.get("what", ""))
+        if (other and other.group(0) == spec.group(0) and not re.match(r"Probe\b", row["what"], re.I)
+                and last is not None and number(row["id"]) is not None and number(row["id"]) < last):
+            covered.add(row["id"])
+    blank = []
+    for other in sorted(covered, key=number):
+        logs = task_rows(root / LOG_FILE, other)
+        if logs and not re.fullmatch(r"\d+", (logs[-1].get("defects_later") or "").strip()):
+            blank.append(other)
+    if blank:
+        raise PlanError(f"{task_id}: set defects_later in {LOG_FILE} to a whole number for {', '.join(blank)} "
+                        "(0 if the probe found no defect) before archiving the probe; nothing changed")
 
 
 def archive(task_id, root, tasks_path, claims_path, no_branch=False):
@@ -508,6 +571,7 @@ def archive(task_id, root, tasks_path, claims_path, no_branch=False):
             raise PlanError(f"{task_id}: feat/{task_id} is not merged into the current branch; nothing changed")
         record = dict(zip(header, cells(active[index]) + [""] * len(header)))
         refuse_unlogged(task_id, root, record, claims_path)
+        refuse_uncounted(task_id, root, record, read_task_table(tasks_path)[1])
 
     messages = []
     if index is not None and task_id not in done_ids:

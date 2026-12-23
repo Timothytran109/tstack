@@ -24,8 +24,8 @@ Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py &
 - Branches: never commit or push to `main`. Builders and rescuers commit each verified checkpoint on
   `feat/<task-id>` after the task's tests pass (use the Commands line when the task gives no focused
   tests). Keep the hook enabled. Never amend, force a Git operation, push, or commit on another branch.
-- Critical zones (lead writes the spec, Sol builds, Claude reviews before merge; if Claude is
-  unavailable, the user chooses a Codex review or waiting):
+- Critical zones (lead writes the spec, Sol builds, Claude reviews before merge; if either is
+  unavailable, the user chooses the other provider or waiting):
   `hooks/**`, `.githooks/**`, `install.sh`, `scripts/setup-claude-settings.py`,
   `config/claude-settings-snippet.json`
 - Escalation: same failure twice, or about 2x the estimate: stop and report. The lead calls the rescuer.

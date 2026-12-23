@@ -27,8 +27,21 @@ Adds to the normal flow in `LEAD.md`; it replaces no step there.
 
 ## Probe pass (once per feature)
 
-When every task of a feature is merged into the feature branch and the integration check passes, run
-the `probe` skill on it, unless the spec's maturity is prototype. Use the other provider than the one
-that built most of the feature. Run it as a task of its own: task row, a claim on test files only, a
-worktree from the feature branch, `agent-run.py --role builder` with a prompt that asks for the `probe`
-skill. Each failing test is a finding: confirm it, then fix it through the normal task flow.
+When every task of a feature is merged into the feature branch and the integration check passes, run the
+`probe` skill on it, unless the spec's maturity is prototype. Use the other provider than the one that
+built most of the feature, or [the same one](../review.md#if-a-provider-is-unavailable) if that provider
+is unavailable. Say so in the prompt, because the `probe` skill names the other provider. Run it as a
+task of its own: task row, a claim on test files only, a worktree from the feature branch, `agent-run.py
+--role builder` with a prompt that asks for the `probe` skill. Each failing test is a finding: confirm
+it, then fix it through the normal task flow.
+
+`plan.py --archive` recognizes the probe and the tasks it covers from the task rows, so write them this way:
+- Start the probe's `What` cell with the word `Probe` and include the spec path, for example
+  `Probe the export (docs/specs/export.md)`. Without both, the archive check does not run.
+- Give the probe a higher number than every task it checks. It covers the open and finished tasks with
+  the same spec path, a lower number and a `log.csv` row, except other probes.
+- Give tasks that fix the probe's findings a higher number than the probe. The probe did not check them.
+- Do not start any other task's `What` cell with `Probe`. It would count as a probe.
+
+Before you archive the probe, set `defects_later` for every task it covers
+([how to count](../logging.md#defects-found-later)).

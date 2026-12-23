@@ -3,10 +3,12 @@
 Every task gets a log row, including ones you did yourself.
 
 Add one row to `.workflow/log.csv` on the feature branch. Write `unavailable` for any number you
-cannot read; never estimate it. Fill `defects_later` when one is found. No secrets or real data, and
-no commas inside a field. Copy `path` (direct, single, parallel or dependency) and `path_reason` from
+cannot read; never estimate it. No secrets or real data, and no commas inside a field.
+Fill `defects_later` as [described below](#defects-found-later). Copy `path` (direct, single, parallel or dependency) and `path_reason` from
 `plan.py`. If you do a builder-path task yourself, put `override: <reason>` in `path_reason` and
-keep the planned `path`. `tests` is your own test run. `verdict` is the AI review only.
+keep the planned `path`. For a [small change](playbooks/small-change.md), put `small: <reason>` there.
+`tests` is your own test run. `verdict` is the AI review only; [review.md](review.md) says when your own
+code needs one and how to name a same-provider reviewer.
 
 Also add one row to `.workflow/runs.csv` per agent run (lead, builder, reviewer, rescuer; a retry is a
 new row with the next `attempt`). `agent-run.py` writes the row for runs it starts. For other runs use
@@ -44,12 +46,29 @@ For `route.py` in the desktop app, pass the same figures with `--claude-5h-left`
 `--claude-weekly-left`, plus `--claude-source app` and the reset times with `--claude-5h-resets` and
 `--claude-weekly-resets`.
 
+## Defects found later
+
+`defects_later` counts the defects found in a task after it was archived.
+- Blank: nobody has checked. Leave it blank when you log the task.
+- `0`: a probe or later work checked the task and found none.
+- After a probe, confirm the findings, then write a whole number in the last `log.csv` row of every task
+  the probe covered. Count each defect once, for the task that caused it, and add it to any number
+  already there. The [probe steps](playbooks/feature.md#probe-pass-once-per-feature) say which tasks count.
+- For a bug found another way, add one for the task that caused it, if you know which (blank becomes `1`).
+  Do not count a defect again when you fix a probe's finding.
+- Old rows stay blank. Never guess a past value.
+
 ## Finishing
 
 After a task is merged into the feature branch and the integration check passes, run
 `plan.py --archive <task-id>` and commit. The command refuses a task without a row in
 `.workflow/log.csv` or without a lead row in `.workflow/runs.csv`. For a builder path, it also
 requires a builder or rescuer run for the task, or a `path_reason` starting with `override:`.
+It also refuses:
+- your own code without a `PASS` or `FAIL` verdict ([when a review is needed](review.md#your-own-code));
+- a `small:` mark on a task outside the [small-change limits](playbooks/small-change.md);
+- a probe while a task it covers has no whole number in `defects_later`.
+
 It computes the path from the task row and claims. A row with `unavailable` for all figures counts
 as logged. There is no flag to skip these checks.
 

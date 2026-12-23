@@ -1,6 +1,6 @@
 # Project context: tstack (multi-agent workflow)
 
-Last updated: 2026-12-22 (current state and install path). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run. Reasons for decisions are in [`docs/decisions.md`](decisions.md).
+Last updated: 2026-12-23 (review, small-change and defect-count rules). Central file: read this first. Mark "(unverified)" = not checked against docs or a real run. Reasons for decisions are in [`docs/decisions.md`](decisions.md).
 
 ## Goal
 A reusable engineering workflow for software and data engineering, from small fixes and scripts to complete end-to-end systems, using three subscriptions: Claude Pro, ChatGPT Edu (Codex) and GitHub Copilot.
@@ -36,9 +36,10 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - **Every task:** the lead runs the tests itself and checks the acceptance criteria; it never trusts a builder's report.
 - **Real result:** passing tests alone is not done. Each spec names at least one check of the real thing (run the CLI on sample input, call the API, run the pipeline on fixture data and check the output, or drive the UI and look at a screenshot). The lead runs it and pastes the output. Scaled by maturity. Template field "Real-result check".
 - **Bug fixes:** reproduce first, then show the same reproduction passing. "Inconclusive" is not a pass. Skipped steps are written down with a reason.
-- **Independent review** by the other provider for critical zones, production maturity, weak tests, uncertain tasks and retries. Reviewers are read-only and never edit.
-- **Claude unavailable for a critical review:** the user chooses each time between a Codex review (fresh session, model named in the report) and waiting for Claude's reset.
-- **Probe pass:** once per feature, on the integrated feature branch, the other provider tries to break the result (checklists for data, software and applications) and writes failing tests only. Off for prototypes. Reviewed after 3 to 5 features. Skill `probe`; `LEAD.md` says when.
+- **Independent review** by the other provider for critical zones, production maturity, weak tests, uncertain tasks, retries and code the lead wrote itself. Reviewers are read-only and never edit. If that provider is unavailable, a non-critical task gets a fresh session of the builder's provider, named in the verdict.
+- **Either provider unavailable for a critical task:** the user chooses each time: the other provider does the job (model named in the report), or the work waits.
+- **Small changes** (tier 0, text or a version number, one or two files): one task, no spec, review or probe. Steps: `procedures/playbooks/small-change.md`.
+- **Probe pass:** once per feature, on the integrated feature branch, the other provider (or a fresh session of the same one, if the other is unavailable) tries to break the result (checklists for data, software and applications) and writes failing tests only. Off for prototypes. Reviewed after 3 to 5 features. Skill `probe`; `LEAD.md` says when.
 - No multi-reviewer panel for now. Add one more plain read for critical or production work only if the log shows bugs getting past review.
 
 ### Operational permissions
@@ -60,7 +61,7 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - **Parallel work:** the heavier portion goes to the provider with more headroom, swapping only at about a 20-point gap. Each parallel task gets its own worktree and branch, an interface file written first, and claims with no overlap. The runner checks committed claims after every builder and rescuer run, including single tasks.
 - **Critical tasks:** a listed zone folder, or anything hard to undo or notice (stored data, schemas, joins and totals, personal data, money, logins, secrets). The lead writes the spec and threat model, Sol high builds, Claude reviews.
 - **Git:** one `feature/<name>` branch per feature, one `feat/<task-id>` branch per task. Commit only after tests pass, never on main. Both providers commit verified checkpoints on the assigned task branch. See [permissions](permissions.md) for the limits of enforcement.
-- **Logging:** one row per task in `.workflow/log.csv` and one per agent run in `.workflow/runs.csv`, with `unavailable` for any figure that cannot be read. No secrets or real data in logs.
+- **Logging:** one row per task in `.workflow/log.csv` and one per agent run in `.workflow/runs.csv`, with `unavailable` for any figure that cannot be read. `defects_later` counts defects found after a task was archived; blank means nobody checked. No secrets or real data in logs.
 - **Instructions stay short:** short human-written `AGENTS.md`; `LEAD.md` keeps the routing rules, and step procedures (logging, rescue, calling the other provider, context window) move into files the lead opens only when it reaches that step. `agent-run.py` gives Codex builders and reviewers their role instructions automatically.
 
 ### Planning
@@ -86,6 +87,7 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - PR 43 and 44 (2026-12-20): `plan.py --archive` refuses a task with no log rows, and a builder-path task the lead did itself without a logged `override:` reason.
 - PR 46 (2026-12-20): builders on both providers commit their own checkpoints; Codex gets Git deny rules and a lead profile. Details: `docs/permissions.md`, `docs/permission-parity-results.md`.
 - PR 49 (2026-12-20): Playwright CLI pinned to 0.1.27, built with a Codex lead in the desktop app.
+- PR 53 (2026-12-23): `plan.py --archive` also refuses unreviewed lead code, a wrong `small:` mark, and a probe with missing defect counts. Details: `docs/review-small-defects-results.md`.
 - Known gap: `scripts/copilot-estimate.sh` calls `copilot --agent estimator`, which `install.sh global` now retires; reinstall `agents/retired/estimator.agent.md` by hand to use it.
 - Known gap: on Windows, `scripts/test-agent-run.py` (15 of 19 tests) and one test in `scripts/test-telemetry.py` fail because the tests assume Unix: the fake `codex` and `claude` are extensionless Python scripts Windows cannot run, and the telemetry test sets `HOME`, not `USERPROFILE`. The full suite passes in WSL. Untested: whether the real runner finds `codex` and `claude` on Windows when npm installs them as `.cmd` files.
 - Install path: the installed `LEAD.md` and the procedures use `~/Projects/tstack/...` on every machine. A clone kept elsewhere needs a folder link at that path (`SETUP.md`, step 3). Tested on Linux with a symlink; the Windows junction is untested.

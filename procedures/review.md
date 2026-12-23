@@ -6,7 +6,31 @@ if the builder and lead use the same provider, run both that review and a verifi
 Automated tests and AI review are separate steps, logged in separate columns (`tests`, `verdict`).
 Reviewers never edit.
 
-1. Write the diff (`git diff <feature branch>...feat/<task-id>`), the test output and the real-result
+## Your own code
+
+A task you do yourself needs a review when its claim has any entry that does not end in `.md`. This covers
+direct tasks and tasks logged with `override:`. An empty claim counts as code, and so does a
+folder or a pattern that does not end in `.md`, such as `docs/**`. A [small change](playbooks/small-change.md) needs no review.
+`plan.py` prints this in the task's review line.
+
+`plan.py --archive` refuses the task until the `verdict` in its last `log.csv` row starts with `PASS` or
+`FAIL`. It does not check that findings are fixed, so fix the confirmed ones first. One review may
+cover several of your tasks in a feature. Put its verdict in the row of each task.
+
+## If a provider is unavailable
+
+Unavailable means out of allowance or not reachable.
+- Not critical: use a reviewer from the same provider as the builder, in a fresh session that wrote none
+  of the code. Name it in the verdict, without commas: `PASS (same provider: sonnet)`. The tier 2
+  same-provider rule changes in the same way, and its verifier still runs. A probe also uses a fresh
+  session; its verdict is `none (same provider: sonnet)`.
+- Critical: ask the user each time. Either the other provider does the job, or the work waits. This
+  covers a missing Sol builder as well as a missing Claude reviewer. Name the model in the report.
+
+## Steps
+
+1. Write the diff (`git diff <feature branch>...feat/<task-id>`, or for your own task without a `feat/`
+   branch `git diff <commit before the task>..HEAD`), the test output and the real-result
    check's output to files outside the worktree. Give the reviewer their paths with the spec path and
    the claim.
 2. Before the review, run

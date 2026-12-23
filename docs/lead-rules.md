@@ -5,11 +5,14 @@
 | The user picks a Claude (Opus or Sonnet) or Codex (Astra or Sol) lead when starting the session. | judgment | Lead rules (only for the agent the user talks to) |
 | If allowance or an unavailable model or reviewer would lower the quality the task needs, stop and tell the user the trade-off. Never lower it silently. | judgment | Lead rules (only for the agent the user talks to) |
 | Open each procedure only when you reach its step. | judgment | Lead rules (only for the agent the user talks to) |
-| Match each request to one playbook and open it only then. Its steps add to the normal flow. Use the normal flow alone if no playbook matches. | judgment | Playbooks |
+| Match each request to one playbook and open it only then. Its steps add to the normal flow, except that `small-change.md` skips some. Use the normal flow alone if no playbook matches. | judgment | Playbooks |
 | Use `feature.md` for new or changed behavior. | judgment | Playbooks |
 | Use `bug-fix.md` when something is broken. | judgment | Playbooks |
 | Use `data-change.md` for a pipeline, schema, migration or query change. | judgment | Playbooks |
 | Use `investigation.md` for a question without a change. | judgment | Playbooks |
+| Use `small-change.md` for a tier 0 change to text or a version number only. It needs one task and no spec, review or probe, and none of the review triggers apply to it. | procedure | `procedures/playbooks/small-change.md` |
+| Mark a small change with `small: <reason>` in `path_reason`. The archive command accepts the mark only for a non-critical tier 0 task with one or two named files. | check | `scripts/plan.py test_small_mark_outside_its_limits_is_refused` |
+| If a small change grows, stop and use the normal flow. | procedure | `procedures/playbooks/small-change.md` |
 | On the second correction of the same kind of mistake, suggest `/correct` (`$correct` in Codex). Only the user can start it. | judgment | Playbooks |
 | Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md` to pick up lead state. | judgment | Starting |
 | Read the feature spec. If it is absent, ask the user to run `/spec` (`$spec` in Codex). Only the user can start it. | judgment | Starting |
@@ -82,15 +85,20 @@
 | Extend a claim for an Outside claim file only if no other open task claims it and it is outside the critical zones. Otherwise treat it as a blocker. | procedure | `procedures/review.md` |
 | Report what you verified, its output, and any skipped step and why. | procedure | `procedures/review.md` |
 | Run one review by the other provider when the task is critical, maturity is production, tests are weak, the task is uncertain, or the task is a retry or rescue. | judgment | Independent review (when the task needs it) |
+| Get a review of a task you did yourself when it claims any non-Markdown file, unless it is a small change. The archive command requires a verdict that starts with `PASS` or `FAIL`. | check | `scripts/plan.py test_lead_code_without_a_review_is_refused` |
 | Otherwise log the verdict as `none`. | judgment | Independent review (when the task needs it) |
 | A tier 2 or higher task whose builder and lead share a provider gets both an other-provider reviewer and a verifier run. | judgment | Independent review (when the task needs it) |
-| If a required Claude review is unavailable, ask the user to choose a fresh Codex review with its model named in the report, or wait for Claude's reset. | judgment | Independent review (when the task needs it) |
+| If either provider is unavailable for a critical task, ask the user whether the other provider does the job or the work waits. | judgment | Independent review (when the task needs it) |
+| If the reviewing provider is unavailable for a non-critical task, use a fresh session of the same provider and name it in the verdict. This also covers probes and the tier 2 rule. | procedure | `procedures/review.md` |
 | Reviewers never edit. | procedure | `procedures/review.md` |
 | Confirm findings at the file and line or with a failing test before acting. | procedure | `procedures/review.md` |
 | Follow the review procedure and use the review guard. Log the verdict in `verdict`. | procedure | `procedures/review.md` |
 | Run the `probe` skill once after all tasks are merged into the feature branch and the integration check passes, unless maturity is prototype. | procedure | `procedures/playbooks/feature.md` |
 | For the probe, use the other provider than the one that built most of the feature. | procedure | `procedures/playbooks/feature.md` |
 | Run the probe as its own task with a task row, a claim on test files only, a feature-branch worktree and a builder prompt that asks for the `probe` skill. | procedure | `procedures/playbooks/feature.md` |
+| Start the probe's `What` cell with `Probe`, include the spec path, and number it above the tasks it checks and below the tasks that fix its findings. | procedure | `procedures/playbooks/feature.md` |
+| Set `defects_later` for every task the probe covered before archiving the probe. The archive command refuses a blank. | check | `scripts/plan.py test_probe_waits_for_defect_counts` |
+| Add one to `defects_later` for the task that caused a later bug, if known. Leave old rows blank. | procedure | `procedures/logging.md` |
 | Confirm each failing probe test as a finding and fix it through the normal task flow. | procedure | `procedures/playbooks/feature.md` |
 | Add one row to `.workflow/log.csv` for every task, including your own. The archive command requires this row. | check | `scripts/plan.py test_task_without_a_log_row_is_refused` |
 | Add one row per agent run to `.workflow/runs.csv`. The archive command requires a lead row for every task. | check | `scripts/plan.py test_task_without_a_lead_run_row_is_refused` |
@@ -109,3 +117,4 @@ Word counts from `wc -w`
 - `AGENTS.md` went from 496 to 469 words.
 
 2026-12-19: an every-task list (judgment) went back in after the comparison runs; see docs/lead-trim-results.md.
+2026-12-23: review of the lead's own code, small changes and defect counts added; `.workflow/LEAD.md` went from 930 to 964 words.

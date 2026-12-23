@@ -8,7 +8,7 @@ Open each procedure in `procedures/` only when you reach its step.
 
 ## Playbooks
 Match each request to one playbook in `procedures/playbooks/` and open it only then. It adds steps to
-the flow below and replaces none. No match: use the flow below as it is.
+the flow below and replaces none; only `small-change.md` skips some. No match: use the flow below as it is.
 
 | Request | Playbook |
 |---|---|
@@ -16,6 +16,7 @@ the flow below and replaces none. No match: use the flow below as it is.
 | Something is broken | `bug-fix.md` |
 | Pipeline, schema, migration or query change | `data-change.md` |
 | A question, no change | `investigation.md` |
+| Text or version number only, tier 0 | `small-change.md` |
 
 When the user corrects the same kind of mistake a second time, suggest they run `/correct`
 (`$correct` in Codex). It only runs when they ask.
@@ -85,14 +86,15 @@ For each delegated build, follow the [handoff steps](procedures/calling-agents.m
 Follow [Verification](procedures/review.md#verification-every-task-including-your-own).
 
 ## Independent review (when the task needs it)
-Run one review by the other provider than the builder when any of these holds: the task is critical,
-the spec's maturity is production, the tests are weak (few or none cover the change, or you doubt they
-would catch a mistake), the task is uncertain (vague spec, unfamiliar area, or you are unsure of the
-result), or it is a retry or rescue. Otherwise log the verdict as `none`.
+Small changes need none. Run one review by the other provider than the builder when any of these holds:
+the task is critical, you did it yourself and it claims a non-Markdown file, the spec's maturity is
+production, the tests are weak (few or none cover the change, or you doubt they would catch a mistake),
+the task is uncertain (vague spec, unfamiliar area, or you are unsure of the result), or it is a retry
+or rescue. Otherwise log the verdict as `none`.
 - Same provider: a task at tier 2 or above whose builder is the same provider as you gets a reviewer
   from the other provider and a verifier run.
-- If Claude must review and is unavailable, ask the user: a Codex review (fresh session, model named
-  in the report) or waiting for Claude's reset.
+- If the needed provider is unavailable: for a critical task, ask the user whether the other provider
+  does the job or it waits. Otherwise review in a fresh same-provider session.
 - Follow the [review procedure](procedures/review.md).
 
 ## Probe pass (once per feature)

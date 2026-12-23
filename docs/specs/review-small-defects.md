@@ -95,19 +95,47 @@ Codex allowance has run out (2026-12-22). Criterion 3 applies to this feature's 
 None.
 
 ## Relevant files
-To be filled by the lead.
+`scripts/plan.py` (`refuse_unlogged`, `not_direct_reason`, the `review` line in `plan`),
+`scripts/test-plan.py` (class `Archive`, its `setUp`), `procedures/review.md`, `procedures/logging.md`.
 
 ## Depends on
-To be filled by the lead.
+None.
 
 ## Interfaces and contracts
-To be filled by the lead.
+Used by both tasks. All checks run in `plan.py --archive`, before any file is written, and exit 2.
+- The lead did a task itself when `runs.csv` has no `builder` or `rescuer` row for it, or when any of its
+  `log.csv` rows has a `path_reason` starting with `override:` (a builder failed and the lead finished it).
+- Documentation only: the claim has at least one glob and every glob ends in `.md`, ignoring case. A folder
+  or `docs/**` is not.
+- Reviewed: the task's last `log.csv` row has a `verdict` that starts with `PASS` or `FAIL`. So `none`,
+  empty, `unavailable` and `rejected: ...` are not reviews.
+- Small: the last row's `path_reason` starts with `small:`. Allowed only when the task is tier 0,
+  `not_direct_reason` returns nothing, and the claim lists at least one file and no folder. An invalid mark is refused whoever did the task. A valid mark
+  removes the review need.
+- Probe task: its `What` cell starts with the word `Probe`, in any case, as all earlier ones do. It covers the finished
+  or open tasks with the same spec path, a lower task number and a `log.csv` row, except other probes. The
+  last row of each needs a whole number in `defects_later`. Later task numbers are fixes for the probe's
+  own findings, which the probe did not check.
+- `review` line in the plan:
+  - critical and tier 2 or 3: unchanged.
+  - direct, not documentation only: `required (the lead's own code), unless logged as small: <reason>`
+    with the part after the comma only at tier 0.
+  - direct, documentation only: `not required (documentation only)`.
+  - other tier 0 and 1 tasks: `as LEAD.md says for tier 0 and 1`, plus `; required if you do it yourself`
+    when the claim is not documentation only.
 
 ## Tasks and claims
-To be filled by the lead.
+- T-62: checks and tests in `scripts/plan.py`, `scripts/test-plan.py`. Criteria 1, 2, 5, 7, 9, 13.
+- T-63: rule text. Criteria 3, 4, 6, 8, 10, 11, 12. The lead writes it, with a logged override.
+- T-64: probe, tests only in `scripts/test-plan.py`.
+- T-65: refuse a `small:` mark on a claim with no file or with a folder. Criterion 7. Found by the second review.
+No critical zones.
 
 ## Tests
-To be filled by the lead.
+In `scripts/test-plan.py`: `test_lead_code_without_a_review_is_refused`,
+`test_lead_documentation_needs_no_review`, `test_small_change_needs_no_review`,
+`test_small_mark_outside_its_limits_is_refused`, `test_probe_waits_for_defect_counts`, and
+`test_review_line_names_the_leads_own_code`.
 
 ## Threat model (critical only)
 Not critical: no critical zone files, and archiving is reversible in Git.

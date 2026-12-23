@@ -32,8 +32,8 @@ Skills cover jobs that happen only sometimes. `install.sh global` installs them 
 Codex:
 - `spec`: plans a feature and writes the user's sections of its spec (`/spec` in Claude, `$spec` in
   Codex). Needs Matt Pocock's `grilling` skill.
-- `probe`: once per feature, the other provider tries to break the integrated result and writes
-  failing tests only. Off for prototypes.
+- `probe`: once per feature, the other provider (or a fresh session of the same one, if the other is
+  unavailable) tries to break the integrated result and writes failing tests only. Off for prototypes.
 - `data-engineering`: rules for schema, migration, pipeline and query tasks. The lead asks the builder
   to use it in the task prompt.
 - `correct` (from Lauren Tan's pstack): turns a mistake agents keep repeating into a check (types, a
@@ -45,7 +45,7 @@ Codex:
 - `playwright-cli` (from Microsoft's Playwright CLI): drives a browser for UI checks. Needs the CLI
   installed (see SETUP.md).
 The lead also matches each request to a playbook in `procedures/playbooks/` (feature, bug fix, data
-change, investigation) and opens it only then.
+change, investigation, small change) and opens it only then.
 Codex runs through `scripts/agent-run.py`, which starts `codex exec` in the task worktree with the
 right sandbox and puts the role's instructions from `agents/codex/` into the prompt.
 
@@ -65,7 +65,7 @@ flowchart TB
     end
     subgraph F["3. Finish"]
         direction LR
-        Q{"Critical, production,<br/>weak tests, uncertain<br/>or a retry?"} -->|yes| R["Reviewer from the<br/>other provider"]
+        Q{"Critical, production,<br/>weak tests, uncertain,<br/>a retry or the<br/>lead's own code?"} -->|yes| R["Reviewer from the<br/>other provider"]
         Q -->|no| H
         R --> H["Lead: log, archive,<br/>write HANDOFF.md"] --> M{"You approve<br/>the merge?"} -->|yes| G["main"]
     end
@@ -215,7 +215,9 @@ different waves. `--json` for structured output. Test with `python3 scripts/test
   window between two saved readings, or the reason it cannot.
 - `python3 scripts/plan.py --archive T-N` moves a merged task to `project-log/tasks.md` and releases its
   claim. It refuses a task with no `log.csv` row or no lead row in `runs.csv`, and a builder-path task
-  with no builder run unless `path_reason` starts with `override:`.
+  with no builder run unless `path_reason` starts with `override:`. It also refuses the lead's own
+  code without a review verdict, a `small:` mark on a task that is not small, and a probe while a
+  task it covers has no `defects_later` count.
 - `python3 project-log/calibration/analyze.py` reproduces the Phase 4 statistics
   ([inputs](project-log/calibration/README.md)); test with `python3 scripts/test-calibration.py`.
 
@@ -241,9 +243,13 @@ Both read `.workflow/LEAD.md`, so you can switch between tasks. Chat history doe
 - The lead chooses models; Opus and Astra need your approval only when under 30% is left in either window.
   Real data and merging always need your approval.
 - Every task: the lead runs the tests and a check of the real result itself. Review by the other provider
-  for critical, production, weakly tested, uncertain or retried work. Work based on live research
+  for critical, production, weakly tested, uncertain or retried work, and for code the lead wrote
+  itself. If that provider is unavailable, a fresh session of the same provider reviews non-critical
+  work, and you choose for critical work. Work based on live research
   counts as uncertain. At tier 2 or above, if the builder and lead use the same provider, run a review
   by the other provider and a verifier.
+- Small changes (tier 0, text or a version number only, one or two files) need one task and no spec,
+  review or probe.
 - Claude and Codex share one deny list: no `--no-verify`, no force-push, no push to `main`, no `.env`
   reads (Claude settings snippet; Codex rules and lead profile).
 - Claude and Codex builders and rescuers commit verified checkpoints on `feat/<task-id>`. The

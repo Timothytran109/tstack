@@ -355,3 +355,39 @@ The Sonnet probe (T-58) reported 19 temporary checks and kept no failing tests.
 - The final range check cannot detect a temporary branch switch or every change to shared
   Git metadata. The pre-existing hook filter omits type-only changes. Consider separate
   hook hardening. Windows and earlier follow-ups remain in the handoff history.
+
+# tstack handoff
+
+## Playwright CLI 0.1.27
+
+The [Playwright CLI 0.1.27 PR #49](https://github.com/Timothytran109/tstack/pull/49)
+is open for review. T-59 updated the setup and upstream pins. The generated skill and
+ten references matched the repository. The license matched after LF normalization.
+The live checker reported all copied skills current. T-60 recorded the
+[desktop approval observation](../docs/permission-parity-results.md#desktop-lead-observation).
+T-61 found no stale active pin. The full command passed 214 Python tests and both shell suites.
+
+## Next steps
+
+See [project next steps](../docs/project-context.md#next-steps). The verification used a
+temporary installation. Existing machine-wide installations remain unchanged.
+
+# tstack handoff
+
+## Review of lead code, small changes, defect counts
+
+Branch `feature/review-small-build`. See the [spec](../docs/specs/review-small-defects.md) and
+[results](../docs/review-small-defects-results.md). Its PR is open for review and must not be merged before
+T-63 is done, because `plan.py` would enforce rules that the instructions do not explain.
+
+T-62 added the archive checks. T-64 probed them. Both are archived.
+
+## Remaining work
+
+- T-63: the rule text, criteria 3, 4, 6, 8, 10, 11 and 12. The task row and claim exist.
+  A cloud session could not edit the rule files, so nothing of T-63 is written yet.
+- Real-result check 3: one small change from start to finish, with its task and line counts.
+- An independent look at the fix commit `a7f22d6`, which no second reviewer has read.
+- Codex is out of allowance as of 2026-12-22. The user wants Sonnet for every helper.
+
+Earlier follow-ups: [project next steps](../docs/project-context.md#next-steps).
