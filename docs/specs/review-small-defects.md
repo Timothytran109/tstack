@@ -109,8 +109,8 @@ Used by both tasks. All checks run in `plan.py --archive`, before any file is wr
   or `docs/**` is not.
 - Reviewed: the task's last `log.csv` row has a `verdict` that starts with `PASS` or `FAIL`. So `none`,
   empty, `unavailable` and `rejected: ...` are not reviews.
-- Small: the last row's `path_reason` starts with `small:`. Allowed only when the task is tier 0 and
-  `not_direct_reason` returns nothing. An invalid mark is refused whoever did the task. A valid mark
+- Small: the last row's `path_reason` starts with `small:`. Allowed only when the task is tier 0,
+  `not_direct_reason` returns nothing, and the claim lists at least one file and no folder. An invalid mark is refused whoever did the task. A valid mark
   removes the review need.
 - Probe task: its `What` cell starts with the word `Probe`, in any case, as all earlier ones do. It covers the finished
   or open tasks with the same spec path, a lower task number and a `log.csv` row, except other probes. The
@@ -128,6 +128,7 @@ Used by both tasks. All checks run in `plan.py --archive`, before any file is wr
 - T-62: checks and tests in `scripts/plan.py`, `scripts/test-plan.py`. Criteria 1, 2, 5, 7, 9, 13.
 - T-63: rule text. Criteria 3, 4, 6, 8, 10, 11, 12. The lead writes it, with a logged override.
 - T-64: probe, tests only in `scripts/test-plan.py`.
+- T-65: refuse a `small:` mark on a claim with no file or with a folder. Criterion 7. Found by the second review.
 No critical zones.
 
 ## Tests

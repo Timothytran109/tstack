@@ -21,6 +21,6 @@ one task and no spec, review or probe.
 If the change grows past step 1, stop. Do not use the mark. Correct the task row and claim, ask for a
 spec if behavior changes, run `plan.py` again and use the normal flow.
 
-`plan.py --archive` refuses the mark on a task that is critical, above tier 0, or claims a pattern, a folder
-ending in `/` or more than two files. It does not notice an empty claim, a folder written without the final
-`/`, or a change to logic. Checking those is your job.
+`plan.py --archive` refuses the mark on a task that is critical, above tier 0, or whose claim has no
+file, a pattern, a folder or more than two files. It cannot see whether the change touches logic. That
+judgment is yours.

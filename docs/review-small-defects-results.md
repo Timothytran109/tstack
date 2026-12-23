@@ -6,8 +6,7 @@ claude.ai cloud session on Linux. Every helper was Claude Sonnet, because Codex 
 ## Status
 - Done: the checks in `plan.py` (T-62), a probe of them (T-64), the rule text (T-63) and all four real-result
   checks.
-- Known limit: `plan.py --archive` accepts a `small:` mark when the claim is empty or names a folder without
-  its final `/`. `procedures/playbooks/small-change.md` tells the lead to check this.
+- Done: T-65, a gap that the second review found in the T-62 checks.
 
 ## Tests
 The full test command passed on the integrated branch: 221 Python tests, 0 failures in both shell suites.
@@ -21,8 +20,9 @@ Each new refusal has a test that failed before the change.
 - The lead checked the fixes and reran the failing case.
 - Second review (2026-12-23, fresh Sonnet session, same provider) of the fix commit `a7f22d6` and the rule text:
   PASS-WITH-NOTES for both. The lead reproduced each finding before acting on it.
-  - `a7f22d6`: the known limit above, which misses criterion 7 for an empty claim. Not changed; the user
-    decides. It counts as one later defect of T-62.
+  - `a7f22d6`: `plan.py --archive` accepted a `small:` mark when the claim was empty or named a folder
+    without its final `/`, against criterion 7. Fixed in T-65 with the user's approval. It counts as one
+    later defect of T-62.
   - Rule text: six findings. Small changes still met other review triggers in `LEAD.md`; a wrong statement about
     `.md` patterns; an overstated `small:` check; a defect that could be counted twice; no warning against
     starting other tasks with `Probe`. These five are fixed.
