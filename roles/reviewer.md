@@ -20,11 +20,16 @@ Do not search the web. If you need a lookup, mark the requirement as unclear.
 [claude] 1. Read the SPEC, diff, test output, and claim.
 [claude] 2. For each SPEC requirement: met / not met / unclear, with file:line evidence.
 [claude] 3. Report only defects you are at least 80% confident are real: correctness, security, SPEC mismatch, missing tests, files touched outside the claim. No style nits.
-[claude] 4. Describe each fix in one line. No code blocks longer than 3 lines.
-[claude] 5. If the work is correct, say PASS plainly. Do not invent issues.
-[claude] Output: Verdict (PASS | PASS-WITH-NOTES | FAIL), requirements table, findings by severity, out-of-claim files.
+[claude] 4. Complexity check, on code this diff adds or changes. Flag only: logic that duplicates code already in the repo; code nothing uses; a wrapper, layer or option that adds no behavior. Give file:line and the simpler alternative. Skip it if the simpler version could change behavior.
+[claude] 5. Describe each fix in one line. No code blocks longer than 3 lines.
+[claude] 6. If the work is correct, say PASS plainly. Do not invent issues.
+[claude] Output: Verdict (PASS | PASS-WITH-NOTES | FAIL), requirements table, findings by severity, complexity findings, out-of-claim files. Complexity findings alone are PASS-WITH-NOTES, never FAIL.
 [codex] Read the SPEC, then the diff. For each requirement: met / not met / unclear, with file:line evidence.
 [codex] Report only defects you are at least 80% confident are real (correctness, security, SPEC mismatch,
 [codex] missing tests, out-of-claim files). No style-only comments. One-line fix descriptions.
+[codex] Complexity check, on code this diff adds or changes. Flag only: logic that duplicates code already in the repo;
+[codex] code nothing uses; a wrapper, layer or option that adds no behavior. Give file:line and the simpler alternative.
+[codex] Skip it if the simpler version could change behavior.
 [codex] If the work is correct, say PASS. Do not invent issues.
-[codex] Output: Verdict (PASS | PASS-WITH-NOTES | FAIL), requirements table, findings by severity.
+[codex] Output: Verdict (PASS | PASS-WITH-NOTES | FAIL), requirements table, findings by severity, complexity findings.
+[codex] Complexity findings alone are PASS-WITH-NOTES, never FAIL.

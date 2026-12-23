@@ -130,7 +130,7 @@ Repo `Timothytran109/tstack` (branch `main`):
 - `SETUP.md`: per-machine setup for a person or an agent.
 - `install.sh`: installs agents globally, adds templates and hooks to a project, and updates installed projects.
 - `roles/*.md`: one source per role (builder, researcher, reviewer). `scripts/gen-agents.py` writes `agents/claude/*.md` and `agents/codex/*.toml` from them. Codex model IDs come from `config/models.env`.
-- `skills/`: `spec`, `probe`, `data-engineering`, `correct`, `no-prose`, `playwright-cli` (one folder each with `SKILL.md`).
+- `skills/`: `spec`, `probe`, `data-engineering`, `correct`, `no-prose`, `playwright-cli`, `frontend-design`, `security-and-hardening`, `create-verification-skill` (one folder each with `SKILL.md`).
 - `agents/retired/`: earlier explainers, the Copilot explainer and the Copilot estimator.
 - `procedures/`: step procedures the lead opens only at that step (calling agents, review, logging, rescue with the rescuer's instructions, context window).
 - `templates/project/`: AGENTS.md, CLAUDE.md, `.workflow/` (LEAD, claims, tasks, handoff, log, runs), `docs/` (spec template, decisions). `templates/zone-AGENTS.md`: rules for a critical zone folder.

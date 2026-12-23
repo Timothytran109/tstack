@@ -46,6 +46,9 @@ Unavailable means out of allowance or not reachable.
      (read-only sandbox; it runs the guard itself and adds the reviewer instructions) or `/codex:review`.
 4. Log the verdict in `verdict`. Act on a finding only after you confirm it at the file and line, or
    with a failing test.
+5. Complexity findings (duplicated code, unused code, layers that add nothing): send the confirmed ones
+   back to the builder once, together with any defects. For your own task, fix them yourself. Rerun the
+   full tests. Do not start another review only for complexity, and drop a fix that breaks a test.
 
 ## Verification (every task, including your own)
 
