@@ -55,6 +55,7 @@ For `route.py` in the desktop app, pass the same figures with `--claude-5h-left`
   the probe covered. Count each defect once, for the task that caused it, and add it to any number
   already there. The [probe steps](playbooks/feature.md#probe-pass-once-per-feature) say which tasks count.
 - For a bug found another way, add one for the task that caused it, if you know which (blank becomes `1`).
+  Do not count a defect again when you fix a probe's finding.
 - Old rows stay blank. Never guess a past value.
 
 ## Finishing

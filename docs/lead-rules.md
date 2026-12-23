@@ -10,7 +10,7 @@
 | Use `bug-fix.md` when something is broken. | judgment | Playbooks |
 | Use `data-change.md` for a pipeline, schema, migration or query change. | judgment | Playbooks |
 | Use `investigation.md` for a question without a change. | judgment | Playbooks |
-| Use `small-change.md` for a tier 0 change to text or a version number only. It needs one task and no spec, review or probe. | procedure | `procedures/playbooks/small-change.md` |
+| Use `small-change.md` for a tier 0 change to text or a version number only. It needs one task and no spec, review or probe, and none of the review triggers apply to it. | procedure | `procedures/playbooks/small-change.md` |
 | Mark a small change with `small: <reason>` in `path_reason`. The archive command accepts the mark only for a non-critical tier 0 task with one or two named files. | check | `scripts/plan.py test_small_mark_outside_its_limits_is_refused` |
 | If a small change grows, stop and use the normal flow. | procedure | `procedures/playbooks/small-change.md` |
 | On the second correction of the same kind of mistake, suggest `/correct` (`$correct` in Codex). Only the user can start it. | judgment | Playbooks |
@@ -117,4 +117,4 @@ Word counts from `wc -w`
 - `AGENTS.md` went from 496 to 469 words.
 
 2026-12-19: an every-task list (judgment) went back in after the comparison runs; see docs/lead-trim-results.md.
-2026-12-23: review of the lead's own code, small changes and defect counts added; `.workflow/LEAD.md` went from 930 to 963 words.
+2026-12-23: review of the lead's own code, small changes and defect counts added; `.workflow/LEAD.md` went from 930 to 964 words.

@@ -39,7 +39,7 @@ Set in the spec. The planning interview asks about a setting only when the reque
 - **Independent review** by the other provider for critical zones, production maturity, weak tests, uncertain tasks, retries and code the lead wrote itself. Reviewers are read-only and never edit. If that provider is unavailable, a non-critical task gets a fresh session of the builder's provider, named in the verdict.
 - **Either provider unavailable for a critical task:** the user chooses each time: the other provider does the job (model named in the report), or the work waits.
 - **Small changes** (tier 0, text or a version number, one or two files): one task, no spec, review or probe. Steps: `procedures/playbooks/small-change.md`.
-- **Probe pass:** once per feature, on the integrated feature branch, the other provider tries to break the result (checklists for data, software and applications) and writes failing tests only. Off for prototypes. Reviewed after 3 to 5 features. Skill `probe`; `LEAD.md` says when.
+- **Probe pass:** once per feature, on the integrated feature branch, the other provider (or a fresh session of the same one, if the other is unavailable) tries to break the result (checklists for data, software and applications) and writes failing tests only. Off for prototypes. Reviewed after 3 to 5 features. Skill `probe`; `LEAD.md` says when.
 - No multi-reviewer panel for now. Add one more plain read for critical or production work only if the log shows bugs getting past review.
 
 ### Operational permissions

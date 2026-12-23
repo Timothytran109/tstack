@@ -86,11 +86,11 @@ For each delegated build, follow the [handoff steps](~/Projects/tstack/procedure
 Follow [Verification](~/Projects/tstack/procedures/review.md#verification-every-task-including-your-own).
 
 ## Independent review (when the task needs it)
-Run one review by the other provider than the builder when any of these holds: the task is critical,
-you did it yourself and it claims a non-Markdown file (small changes excepted),
-the spec's maturity is production, the tests are weak (few or none cover the change, or you doubt they
-would catch a mistake), the task is uncertain (vague spec, unfamiliar area, or you are unsure of the
-result), or it is a retry or rescue. Otherwise log the verdict as `none`.
+Small changes need none. Run one review by the other provider than the builder when any of these holds:
+the task is critical, you did it yourself and it claims a non-Markdown file, the spec's maturity is
+production, the tests are weak (few or none cover the change, or you doubt they would catch a mistake),
+the task is uncertain (vague spec, unfamiliar area, or you are unsure of the result), or it is a retry
+or rescue. Otherwise log the verdict as `none`.
 - Same provider: a task at tier 2 or above whose builder is the same provider as you gets a reviewer
   from the other provider and a verifier run.
 - If the needed provider is unavailable: for a critical task, ask the user whether the other provider

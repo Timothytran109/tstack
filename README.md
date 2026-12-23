@@ -32,8 +32,8 @@ Skills cover jobs that happen only sometimes. `install.sh global` installs them 
 Codex:
 - `spec`: plans a feature and writes the user's sections of its spec (`/spec` in Claude, `$spec` in
   Codex). Needs Matt Pocock's `grilling` skill.
-- `probe`: once per feature, the other provider tries to break the integrated result and writes
-  failing tests only. Off for prototypes.
+- `probe`: once per feature, the other provider (or a fresh session of the same one, if the other is
+  unavailable) tries to break the integrated result and writes failing tests only. Off for prototypes.
 - `data-engineering`: rules for schema, migration, pipeline and query tasks. The lead asks the builder
   to use it in the task prompt.
 - `correct` (from Lauren Tan's pstack): turns a mistake agents keep repeating into a check (types, a

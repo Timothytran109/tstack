@@ -15,11 +15,12 @@ one task and no spec, review or probe.
 3. Make the change in your own session. Run the full test command and one check of the real result.
    Compare the changed files with the claim: the hook checks claims only on `feat/` branches.
 4. Log it ([Logging](../logging.md)): `path_reason` is `small: <reason>`, `verdict` is `none` and
-   `defects_later` stays blank. Add your lead row to `runs.csv`, then run
-   `plan.py --archive <task-id> --no-branch` and commit. Update `HANDOFF.md` only if work remains.
+   `defects_later` stays blank. Add your lead row to `runs.csv`, then run `plan.py --archive <task-id>
+   --no-branch` and commit. Skip the `HANDOFF.md` step in `logging.md` unless work remains.
 
 If the change grows past step 1, stop. Do not use the mark. Correct the task row and claim, ask for a
 spec if behavior changes, run `plan.py` again and use the normal flow.
 
 `plan.py --archive` refuses the mark on a task that is critical, above tier 0, or claims a pattern, a folder
-or more than two files. It cannot see whether the change touches logic. That judgment is yours.
+ending in `/` or more than two files. It does not notice an empty claim, a folder written without the final
+`/`, or a change to logic. Checking those is your job.

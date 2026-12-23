@@ -9,8 +9,8 @@ Reviewers never edit.
 ## Your own code
 
 A task you do yourself needs a review when its claim has any entry that does not end in `.md`. This covers
-direct tasks and tasks logged with `override:`. A claim that is empty, or that names a folder or a
-pattern like `docs/**`, counts as code. A [small change](playbooks/small-change.md) needs no review.
+direct tasks and tasks logged with `override:`. An empty claim counts as code, and so does a
+folder or a pattern that does not end in `.md`, such as `docs/**`. A [small change](playbooks/small-change.md) needs no review.
 `plan.py` prints this in the task's review line.
 
 `plan.py --archive` refuses the task until the `verdict` in its last `log.csv` row starts with `PASS` or
