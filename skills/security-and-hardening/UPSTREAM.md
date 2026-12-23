@@ -2,12 +2,14 @@
 - Source: https://github.com/addyosmani/agent-skills/tree/main/skills/security-and-hardening (Addy Osmani)
 - Commit: 702dac3bb2282d8c88c003acb15070e21331cd08 (fetched 2026-12-23)
 - License: MIT (`LICENSE`, copied from the repository root)
-- Local changes: two, in `references/hardening-patterns.md`. The API response example names the public fields
-  instead of removing the private ones. The committed-secret paragraph tells an agent to report, not to
-  rotate keys or rewrite history. `SKILL.md` is unchanged so the check below works; where it says to rotate
-  a secret, the builder role's rule wins. Keep both changes when you update.
+- Local changes: three. In `SKILL.md` and `references/hardening-patterns.md`, an agent reports an exposed secret
+  and never rotates keys or rewrites history. In `references/hardening-patterns.md`, the API response example
+  names the public fields instead of removing the private ones.
+- Untouched original: `upstream/security-and-hardening/SKILL.md` in this repository. It is outside `skills/`, so it
+  is never installed. The check compares that copy.
 - It mentions two skills that are not installed here
   (`observability-and-instrumentation`, `debugging-and-error-recovery`); ignore those mentions.
-- Check: file SKILL.md https://raw.githubusercontent.com/addyosmani/agent-skills/main/skills/security-and-hardening/SKILL.md
-- Update: copy the folder, `references/` included, from a newer commit through a reviewed PR and change the
-  commit line above. The check compares only `SKILL.md`.
+- Check: file ../../upstream/security-and-hardening/SKILL.md https://raw.githubusercontent.com/addyosmani/agent-skills/main/skills/security-and-hardening/SKILL.md
+- Update: through a reviewed PR, replace the untouched original, copy the folder (`references/` included) from the
+  same commit, make the three local changes again and change the commit line above. The check covers only
+  `SKILL.md`.

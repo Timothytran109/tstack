@@ -139,6 +139,7 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
   regenerate `agents/claude/` (Markdown) and `agents/codex/` (TOML). Use `--check` to check for drift.
 - `agents/retired/` earlier agents, including the Copilot explainer
 - `skills/` spec, probe, data-engineering, correct, no-prose, playwright-cli, frontend-design, security-and-hardening, create-verification-skill (installed into `~/.claude/skills` and `~/.agents/skills`)
+- `upstream/` untouched originals of copied skills that have local changes, for `check-upstream.py` (never installed)
 - `templates/project/` AGENTS.md, CLAUDE.md, `.workflow/` (lead rules, claims, tasks, handoff, task log), spec template
 - `procedures/` step-by-step procedures the lead opens only when it reaches that step (calling agents, review, logging, rescue, context window); `procedures/playbooks/` one playbook per kind of request
 - `hooks/` git hooks: no commits or pushes to main, commits stay inside the task's claim
