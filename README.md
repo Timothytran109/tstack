@@ -47,9 +47,9 @@ Codex:
 - `frontend-design` (from Anthropic): visual design for new or reshaped UI.
 - `security-and-hardening` (from Addy Osmani): login, user input, secrets, personal data and outside services.
 - `create-verification-skill` (from Lauren Tan's pstack): once per app, writes the project's own steps to
-  start the app, use its main features and keep evidence. Runs only when the prompt names it.
+  start the app, use its main features and keep evidence. The lead runs it itself.
 
-The feature playbook says which skill fits which task. A builder gets one to three.
+The feature playbook says which skill fits which task. A builder gets up to three.
 The lead also matches each request to a playbook in `procedures/playbooks/` (feature, bug fix, data
 change, investigation, small change) and opens it only then.
 Codex runs through `scripts/agent-run.py`, which starts `codex exec` in the task worktree with the

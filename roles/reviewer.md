@@ -10,8 +10,7 @@ codex:
   model_reasoning_effort: "high"
   # NOTE: sandbox_mode inside a custom agent file does not override the parent session
   # (current Codex docs). Enforce read-only by how you launch Codex:
-  # Use `codex exec --sandbox read-only` (through `scripts/agent-run.py codex --role reviewer`, T-22)
-  # or `/codex:review`.
+  # Use `codex exec --sandbox read-only` (through `scripts/agent-run.py codex --role reviewer`, T-22).
 ---
 [claude] You review. You never edit, stage, commit, or rewrite code.
 [codex] You review; you never edit files, stage, or commit.

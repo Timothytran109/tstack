@@ -4,10 +4,11 @@ Newest first. "(superseded)" marks an entry a later one replaced. The current re
 
 ## 2026-12-23: build skills
 - Three more copied skills: `frontend-design`, `security-and-hardening`, `create-verification-skill`. This is a trial that goes past the 2026-12-14 rule (add a skill only for a recurring problem), Tim's choice: they cover UI, security and app checks, which no skill here covered. None has strong test evidence, so the spec has a comparison with and without each one; one that does not help is removed.
-- Playbooks name one to three skills per task. SkillsBench (arXiv 2602.12670) found small, focused sets work better than large ones, and agents pick badly from large collections (arXiv 2604.04323).
+- Playbooks name up to three skills per task. SkillsBench (arXiv 2602.12670) found small, focused sets work better than large ones, and agents pick badly from large collections (arXiv 2604.04323).
 - No simplifying skill. The reviewer flags duplicated code, unused code and empty layers, and the builder fixes them once. The review already runs in a fresh session, and refactoring by a model can break edge cases (arXiv 2602.21833), so the tests run again. `ce-simplify-code` was rejected because it starts its own agents.
 - Skills for one tool (Expo, dbt, Airflow, a host) stay in the project that uses it. `api-and-interface-design` and `shipping-and-launch` were not added: most personal apps have no public API, and the launch checklist assumes a team.
-- `create-verification-skill` writes to the project's `skills/` folder, not to `.claude/skills` or `.agents/skills`, so both providers follow one copy.
+- `create-verification-skill` writes to the project's `skills/` folder, not to `.claude/skills` or `.agents/skills`, so both providers follow one copy. The lead follows the skill itself, because it must start the app and a Claude builder may run only the tests and a few Git commands.
+- After the Codex review of PR #55: builders report an exposed secret and never rotate it, although `security-and-hardening` says to; its API response example now names the public fields. Task reviews always use `agent-run.py`, because `/codex:review` does not get the reviewer instructions.
 - Spec: [build-skills.md](specs/build-skills.md).
 
 ## 2026-12-23: review lead code, small changes, defect counts
