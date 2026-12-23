@@ -130,10 +130,9 @@ app.use(cors({
 ### Sensitive Data Exposure
 
 ```typescript
-// Never return sensitive fields in API responses
-function sanitizeUser(user: UserRecord): PublicUser {
-  const { passwordHash, resetToken, ...publicFields } = user;
-  return publicFields;
+// Return only the fields named here. A field added to UserRecord later stays private.
+function toPublicUser(user: UserRecord): PublicUser {
+  return { id: user.id, name: user.name, avatarUrl: user.avatarUrl };
 }
 
 // Use environment variables for secrets
@@ -328,7 +327,7 @@ Not `true`: that reads the leftmost `X-Forwarded-For` entry, which the client wr
 git diff --cached -i -G'password|secret|api_key|token' --name-only
 ```
 
-**If a secret is ever committed, rotate it.** Deleting the line or rewriting history is not enough — assume it's compromised the moment it reaches a remote. Revoke and reissue the key first, then purge it from history.
+**If a secret is ever committed, stop and report it.** Give the file, line and commit, never the value. Assume it is compromised the moment it reaches a remote. The owner revokes and reissues the key first, then decides whether to purge history. An agent does neither.
 
 ## Data Classification
 

@@ -84,7 +84,8 @@ untracked work before review. Leave eligible edits outside the claim unstaged un
 - Always name the model: Sol is `gpt-6.2-sol`. Pass Astra's model name only under the model rule in
   `LEAD.md`.
 - Do not use `/codex:rescue` for builds: its forwarder runs Codex in your session folder, not the task
-  worktree, with write access there. `/codex:review` stays allowed for reviews (read-only).
+  worktree, with write access there. Do not use `/codex:review` for task reviews: it does not get the
+  reviewer instructions.
 - Codex builders and rescuers use `workspace-write` with network disabled. The runner adds write
   access to the task's linked Git directory and the caller's common Git directory so they can commit.
   On macOS the runner sets `TMPDIR` to `.agent-tmp/` inside the task worktree.
