@@ -46,6 +46,22 @@ class Plan(unittest.TestCase):
         self.assertIn("the lead does it", tasks["T-1"]["reason"])
         self.assertEqual(waves, [["T-1"]])
 
+    def test_review_line_names_the_leads_own_code(self):
+        self.write([("T-1", "", 0, "no"), ("T-2", "", 1, "no"), ("T-3", "", 1, "no"), ("T-4", "", 0, "no"),
+                    ("T-5", "", 1, "no"), ("T-6", "", 2, "no"), ("T-7", "", 0, "yes")],
+                   {"T-1": "a.py", "T-2": "b.py", "T-3": "c.md, D.MD", "T-4": "src/**",
+                    "T-5": "docs/**", "T-6": "e.md", "T-7": "f.md"})
+        tasks, _ = self.plan()
+        own = "required (the lead's own code)"
+        other = "as LEAD.md says for tier 0 and 1"
+        mine = other + "; required if you do it yourself"
+        self.assertEqual({task: tasks[task]["review"] for task in tasks}, {
+            "T-1": own + ", unless logged as small: <reason>", "T-2": own,
+            "T-3": "not required (documentation only)", "T-4": mine, "T-5": mine,
+            "T-6": "required (tier 2 or 3)", "T-7": "required (critical: Sol high builds, Claude reviews)"})
+        self.write([("T-1", "", 1, "no")], {"T-1": "a.md, b.md, c.md"})
+        self.assertEqual(self.plan()[0]["T-1"]["review"], other)
+
     def test_single_builder(self):
         self.write([("T-1", "", 1, "no"), ("T-2", "", 2, "no")],
                    {"T-1": "README.md", "T-2": "src/a.py"})
@@ -319,7 +335,7 @@ class Archive(unittest.TestCase):
     FINISHED = ("# Finished tasks\n\n| ID | What | Owner (provider/model/effort) | Folders | Zone | Done when |\n"
                 "|----|------|-------------------------------|---------|------|-----------|\n"
                 "| T-1 | old | lead | src/ | none | done |\n\nNotes stay here.\n")
-    LOG = "date,task_id,tokens_claude\n"
+    LOG = "date,task_id,tokens_claude,verdict\n"
     RUNS = "date,task_id,role,tokens\n"
     CLAIMS = "# Claims\nALWAYS | .workflow/HANDOFF.md, project-log/\nT-2 | src/a.py\nT-3 | src/b.py\n# T-2 | comment kept\n"
 
@@ -339,7 +355,7 @@ class Archive(unittest.TestCase):
         self.finished.write_text(self.FINISHED, encoding="utf-8")
         self.log = self.root / ".workflow" / "log.csv"
         self.runs = self.root / ".workflow" / "runs.csv"
-        self.log.write_text(self.LOG + "2026-12-20,T-2,unavailable\n2026-12-20,T-3,unavailable\n", encoding="utf-8")
+        self.log.write_text(self.LOG + "2026-12-20,T-2,unavailable,PASS\n2026-12-20,T-3,unavailable,PASS\n", encoding="utf-8")
         self.runs.write_text(self.RUNS + "2026-12-20,T-2,lead,unavailable\n2026-12-20,T-3,lead,unavailable\n",
                              encoding="utf-8")
         self.git("init", "-q", "-b", "feature/x")
@@ -390,7 +406,7 @@ class Archive(unittest.TestCase):
 
     def test_logged_override_allows_builder_task(self):
         self.claims.write_text(self.CLAIMS.replace("src/a.py", "src/**"), encoding="utf-8")
-        self.log.write_text("task_id,path_reason\nT-2,override: small edit\n", encoding="utf-8")
+        self.log.write_text("task_id,path_reason,verdict\nT-2,override: small edit,PASS\n", encoding="utf-8")
         self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
 
     def test_builder_and_rescuer_runs_allow_archive_without_override(self):
@@ -482,7 +498,7 @@ class Archive(unittest.TestCase):
 
     def test_task_without_a_log_row_is_refused(self):
         self.merged_branch("T-2")
-        self.log.write_text(self.LOG + "2026-12-20,T-3,unavailable\n", encoding="utf-8")
+        self.log.write_text(self.LOG + "2026-12-20,T-3,unavailable,PASS\n", encoding="utf-8")
         before = self.snapshot()
         error = self.archive("T-2", status=2).stderr
         self.assertIn(".workflow/log.csv", error)
@@ -514,6 +530,104 @@ class Archive(unittest.TestCase):
         before = self.snapshot()
         self.assertIn("already archived", self.archive("T-2").stdout)
         self.assertEqual(self.snapshot(), before)
+
+    def lead_task(self, globs="src/a.py", tier=1, critical="no", reason="", verdict="none"):
+        """Set up T-2 as a task the lead did itself."""
+        self.tasks.write_text("# Tasks\n\n" + HEADER
+                              + f"| T-2 | build a |  | {tier} | {critical} |  |  |  |  |\n", encoding="utf-8")
+        self.claims.write_text(self.CLAIMS.replace("src/a.py", globs), encoding="utf-8")
+        self.log.write_text(f"task_id,path_reason,verdict\nT-2,{reason},{verdict}\n", encoding="utf-8")
+        self.finished.write_text(self.FINISHED, encoding="utf-8")
+
+    def refused(self, task="T-2"):
+        before = self.snapshot()
+        error = self.archive(task, "--no-branch", status=2).stderr
+        self.assertIn("nothing changed", error)
+        self.assertEqual(self.snapshot(), before)
+        return error
+
+    def test_lead_code_without_a_review_is_refused(self):
+        for verdict in ("", "none", "unavailable", "rejected: wrong diff"):
+            with self.subTest(verdict=verdict):
+                self.lead_task(verdict=verdict)
+                error = self.refused()
+                self.assertIn("review", error)
+                self.assertIn("verdict", error)
+        self.lead_task()
+        self.log.write_text("task_id,path_reason\nT-2,\n", encoding="utf-8")
+        self.assertIn("review", self.refused())
+        self.lead_task(globs="src/**", tier=2, reason="override: tiny")
+        self.assertIn("review", self.refused())
+        for verdict in ("PASS (same provider: sonnet)", "FAIL"):
+            with self.subTest(verdict=verdict):
+                self.lead_task(verdict=verdict)
+                self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_lead_documentation_needs_no_review(self):
+        for globs in ("docs/**", "docs/", "a.md, b.py"):
+            with self.subTest(globs=globs):
+                self.lead_task(globs=globs, reason="override: tiny")
+                self.assertIn("review", self.refused())
+        self.lead_task(globs="a.md, docs/B.MD")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_small_change_needs_no_review(self):
+        self.lead_task(globs="src/a.py, VERSION", tier=0, reason="small: version")
+        with self.log.open("a", encoding="utf-8") as log:
+            log.write("T-2,grew,none\n")
+        self.assertIn("review", self.refused())
+        with self.log.open("a", encoding="utf-8") as log:
+            log.write("T-2,small: version,none\n")
+        self.assertIn("claim released", self.archive("T-2", "--no-branch").stdout)
+
+    def test_small_mark_outside_its_limits_is_refused(self):
+        cases = {"tier 1": {"tier": 1}, "critical": {"tier": 0, "critical": "yes"},
+                 "3 files": {"tier": 0, "globs": "a.py, b.py, c.py"},
+                 "pattern": {"tier": 0, "globs": "src/*.py"}}
+        for builder in (False, True):
+            if builder:
+                with self.runs.open("a", encoding="utf-8") as runs:
+                    runs.write("2026-12-20,T-2,builder,10\n")
+            for why, case in cases.items():
+                with self.subTest(why=why, builder=builder):
+                    self.lead_task(reason="small: version", verdict="PASS", **case)
+                    error = self.refused()
+                    self.assertIn("small: <reason>", error)
+                    self.assertIn(why, error)
+
+    def test_builder_task_needs_no_claim_or_review(self):
+        self.lead_task()
+        self.claims.write_text("# Claims\n", encoding="utf-8")
+        with self.runs.open("a", encoding="utf-8") as runs:
+            runs.write("2026-12-20,T-2,builder,10\n")
+        self.assertIn("row removed", self.archive("T-2", "--no-branch").stdout)
+
+    def test_probe_waits_for_defect_counts(self):
+        spec = "docs/specs/f.md"
+
+        def row(task, what):
+            return f"| {task} | {what} |  | 1 | no |  |  |  |  |\n"
+
+        self.finished.write_text("# Finished tasks\n\n" + HEADER + row("T-1", f"part, {spec}")
+                                 + row("T-4", f"Probe {spec}") + row("T-7", "part, docs/specs/other.md")
+                                 + row("T-8", f"never logged, {spec}"), encoding="utf-8")
+        self.tasks.write_text("# Tasks\n\n" + HEADER + row("T-9", f"Probe: {spec}") + row("T-3", f"part, {spec}")
+                              + row("T-10", f"fix, {spec}"), encoding="utf-8")
+        with self.runs.open("a", encoding="utf-8") as runs:
+            runs.write("2026-12-20,T-9,lead,1\n2026-12-20,T-9,builder,1\n")
+        header = "task_id,defects_later\n"
+        others = "T-4,\nT-7,\nT-9,\nT-10,\n"
+        for first, second in (("", ""), ("-1", "some")):
+            with self.subTest(first=first, second=second):
+                self.log.write_text(header + others + f"T-1,{first}\nT-3,{second}\n", encoding="utf-8")
+                error = self.refused("T-9")
+                self.assertIn("defects_later", error)
+                self.assertIn("for T-1, T-3 ", error)
+        self.log.write_text(header + others + "T-1,0\nT-3,0\nT-3,\n", encoding="utf-8")
+        self.assertIn("for T-3 ", self.refused("T-9"))
+        self.log.write_text(header + others + "T-1,\nT-1,0\nT-3,2\n", encoding="utf-8")
+        self.assertIn("row removed", self.archive("T-9", "--no-branch").stdout)
+        self.assertNotIn("| T-9 |", self.tasks.read_text(encoding="utf-8"))
 
     def test_unknown_task(self):
         self.assertIn("not in", self.archive("T-9", status=2).stderr)
