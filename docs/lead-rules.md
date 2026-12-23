@@ -114,6 +114,32 @@
 | Append the old `.workflow/HANDOFF.md` to `project-log/handoffs.md` before overwriting it. | procedure | `procedures/logging.md` |
 | Name the PR in `HANDOFF.md` as "open for review" and omit merge status. | procedure | `procedures/logging.md` |
 | After two failures or about 2x the estimate, follow the rescue procedure and use one rescue by the other provider. | procedure | `procedures/rescue.md` |
+| Open the mode procedure before planning only if the project's root `AGENTS.md` enables Full Self-Coding. Its path, model, effort and check-in rules take precedence. | procedure | `procedures/full-self-coding.md` |
+| Ask plain product questions. Make technical choices and record the important ones with reasons in `docs/decisions.md`. | procedure | `procedures/full-self-coding.md` |
+| Get plan approval once and report at the end. | procedure | `procedures/full-self-coding.md` |
+| Stop and get explicit approval before spending money, using real data or passwords, deleting data, putting anything online, merging to `main`, creating an account or using a hosted service. | procedure | `procedures/full-self-coding.md` |
+| Route from the project with the lead's provider as `--pick`. Set the role and task flags explicitly as needed. Use the routed provider, model and effort on `AUTO:`. On `WAIT:`, exit 3, start no agent. | procedure | `procedures/full-self-coding.md` |
+| Use Opus or Astra to plan and lead. Save the handoff for the other lead model if the current one is low. If both are low, save and wait for reset. | procedure | `procedures/full-self-coding.md` |
+| Use Sol medium to build at all tiers, including critical tasks. Use Sonnet medium as the ordinary backup. | procedure | `procedures/full-self-coding.md` |
+| Use high effort only for a retry after a documented failed build. | procedure | `procedures/full-self-coding.md` |
+| Use Opus to review Sol, with Sonnet as the ordinary backup when Opus is unavailable and Claude has room. Use Astra to review Sonnet, with Sol as backup when Astra is unavailable and Codex has room. Use medium effort unless the provider requires its default. | procedure | `procedures/full-self-coding.md` |
+| Use Sol low for small text edits and lookups. Use Haiku at a supported effort as the ordinary backup. | procedure | `procedures/full-self-coding.md` |
+| Keep builder web access off. Route lookups through the researcher and get approval for live search. | procedure | `procedures/full-self-coding.md` |
+| Treat either allowance window as low at 30% or less. Use projected allowance when cost is known. Otherwise use fresh readings and label the cost unknown. | procedure | `procedures/full-self-coding.md` |
+| Refresh stale or missing readings. Switch ordinary work without asking only to an eligible backup with known capacity. Record switches and reasons in the handoff and report. | procedure | `procedures/full-self-coding.md` |
+| Treat uncertain risk and new dependencies as critical. Check build and review capacity before starting. Wait for reset if either provider is low. | procedure | `procedures/full-self-coding.md` |
+| Delegate implementation even for one-file code. Keep dependency waves and claim overlap checks. Apply the small-change rules only to actual text changes. | procedure | `procedures/full-self-coding.md` |
+| Before integrating or archiving code, require a recorded builder or rescuer run and a successful other-provider review with a passing verdict for the task. Use only the verification skill exception for a lead override. | procedure | `procedures/full-self-coding.md` |
+| Ask for up to three builder skills from the playbook. Name `frontend-design` for new UI and `security-and-hardening` for sign-in, user input, personal data or an outside service. The spec and `AGENTS.md` take precedence. | procedure | `procedures/full-self-coding.md` |
+| Let the lead create the verification skill. Use `override: must run the app` only when every claimed path is under one `skills/verify-<app>/` folder. If any claim does not end in `.md`, get a review from the provider other than the lead's. | procedure | `procedures/full-self-coding.md` |
+| Send confirmed complexity findings back once and rerun the full tests. Use the same effort and skip another review for complexity alone. Accept `PASS-WITH-NOTES`. | procedure | `procedures/full-self-coding.md` |
+| Run Codex reviews through `agent-run.py --role reviewer` with the routed model and effort. | procedure | `procedures/full-self-coding.md` |
+| Wait for an eligible independent code reviewer. A probe can use a fresh same-provider session and keeps its own verdict rules. | procedure | `procedures/full-self-coding.md` |
+| Keep tool-specific skills optional. Read their files, explain what they run, install or send, and ask before copying them. | procedure | `procedures/full-self-coding.md` |
+| For an exposed secret, stop and report the file, line and commit. Omit the value. Explain how the user can replace the key. Never replace keys or rewrite history. | procedure | `procedures/full-self-coding.md` |
+| Start a site with HTML, CSS and JavaScript. Add only the Supabase parts needed for sign-in or shared data. Check prices and limits and test access with sample users. | procedure | `procedures/full-self-coding.md` |
+| Start a phone app with Expo. Record the setup and reason, and give a reason for departing from either app default. | procedure | `procedures/full-self-coding.md` |
+| End each finished feature with what was built, screenshots or sample output, steps to try it, choices, model switches and known problems. Report only verified results. | procedure | `procedures/full-self-coding.md` |
 
 Word counts from `wc -w`
 
