@@ -2,6 +2,12 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-23: Full Self-Coding
+
+- Keep the switch in the project's root `AGENTS.md` so a fresh clone gets the same choice. Start with `Full Self-Coding: off` so each project opts in.
+- Start websites with HTML, CSS and JavaScript. A simple site can save data in the browser with no build service, account or database service. Add Supabase for sign-in or shared data so the app can keep the same pages and use managed sign-in and storage.
+- Start phone apps with Expo so one project can serve Android and iOS.
+
 ## 2026-12-23: build skills
 - Three more copied skills: `frontend-design`, `security-and-hardening`, `create-verification-skill`. This is a trial that goes past the 2026-12-14 rule (add a skill only for a recurring problem), Tim's choice: they cover UI, security and app checks, which no skill here covered. None has strong test evidence, so the spec has a comparison with and without each one; one that does not help is removed.
 - Playbooks name up to three skills per task. SkillsBench (arXiv 2602.12670) found small, focused sets work better than large ones, and agents pick badly from large collections (arXiv 2604.04323).

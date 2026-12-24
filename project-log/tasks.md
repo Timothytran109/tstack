@@ -66,3 +66,11 @@
 | T-64 | Probe the archive checks (docs/specs/review-small-defects.md) | claude sonnet | scripts | none | all criteria probed that plan.py enforces |
 | T-63 | Rule text for the three changes (docs/specs/review-small-defects.md) | claude opus 5.6 (lead) | docs, procedures | none | criteria 3, 4, 6, 8, 10, 11, 12 |
 | T-65 | Refuse a small mark on a claim with no file or a folder (docs/specs/review-small-defects.md) | claude opus 5.6 (lead) | scripts | none | criterion 7; full tests pass |
+| T-73 | Say that a response returns only named public fields in the security skill, and list the local change | lead | skills/security-and-hardening/ | none | old wording gone, UPSTREAM.md lists four local changes, check-upstream.py still compares the untouched original |
+| T-69 | Document the switch, website choice and mode procedure (docs/specs/full-self-coding.md) | codex sol medium | procedures/full-self-coding.md | none | criteria 1-12 |
+| T-67 | Read the root AGENTS.md switch and route roles and limits (docs/specs/full-self-coding.md) | codex sol high | scripts/full_self_coding.py | none | criteria 1, 4-9, 13 and fresh-clone regression |
+| T-70 | Connect the lead startup instructions (docs/specs/full-self-coding.md) | Codex lead | .workflow/LEAD.md | none | criteria 1, 12, 13 |
+| T-68 | Apply code review and delegation rules (docs/specs/full-self-coding.md) | codex sol medium | scripts/plan.py | none | criteria 1, 5-8, 13 |
+| T-71 | Record the reading-list trial and routing results (docs/specs/full-self-coding.md) | Codex lead | docs/full-self-coding-results.md | none | criteria 1-13, reading-list app, low ordinary switches to Sonnet and low critical waits |
+| T-74 | Probe Full Self-Coding (docs/specs/full-self-coding.md) | Claude (Sol built most of it) | scripts | none | all criteria probed that route.py and plan.py enforce |
+| T-75 | Read the mode line only as active Markdown text (docs/specs/full-self-coding.md) | Claude lead | scripts/full_self_coding.py | none | criterion 1; the T-74 probe tests pass |
