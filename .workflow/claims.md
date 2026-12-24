@@ -5,3 +5,4 @@
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
 T-74 | scripts/test-route.py, scripts/test-plan.py
+T-75 | scripts/full_self_coding.py

@@ -140,3 +140,4 @@ date,task_id,role,agent,attempt,minutes,tokens,result,started_at,ended_at,second
 2026-12-24,T-71,reviewer,codex,2,0,286555,done,2026-12-24T04:06:28Z,2026-12-24T04:07:12Z,44,codex,gpt-6.3-astra,medium,01a2a63a-9dec-7ba1-aa56-2660701291a4,284926,250240,0,1629,0,codex-rollout
 2026-12-24,T-71,reviewer,codex,3,0,92852,done,2026-12-24T04:08:22Z,2026-12-24T04:08:40Z,18,codex,gpt-6.3-astra,medium,01a2a63c-5d39-7143-9e76-9843a74c8ef1,92325,79360,0,527,0,codex-rollout
 2026-12-23,T-71,lead,claude,1,351,unavailable,done,2026-12-23T22:18:10Z,2026-12-24T04:09:49Z,21099,claude,opus-5.6,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-24,T-74,builder,claude,1,7,2433885,done,2026-12-24T04:10:03Z,2026-12-24T04:17:56Z,473,claude,sonnet,high,ad160c87-ef48-40d4-928b-eb9c23d82aa2,50,2237444,141168,55223,48650,claude-json
