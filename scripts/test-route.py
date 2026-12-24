@@ -639,6 +639,60 @@ class DecisionCard(unittest.TestCase):
         self.assertIn("Opus", reason)
         self.mode_decision("--critical", cwd=project, expected=("codex", "Sol", "medium"))
 
+    def probe_switch(self, content):
+        """Run a mode-only option against a root AGENTS.md written as raw bytes."""
+        project = self.root / "project"
+        if not project.exists():
+            self.enabled_project()
+        (project / "AGENTS.md").write_bytes(content)
+        env = dict(self.git_env(), USAGE_DIR=str(self.usage), CODEX_SESSIONS_DIR=str(self.sessions))
+        return subprocess.run([sys.executable, str(SCRIPT), "--tier", "1", "--pick", "codex",
+                               "--role", "lead"], env=env, capture_output=True, text=True, cwd=project)
+
+    def test_probe_indented_example_is_not_a_declaration(self):
+        # Spec: "one standalone line". A Markdown indented code block shows an example; it must not
+        # opt the project in by accident (threat model: accidental project opt-in).
+        for indent in ("    ", "\t"):
+            with self.subTest(indent=repr(indent)):
+                result = self.probe_switch(f"To turn it on, write:\n\n{indent}Full Self-Coding: on\n".encode())
+                self.assertIn("mode is off", result.stderr)
+
+    def test_probe_commented_out_declaration_is_not_a_declaration(self):
+        # A line inside a multi-line HTML comment is not an active instruction.
+        for opener in ("<!--", "Example <!--", "<!-- previous --> <!--"):
+            with self.subTest(opener=opener):
+                result = self.probe_switch(f"{opener}\nFull Self-Coding: on\n-->\n".encode())
+                self.assertIn("mode is off", result.stderr)
+
+    def test_an_indented_marker_does_not_close_a_fence(self):
+        result = self.probe_switch(b"~~~text\n    ~~~\nFull Self-Coding: on\n~~~\n")
+        self.assertIn("mode is off", result.stderr)
+
+    def test_a_declaration_after_a_comment_or_quoted_marker_is_read(self):
+        for before in ("<!-- note -->", "<!--\nnote\n-->", "    ```\n    x\n    ```", "Use `<!--`.", "Use ``<!--``.",
+                       "Use `` ` <!-- ``.", "<!--\n--> Use `<!--`.", "<!-- ` --> Use `<!--`."):
+            with self.subTest(before=before):
+                result = self.probe_switch(f"{before}\nFull Self-Coding: on\n".encode())
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_a_mode_line_after_other_text_is_not_a_declaration(self):
+        for before in ("`Example`", "- `Example`", "<!-- note -->", "<!--\nnote -->"):
+            with self.subTest(before=before):
+                result = self.probe_switch(f"{before} Full Self-Coding: on\n".encode())
+                self.assertIn("mode is off", result.stderr)
+
+    def test_a_comment_on_the_declaration_line_is_rejected(self):
+        result = self.probe_switch(b"Full Self-Coding: on <!-- note -->\n")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("use exactly one line", result.stderr)
+
+    def test_probe_utf16_declaration_is_not_silently_ignored(self):
+        # Windows PowerShell 5 writes `>` redirects as UTF-16 with a BOM. The declared line must turn
+        # the mode on, not leave it off without a word.
+        result = self.probe_switch("Full Self-Coding: on\r\n".encode("utf-16"))
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("AUTO: codex Astra medium", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
