@@ -6,6 +6,7 @@ from pathlib import Path
 
 DECLARATION = re.compile(r"(?:(?:[-+*]|[0-9]{1,9}[.)])[ \t]+)?Full Self-Coding\s*:", re.IGNORECASE)
 FENCE = re.compile(r"(`{3,}|~{3,})(.*)")
+CODE_SPAN = re.compile(r"`[^`]*`")
 ON = "Full Self-Coding: on"
 OFF = "Full Self-Coding: off"
 
@@ -32,21 +33,30 @@ def mode_enabled(root) -> bool:
     comment = False
     for raw in lines:
         line = raw.strip()
-        if comment:
-            comment = "-->" not in line
-            continue
-        marker = FENCE.fullmatch(line)
+        indented = raw.expandtabs(4).startswith("    ")  # Markdown indented code
+        marker = None if indented else FENCE.fullmatch(line)
         if fence:
             if marker and marker[1].startswith(fence) and not marker[2]:
                 fence = ""
             continue
-        if raw.expandtabs(4).startswith("    "):
-            continue  # Markdown indented code
-        if line.startswith("<!--"):
-            comment = "-->" not in line
-        elif marker and (marker[1][0] == "~" or "`" not in marker[2]):
-            fence = marker[1]
-        elif DECLARATION.match(line):
+        text = line
+        if not comment:
+            if indented:
+                continue
+            if marker and (marker[1][0] == "~" or "`" not in marker[2]):
+                fence = marker[1]
+                continue
+            text = CODE_SPAN.sub("", line)
+        visible = ""
+        while text:
+            if comment:
+                _, closed, text = text.partition("-->")
+                comment = not closed
+            else:
+                before, opened, text = text.partition("<!--")
+                visible += before
+                comment = bool(opened)
+        if DECLARATION.match(visible.strip()):
             if enabled is not None or line not in (ON, OFF):
                 raise ModeError(f"{path}: use exactly one line `{ON}` or `{OFF}`")
             enabled = line == ON
