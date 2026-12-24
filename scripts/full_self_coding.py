@@ -6,7 +6,8 @@ from pathlib import Path
 
 DECLARATION = re.compile(r"(?:(?:[-+*]|[0-9]{1,9}[.)])[ \t]+)?Full Self-Coding\s*:", re.IGNORECASE)
 FENCE = re.compile(r"(`{3,}|~{3,})(.*)")
-CODE_SPAN = re.compile(r"`[^`]*`")
+# An inline code span, or the start of a comment.
+SPAN_OR_COMMENT = re.compile(r"(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|<!--")
 ON = "Full Self-Coding: on"
 OFF = "Full Self-Coding: off"
 
@@ -39,23 +40,23 @@ def mode_enabled(root) -> bool:
             if marker and marker[1].startswith(fence) and not marker[2]:
                 fence = ""
             continue
-        text = line
         if not comment:
             if indented:
                 continue
             if marker and (marker[1][0] == "~" or "`" not in marker[2]):
                 fence = marker[1]
                 continue
-            text = CODE_SPAN.sub("", line)
+        text = line
         visible = ""
         while text:
             if comment:
                 _, closed, text = text.partition("-->")
                 comment = not closed
             else:
-                before, opened, text = text.partition("<!--")
-                visible += before
-                comment = bool(opened)
+                match = SPAN_OR_COMMENT.search(text)
+                visible += text[:match.start()] if match else text
+                text = text[match.end():] if match else ""
+                comment = bool(match) and match[0] == "<!--"
         if DECLARATION.match(visible.strip()):
             if enabled is not None or line not in (ON, OFF):
                 raise ModeError(f"{path}: use exactly one line `{ON}` or `{OFF}`")
