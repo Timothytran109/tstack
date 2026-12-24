@@ -659,14 +659,32 @@ class DecisionCard(unittest.TestCase):
 
     def test_probe_commented_out_declaration_is_not_a_declaration(self):
         # A line inside a multi-line HTML comment is not an active instruction.
-        result = self.probe_switch(b"<!--\nFull Self-Coding: on\n-->\n")
+        for opener in ("<!--", "Example <!--", "<!-- previous --> <!--"):
+            with self.subTest(opener=opener):
+                result = self.probe_switch(f"{opener}\nFull Self-Coding: on\n-->\n".encode())
+                self.assertIn("mode is off", result.stderr)
+
+    def test_an_indented_marker_does_not_close_a_fence(self):
+        result = self.probe_switch(b"~~~text\n    ~~~\nFull Self-Coding: on\n~~~\n")
         self.assertIn("mode is off", result.stderr)
+
+    def test_a_declaration_after_a_comment_or_quoted_marker_is_read(self):
+        for before in ("<!-- note -->", "<!--\nnote\n-->", "Start a comment with `<!--`.", "    ```\n    x\n    ```"):
+            with self.subTest(before=before):
+                result = self.probe_switch(f"{before}\nFull Self-Coding: on\n".encode())
+                self.assertEqual((result.returncode, result.stderr), (0, ""))
+
+    def test_a_comment_on_the_declaration_line_is_rejected(self):
+        result = self.probe_switch(b"Full Self-Coding: on <!-- note -->\n")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("use exactly one line", result.stderr)
 
     def test_probe_utf16_declaration_is_not_silently_ignored(self):
         # Windows PowerShell 5 writes `>` redirects as UTF-16 with a BOM. The declared line must turn
-        # the mode on or be rejected with a correction, not leave the mode off without a word.
+        # the mode on, not leave it off without a word.
         result = self.probe_switch("Full Self-Coding: on\r\n".encode("utf-16"))
-        self.assertTrue(result.returncode == 0 or "mode is off" not in result.stderr, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("AUTO: codex Astra medium", result.stdout)
 
 
 if __name__ == "__main__":
