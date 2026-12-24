@@ -42,16 +42,19 @@ With the review recorded, the same command archived the task.
 
 ## Model switches
 
-| Step | Codex 5-hour left | Router output | Outcome |
-|---|---|---|---|
-| Build | 8% | `AUTO: claude Sonnet medium. Switch from Sol to Sonnet` | Built without asking |
-| First review | 8% | `WAIT`, exit 3 | Waited for the 5:34 PM reset |
-| First review, after reset | 100% | `AUTO: codex Astra medium. Astra has room` | Ran |
-| Fix, with `--retry` | about 100% | `AUTO: codex Sol high` | Ran |
-| Second review | about 100% | `AUTO: claude Opus medium. Opus has room` | Ran |
+These are the live router results during T-1. Every command starts with `route.py --tier 2 --pick claude`. Claude's own
+readings, passed as extra arguments, are left out here.
 
-After the reset the Codex reading was marked unavailable, because the old window had ended. One very small Codex run gave a
-new reading.
+| Step | Rest of the command | Output | Outcome |
+|---|---|---|---|
+| Build | none | `AUTO: claude Sonnet medium. Switch from Sol to Sonnet. Sol: Codex 5-hour has 8% left (30% or less) (cost unknown). Sonnet has room (cost unknown)` | Built without asking |
+| First review | `--role reviewer --builder-provider claude` | `WAIT: Astra: Codex 5-hour has 8% left (30% or less). Sol: Codex 5-hour has 8% left (30% or less)`, exit 3 | Not started |
+| First review, after the Codex reset | same | `AUTO: codex Astra medium. Astra has room` | Ran |
+| Fix | `--role builder --retry` | `AUTO: codex Sol high. Sol has room (cost unknown)` | Ran |
+| Second review | `--role reviewer --builder-provider codex` | `AUTO: claude Opus medium. Opus has room` | Ran |
+
+Right after the reset, `usage.py` printed `Codex 5-hour: reading unavailable (reset time has passed)`. One very small Codex
+run gave a new reading of 100% left. The router would otherwise have waited on the missing reading.
 
 ## Routing with synthetic readings
 
@@ -71,8 +74,13 @@ With `--json`, the critical result has `"pick": null`. No builder was started fo
 
 ## Mode off again
 
-In a copy of the project with the line set to `off`, `route.py --tier 2` printed the usual decision card and `plan.py` printed
-the usual review rule. `route.py --role reviewer` stopped with exit 2 and "Full Self-Coding mode is off."
+In a copy of the project with the line set to `off`:
+
+| Command | Result |
+|---|---|
+| `route.py --tier 2 --pick claude` | `DECISION CARD`, exit 0 |
+| `plan.py`, with T-1 still open | `review: required (tier 2 or 3)`, the usual rule |
+| `route.py --tier 2 --pick claude --role reviewer` | `Full Self-Coding mode is off. Enable it to use the role routing options.`, exit 2 |
 
 ## Report to the user
 
@@ -94,4 +102,5 @@ data. There were no requests to other sites and no page errors.
 - Tested on macOS only. Windows and Linux were not tested.
 - The keyboard check covered typing and Enter, not a full Tab order.
 - One small app is not proof for large or critical projects. The critical wait was tested with synthetic readings only.
+- The trial's `log.csv` has `unavailable` in its usage columns, because the Codex window reset during T-1.
 - T-1 took 3.5 hours of clock time, mostly the wait for Codex. The agents worked for about 10 minutes.
