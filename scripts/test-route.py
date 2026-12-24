@@ -675,6 +675,12 @@ class DecisionCard(unittest.TestCase):
                 result = self.probe_switch(f"{before}\nFull Self-Coding: on\n".encode())
                 self.assertEqual((result.returncode, result.stderr), (0, ""))
 
+    def test_a_mode_line_after_other_text_is_not_a_declaration(self):
+        for before in ("`Example`", "- `Example`", "<!-- note -->", "<!--\nnote -->"):
+            with self.subTest(before=before):
+                result = self.probe_switch(f"{before} Full Self-Coding: on\n".encode())
+                self.assertIn("mode is off", result.stderr)
+
     def test_a_comment_on_the_declaration_line_is_rejected(self):
         result = self.probe_switch(b"Full Self-Coding: on <!-- note -->\n")
         self.assertEqual(result.returncode, 2)
