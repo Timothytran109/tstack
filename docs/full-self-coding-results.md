@@ -102,5 +102,6 @@ data. There were no requests to other sites and no page errors.
 - Tested on macOS only. Windows and Linux were not tested.
 - The keyboard check covered typing and Enter, not a full Tab order.
 - One small app is not proof for large or critical projects. The critical wait was tested with synthetic readings only.
-- The trial's `log.csv` has `unavailable` in its usage columns, because the Codex window reset during T-1.
+- The trial's `log.csv` has `unavailable` in all its usage columns. The start and end readings were not saved for
+  comparison. The Codex 5-hour window also reset during T-1.
 - T-1 took 3.5 hours of clock time, mostly the wait for Codex. The agents worked for about 10 minutes.
