@@ -136,3 +136,6 @@ date,task_id,role,agent,attempt,minutes,tokens,result,started_at,ended_at,second
 2026-12-23,T-68,builder,codex,2,2,1298874,done,2026-12-23T22:13:11Z,2026-12-23T22:15:30Z,139,codex,gpt-6.2-sol,medium,01a2a4f7-2edc-7301-9ea7-287520dbd825,1294186,1228288,0,4688,728,codex-rollout
 2026-12-23,T-68,reviewer,claude,1,0,153120,done,2026-12-23T22:16:25Z,2026-12-23T22:17:01Z,36,claude,sonnet,high,42614892-98aa-410c-ba38-b83682ec6610,12,117847,30867,4394,1891,claude-json
 2026-12-23,T-68,lead,claude,1,12,unavailable,done,2026-12-23T22:05:31Z,2026-12-23T22:18:08Z,757,claude,opus-5.6,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-24,T-71,reviewer,codex,1,105,283090,done,2026-12-24T02:20:47Z,2026-12-24T04:05:56Z,6309,codex,gpt-6.3-astra,medium,01a2a5d9-dfa0-7573-8994-0c5f8358bfbb,281079,244352,0,2011,24,codex-rollout
+2026-12-24,T-71,reviewer,codex,2,0,286555,done,2026-12-24T04:06:28Z,2026-12-24T04:07:12Z,44,codex,gpt-6.3-astra,medium,01a2a63a-9dec-7ba1-aa56-2660701291a4,284926,250240,0,1629,0,codex-rollout
+2026-12-24,T-71,reviewer,codex,3,0,92852,done,2026-12-24T04:08:22Z,2026-12-24T04:08:40Z,18,codex,gpt-6.3-astra,medium,01a2a63c-5d39-7143-9e76-9843a74c8ef1,92325,79360,0,527,0,codex-rollout
