@@ -1,4 +1,5 @@
 """Read the Full Self-Coding switch from the target project's root."""
+import codecs
 import re
 from pathlib import Path
 
@@ -16,22 +17,34 @@ class ModeError(ValueError):
 def mode_enabled(root) -> bool:
     path = Path(root) / "AGENTS.md"
     try:
-        lines = path.read_text(encoding="utf-8-sig", errors="replace").splitlines()
+        data = path.read_bytes()
     except FileNotFoundError:
         return False
     except OSError as exc:
         raise ModeError(f"{path}: could not read the mode declaration ({exc})") from exc
 
+    # Windows PowerShell 5 writes UTF-16 with a byte order mark.
+    utf16 = data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    lines = data.decode("utf-16" if utf16 else "utf-8-sig", errors="replace").splitlines()
+
     enabled = None
     fence = ""
-    for line in lines:
-        line = line.strip()
+    comment = False
+    for raw in lines:
+        line = raw.strip()
+        if comment:
+            comment = "-->" not in line
+            continue
         marker = FENCE.fullmatch(line)
         if fence:
             if marker and marker[1].startswith(fence) and not marker[2]:
                 fence = ""
             continue
-        if marker and (marker[1][0] == "~" or "`" not in marker[2]):
+        if raw.expandtabs(4).startswith("    "):
+            continue  # Markdown indented code
+        if line.startswith("<!--"):
+            comment = "-->" not in line
+        elif marker and (marker[1][0] == "~" or "`" not in marker[2]):
             fence = marker[1]
         elif DECLARATION.match(line):
             if enabled is not None or line not in (ON, OFF):
