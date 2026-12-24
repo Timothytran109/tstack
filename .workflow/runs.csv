@@ -145,3 +145,5 @@ date,task_id,role,agent,attempt,minutes,tokens,result,started_at,ended_at,second
 2026-12-24,T-75,reviewer,codex,2,0,115365,done,2026-12-24T04:22:13Z,2026-12-24T04:22:48Z,35,codex,gpt-6.3-astra,medium,01a2a649-0a1d-7ec0-ad6a-49b552b4facb,114046,93312,0,1319,61,codex-rollout
 2026-12-24,T-75,reviewer,codex,3,0,149437,done,2026-12-24T04:23:51Z,2026-12-24T04:24:23Z,32,codex,gpt-6.3-astra,medium,01a2a64a-8745-7c00-9dca-1e49081de5b2,148174,136960,0,1263,38,codex-rollout
 2026-12-24,T-75,reviewer,codex,4,0,150109,done,2026-12-24T04:25:23Z,2026-12-24T04:25:56Z,33,codex,gpt-6.3-astra,medium,01a2a64b-efcc-7dc3-a939-f6cbb6578d30,148736,134400,0,1373,24,codex-rollout
+2026-12-24,T-74,lead,claude,1,18,unavailable,done,2026-12-24T04:08:21Z,2026-12-24T04:26:53Z,1112,claude,opus-5.6,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable
+2026-12-24,T-75,lead,claude,1,8,unavailable,done,2026-12-24T04:18:43Z,2026-12-24T04:26:53Z,490,claude,opus-5.6,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable

@@ -72,3 +72,5 @@
 | T-70 | Connect the lead startup instructions (docs/specs/full-self-coding.md) | Codex lead | .workflow/LEAD.md | none | criteria 1, 12, 13 |
 | T-68 | Apply code review and delegation rules (docs/specs/full-self-coding.md) | codex sol medium | scripts/plan.py | none | criteria 1, 5-8, 13 |
 | T-71 | Record the reading-list trial and routing results (docs/specs/full-self-coding.md) | Codex lead | docs/full-self-coding-results.md | none | criteria 1-13, reading-list app, low ordinary switches to Sonnet and low critical waits |
+| T-74 | Probe Full Self-Coding (docs/specs/full-self-coding.md) | Claude (Sol built most of it) | scripts | none | all criteria probed that route.py and plan.py enforce |
+| T-75 | Read the mode line only as active Markdown text (docs/specs/full-self-coding.md) | Claude lead | scripts/full_self_coding.py | none | criterion 1; the T-74 probe tests pass |
