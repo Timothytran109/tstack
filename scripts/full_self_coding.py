@@ -46,19 +46,17 @@ def mode_enabled(root) -> bool:
             if marker and (marker[1][0] == "~" or "`" not in marker[2]):
                 fence = marker[1]
                 continue
+            if DECLARATION.match(line):
+                if enabled is not None or line not in (ON, OFF):
+                    raise ModeError(f"{path}: use exactly one line `{ON}` or `{OFF}`")
+                enabled = line == ON
         text = line
-        visible = ""
         while text:
             if comment:
                 _, closed, text = text.partition("-->")
                 comment = not closed
             else:
                 match = SPAN_OR_COMMENT.search(text)
-                visible += text[:match.start()] if match else text
                 text = text[match.end():] if match else ""
                 comment = bool(match) and match[0] == "<!--"
-        if DECLARATION.match(visible.strip()):
-            if enabled is not None or line not in (ON, OFF):
-                raise ModeError(f"{path}: use exactly one line `{ON}` or `{OFF}`")
-            enabled = line == ON
     return enabled is True
