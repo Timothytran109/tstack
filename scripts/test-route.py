@@ -669,7 +669,8 @@ class DecisionCard(unittest.TestCase):
         self.assertIn("mode is off", result.stderr)
 
     def test_a_declaration_after_a_comment_or_quoted_marker_is_read(self):
-        for before in ("<!-- note -->", "<!--\nnote\n-->", "Start a comment with `<!--`.", "    ```\n    x\n    ```"):
+        for before in ("<!-- note -->", "<!--\nnote\n-->", "    ```\n    x\n    ```", "Use `<!--`.", "Use ``<!--``.",
+                       "Use `` ` <!-- ``.", "<!--\n--> Use `<!--`.", "<!-- ` --> Use `<!--`."):
             with self.subTest(before=before):
                 result = self.probe_switch(f"{before}\nFull Self-Coding: on\n".encode())
                 self.assertEqual((result.returncode, result.stderr), (0, ""))
