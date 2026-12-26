@@ -149,6 +149,7 @@ Two scripts support these choices: `scripts/route.py` (the decision card and the
 - `docs/` [project context](docs/project-context.md) (read first), [role permissions](docs/permissions.md),
   [where each lead rule is enforced](docs/lead-rules.md), feature specs in `docs/specs/`, results (below)
 - `benchmarks/phase7/` Phase 7 benchmark harness, run records and reports (kept as a record, not a ready-to-run tool)
+- `benchmarks/khal-trash/` a ready-to-run test of the full team on a real app ([how to run it](benchmarks/khal-trash/README.md))
 - `project-log/` finished tasks, handoffs, Phase 4 calibration data and analysis
 
 ## Use
