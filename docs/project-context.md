@@ -145,4 +145,5 @@ Historical records (describe what was true when written; not updated):
 - `docs/workflow-audit.md`: audit of 2026-12-08.
 - `docs/specs/*.md` other than `SPEC-TEMPLATE.md`: specs of finished work.
 - `benchmarks/phase7/`: Phase 7 harness, prompts, run records and reports (paths are for the user's Mac).
+- `benchmarks/khal-trash/`: ready-to-run team test on the khal calendar app, with the 2026-12-25 cloud results.
 - `project-log/calibration/`: Phase 4 data and `analyze.py`.
