@@ -74,3 +74,4 @@
 | T-71 | Record the reading-list trial and routing results (docs/specs/full-self-coding.md) | Codex lead | docs/full-self-coding-results.md | none | criteria 1-13, reading-list app, low ordinary switches to Sonnet and low critical waits |
 | T-74 | Probe Full Self-Coding (docs/specs/full-self-coding.md) | Claude (Sol built most of it) | scripts | none | all criteria probed that route.py and plan.py enforce |
 | T-75 | Read the mode line only as active Markdown text (docs/specs/full-self-coding.md) | Claude lead | scripts/full_self_coding.py | none | criterion 1; the T-74 probe tests pass |
+| T-76 | Add a ready-to-run team test on khal, with its pinned test packages (`benchmarks/khal-trash/`) | claude/opus/medium (cloud chat) | benchmarks/khal-trash/, README.md, docs/project-context.md |  | setup.sh makes a project whose own tests pass; check.py scores 0 of 18 before and 18 of 18 on a finished build; full test command passes |
