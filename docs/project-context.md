@@ -133,7 +133,7 @@ Repo `Timothytran109/tstack` (branch `main`):
 - `skills/`: `spec`, `probe`, `data-engineering`, `correct`, `no-prose`, `playwright-cli`, `frontend-design`, `security-and-hardening`, `create-verification-skill` (one folder each with `SKILL.md`).
 - `agents/retired/`: earlier explainers, the Copilot explainer and the Copilot estimator.
 - `procedures/`: step procedures the lead opens only at that step (calling agents, review, logging, rescue with the rescuer's instructions, context window).
-- `templates/project/`: AGENTS.md, CLAUDE.md, `.workflow/` (LEAD, claims, tasks, handoff, log, runs), `docs/` (spec template, decisions). `templates/zone-AGENTS.md`: rules for a critical zone folder.
+- `templates/project/`: AGENTS.md, CLAUDE.md, `.workflow/` (LEAD, claims, tasks, handoff, log, runs), `docs/` (spec template, decisions). `templates/zone-AGENTS.md`: rules for a critical zone folder; put a `CLAUDE.md` with the line `@AGENTS.md` next to the copy.
 - `hooks/pre-commit`, `hooks/pre-push`: block commits and pushes to main; enforce claims, the `AGENTS.md` lint command, and critical tasks for dependency file changes.
 - `config/models.env`: Codex model IDs. `config/claude-settings-snippet.json`: pins Sonnet and deny rules (untested syntax).
 - Scripts, each with a `scripts/test-*` file: `usage.py` (allowance left), `claude-statusline.py`, `route.py` (decision card), `plan.py` (execution path, briefs, archive), `agent-run.py` (runs one agent in its worktree and logs it), `review-guard.py`, `telemetry.py`, `setup-claude-settings.py`, `models-check.sh`, `copilot-estimate.sh` (kept, no longer called by the workflow), `test-hooks.sh`, `test-install.sh`.

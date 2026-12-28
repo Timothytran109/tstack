@@ -2,6 +2,11 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-28: folder rules, no app map, no Graphify
+- Folder rules added. In a small test on beets, helpers followed a folder's rule in 0 of 2 jobs before and 2 of 2 after. Codex was not tested.
+- No app map by default: no measurable benefit in 3 Claude-only cloud tests. Revisit if sessions in a large or private project get lost.
+- No Graphify: independent tests show little or no saving.
+
 ## 2026-12-23: Full Self-Coding
 
 - Keep the switch in the project's root `AGENTS.md` so a fresh clone gets the same choice. Start with `Full Self-Coding: off` so each project opts in.

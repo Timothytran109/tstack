@@ -132,6 +132,16 @@ Full Self-Coding: on
 Change that line to `Full Self-Coding: off` to turn it off. Commit the line so a
 fresh clone uses the same setting. Projects without the line use the usual workflow.
 
+### Folder rules
+
+Use folder rules when one part of a project needs rules that the rest does not, such as a critical zone
+or a folder with its own conventions. Keep rules for the whole project in the root `AGENTS.md`.
+Add two files to the folder:
+
+- `AGENTS.md`: the rules for that folder. For a critical zone, start from
+  [the zone template](templates/zone-AGENTS.md).
+- `CLAUDE.md`: one line, `@AGENTS.md`, so Claude Code loads the same rules.
+
 ## 7. Use it
 Open Claude Code (terminal, or the desktop Code tab: Local, project folder, worktree off) or Codex
 in the project, and start with: "You are the lead. Follow .workflow/LEAD.md." Then give the task.
@@ -183,3 +193,6 @@ From 2026-12-14, `LEAD.md` holds the quality-first rules (real-result check, rev
 choice) and points to step procedures in `procedures/` of this repo. `AGENTS.md` belongs to the project
 and is never replaced, so copy the new "How to work" section, the claims rule and the "Outside claim"
 report line from [the template](templates/project/AGENTS.md) by hand.
+
+From 2026-12-28, the template also has a "Folder rules" line under "Multi-agent rules". Existing projects
+must copy that line into their own `AGENTS.md` by hand.
