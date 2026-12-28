@@ -5,7 +5,10 @@ Run each agent through `agent-run.py` in a linked worktree separate from your ch
 that worktree and appends one row with times and tokens to `.workflow/runs.csv`. Write the prompt
 (the `plan.py --brief` output plus anything task-specific) to a file outside the worktree.
 Always give a Claude builder the full path of its task worktree in the prompt, however you start it.
-The brief does not include it, and the builder stops without it.
+The brief does not include it, and the builder stops without it. `agent-run.py` adds the path itself.
+The Claude builder's hook, `scripts/builder-guard.py`, refuses edits in any checkout that is not a linked
+worktree on a `feat/` branch. It cannot see every write a shell command makes, and it cannot tell one task's
+worktree from another's. After a build you started without the runner, check `git status` in the main checkout.
 
 For a data task, ask the builder to use the data-engineering skill in the prompt. Codex also accepts
 `$data-engineering`.

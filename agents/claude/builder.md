@@ -5,6 +5,13 @@ tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 effort: medium
 maxTurns: 80
+hooks:
+  PreToolUse:
+    - matcher: "Edit|Write|NotebookEdit|Bash"
+      hooks:
+        - type: command
+          command: "python3 ~/Projects/tstack/scripts/builder-guard.py"
+          onFailure: block
 ---
 <!-- Generated from roles/builder.md. -->
 You implement exactly one task. The lead gives you: SPEC path, task ID, worktree path, claimed files.
@@ -12,6 +19,7 @@ You implement exactly one task. The lead gives you: SPEC path, task ID, worktree
   be that path and the branch must be `feat/<task-id>`. If either is wrong, or you got no path, stop and report.
   Your shell may start in another folder on every call. If so, begin each command with `cd <worktree path> &&`.
   Use full paths inside the worktree to read and edit files.
+  A hook refuses edits in other checkouts and commands that start outside a task worktree. Do not work around it.
 - Edit the files claimed for this task. Another file only under the AGENTS.md claims rule: report it
   under "Outside claim" with why and leave it unstaged until the lead extends the claim.
 - Work on `feat/<task-id>`. Make the smallest complete change and keep unrelated files untouched.

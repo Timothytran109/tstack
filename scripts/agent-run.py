@@ -57,10 +57,10 @@ def rescuer_instructions():
 
 
 TEST_COMMAND = re.compile(r"^Commands: test `([^`]+)`", re.MULTILINE)
-CLAUDE_GIT_RULES = "Bash(git status),Bash(git add -- *),Bash(git commit -m *)"
+CLAUDE_GIT_RULES = "Bash(pwd),Bash(git status),Bash(git add -- *),Bash(git commit -m *)"
 CLAUDE_BUILD_NOTE = (
     "Run only the project's test command, in whole or in part, and these Git commands from the task "
-    "worktree: `git status`, `git add -- <claimed paths>`, `git commit -m <message>`."
+    "worktree: `pwd`, `git status`, `git add -- <claimed paths>`, `git commit -m <message>`."
 )
 VERIFY_INSTRUCTIONS = (
     "Verifier instructions take precedence over the builder instructions. Run the task's tests and "
@@ -233,7 +233,7 @@ def agent_command(args, root, env, git_roots):
     return command
 
 
-def agent_prompt(args):
+def agent_prompt(args, root):
     instructions = []
     if args.role == "researcher":
         instructions.append(f"Search mode: {args.web_search}.")
@@ -253,6 +253,9 @@ def agent_prompt(args):
         instructions.append(body)
     elif args.role in BUILD_ROLES:
         instructions.append(CLAUDE_BUILD_NOTE)
+    if args.provider == "claude" and args.role in (*BUILD_ROLES, "verifier"):
+        instructions.append(f"Your task worktree is {root} on branch feat/{args.task}. The runner checked both. "
+                            "Your commands start there, so do not add `cd`.")
     return b"\n\n".join([*(item.encode() for item in instructions), args.prompt_file.read_bytes()])
 
 
@@ -403,7 +406,7 @@ def main():
         root, caller, git_roots = worktree_for(args, env)
         if args.role == "builder":
             validate_builder_brief(args.task, caller, env)
-        prompt = agent_prompt(args)
+        prompt = agent_prompt(args, root)
         runs = args.runs or caller / ".workflow" / "runs.csv"
         validate_run(args, runs)
         build_check = None

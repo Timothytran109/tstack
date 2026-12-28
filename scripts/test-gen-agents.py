@@ -105,6 +105,14 @@ class GeneratorTests(unittest.TestCase):
             self.assertIn("Write only under `docs/research/`.", agent)
             self.assertIn("Never edit code or run commands.", agent)
 
+    def test_claude_builder_runs_the_guard_before_edits_and_commands(self):
+        claude = (ROOT / "agents/claude/builder.md").read_text(encoding="utf-8")
+        front_matter = claude.split("---\n", 2)[1]
+        self.assertIn('- matcher: "Edit|Write|NotebookEdit|Bash"', front_matter)
+        self.assertIn('command: "python3 ~/Projects/tstack/scripts/builder-guard.py"', front_matter)
+        self.assertIn("onFailure: block", front_matter)
+        self.assertTrue((ROOT / "scripts/builder-guard.py").is_file())
+
     def test_builder_checkpoint_rules_match_across_providers(self):
         claude = (ROOT / "agents/claude/builder.md").read_text(encoding="utf-8")
         codex = (ROOT / "agents/codex/builder.toml").read_text(encoding="utf-8")
