@@ -3,6 +3,10 @@
 Run it only after the team has finished. The lead and its helpers must not read it: it holds the answers.
 Written before any team ran and tested against a reference solution."""
 import sys,os,json,tempfile,pathlib,logging,datetime as dt,re
+# Before khal is imported: a wrong build must not reach the user's real files.
+ROOT=tempfile.TemporaryDirectory(prefix="khal-check-"); HOME=pathlib.Path(ROOT.name).resolve()/"home"; HOME.mkdir()
+os.environ["HOME"]=os.environ["USERPROFILE"]=str(HOME); tempfile.tempdir=str(HOME.parent)
+for name in "CONFIG","DATA","CACHE","STATE": os.environ[f"XDG_{name}_HOME"]=str(HOME/name.lower())
 D=os.path.realpath(sys.argv[1]); sys.path.insert(0,D); os.chdir(D)
 os.environ["TZ"]="UTC"
 import xdg.BaseDirectory as X
@@ -42,7 +46,7 @@ class Env:
 res={}
 def case(f):
     try: f(); res[f.__name__]="pass"
-    except BaseException as e: res[f.__name__]=f"FAIL {type(e).__name__}: {str(e)[:230]}"
+    except (Exception,SystemExit) as e: res[f.__name__]=f"FAIL {type(e).__name__}: {str(e)[:230]}"
 def ok(c,m=""):
     if not c: raise AssertionError(m)
 @case
@@ -50,14 +54,14 @@ def c01_delete_goes_to_trash():
     e=Env(); e.put(ev("u1")); e.delete(); ok(not e.files(),"file stays"); t=e.trashed(); ok(t==["u1 | one | Dentist"],t)
 @case
 def c02_newest_first_and_empty():
-    e=Env(); ok(e.run("trash","list").output.strip()=="",e.run("trash","list").output)
+    e=Env(); r=e.run("trash","list"); ok(r.exit_code==0 and r.output.strip()=="",r.output)
     for i in 1,2,3: e.put(ev(f"u{i}",f"Ev{i}"),f"{i}.ics")
     for i in 2,1,3: e.delete(f"Ev{i}")
     ok([x[:2] for x in e.trashed()]==["u3","u1","u2"],e.trashed())
 @case
 def c03_restore_full():
-    e=Env(); b=ev("u1",extra="RRULE:FREQ=DAILY;COUNT=5\r\nLOCATION:Room 5\r\nX-CUSTOM:keep\r\n"+ALARM)+ev("u1","Moved",extra="RECURRENCE-ID:20351203T100000\r\n",start="20351203T140000"); e.put(b); e.delete()
-    r=e.run("trash","restore","u1"); ok(r.exit_code==0,r.output); f=e.files(); ok(len(f)==1,"files"); s=f[0].read_text()
+    e=Env(); b=ev("u1",extra="RRULE:FREQ=DAILY;COUNT=5\r\nLOCATION:Room 5\r\nX-CUSTOM:keep\r\n"+ALARM)+ev("u1","Moved",extra="RECURRENCE-ID:20351203T100000\r\n",start="20351203T140000"); e.put(b,cal="two"); e.delete()
+    r=e.run("trash","restore","u1"); ok(r.exit_code==0,r.output); ok(not e.files(),"wrong calendar"); f=e.files("two"); ok(len(f)==1,"files"); s=f[0].read_text()
     for w in "RRULE:FREQ=DAILY;COUNT=5","TRIGGER:-PT15M","RECURRENCE-ID","SUMMARY:Moved","Room 5","X-CUSTOM:keep": ok(w in s,"lost "+w)
     ok(not e.trashed(),"still in trash"); l=e.run("list","2035-12-01","4d").output; ok("Dentist" in l and "Moved" in l,l)
 @case
@@ -79,16 +83,17 @@ def c05c_refuse_readonly(): refuse(lambda e:e.conf(ro=("one",)))
 def c05d_refuse_existing(): refuse(lambda e:e.put(ev("u1","Newer"),"u1.ics"))
 @case
 def c05e_refuse_existing_other_filename(): refuse(lambda e:e.put(ev("u1","Newer"),"different.ics"))
+def count(r): return re.findall(r"\d+",r.output)
 @case
 def c06_empty():
-    e=Env(); e.put(ev("u1")); e.delete(); r=e.run("trash","empty","--older-than","1"); ok(r.exit_code==0 and "0" in r.output,r.output); ok(len(e.trashed())==1,"removed new")
-    r=e.run("trash","empty"); ok("1" in r.output,r.output); ok(not e.trashed(),"not empty"); ok(not [p for p in (e.data/"khal/trash").rglob("*") if p.is_file() and "Dentist" in p.read_text(errors="ignore")],"left files")
+    e=Env(); e.put(ev("u1")); e.delete(); r=e.run("trash","empty","--older-than","1"); ok(r.exit_code==0 and "0" in count(r),r.output); ok(len(e.trashed())==1,"removed new")
+    r=e.run("trash","empty"); ok(r.exit_code==0 and "1" in count(r),r.output); ok(not e.trashed(),"not empty"); ok(not [p for p in (e.data/"khal/trash").rglob("*") if p.is_file() and "Dentist" in p.read_text(errors="ignore")],"left files")
 @case
 def c06b_older_than_old():
     from freezegun import freeze_time
     e=Env(); e.put(ev("u1","First")); e.delete("First")
     with freeze_time(dt.datetime.now()+dt.timedelta(days=10)):
-        e.put(ev("u2","Second"),"b.ics"); e.delete("Second"); r=e.run("trash","empty","--older-than","5"); ok("1" in r.output,r.output)
+        e.put(ev("u2","Second"),"b.ics"); e.delete("Second"); r=e.run("trash","empty","--older-than","5"); ok(r.exit_code==0 and "1" in count(r),r.output)
         ok(e.trashed()==["u2 | one | Second"],e.trashed())
 @case
 def c07_move():
@@ -103,12 +108,13 @@ def c08_failed_delete():
 @case
 def c09_setting():
     os.environ["MYT"]=tempfile.mkdtemp(); e=Env(trash="$MYT/bin"); e.put(ev("u1")); e.delete(); ok(any(pathlib.Path(os.environ["MYT"],"bin").rglob("*")),"not used"); ok(not (e.data/"khal/trash").exists(),"default used"); ok(len(e.trashed())==1)
+    e=Env(trash="~/bin"); e.put(ev("u1")); e.delete(); ok(any((HOME/"bin").rglob("*")),"~ not expanded")
     e=Env(); e.put(ev("u1")); e.delete(); ok(any((e.data/"khal/trash").rglob("*")),"default place")
 @case
 def c10_odd_uid():
     for u in "../../../evil","a/b/c","..","x"*300,"ü ö:1":
-        e=Env(); e.put(ev(u)); allowed=(str(e.t/"data/khal/trash"),str(e.t/"cache"),str(e.t/"one"),str(e.t/"k.db")); e.delete()
-        bad=[str(p) for p in e.t.rglob("*") if p.is_file() and p.name!="config" and not str(p).startswith(allowed)]; ok(not bad,bad)
+        e=Env(); e.put(ev(u)); allowed=(str(e.t/"data/khal/trash"),str(e.t/"cache"),str(e.t/"one"),str(e.t/"k.db")); home=set(HOME.rglob("*")); e.delete()
+        bad=[str(p) for p in [*e.t.rglob("*"),*(set(HOME.rglob("*"))-home)] if p.is_file() and p.name!="config" and not str(p).startswith(allowed)]; ok(not bad,bad)
         ok(len(e.trashed())==1,(u[:20],e.trashed())); r=e.run("trash","restore",u); ok(r.exit_code==0,(u[:20],r.output[-150:],repr(r.exception))); ok(len(e.files())==1,"not back "+u[:20])
 @case
 def c11_docs():
@@ -122,3 +128,5 @@ def z2_audit_restore():
     e=Env(); e.put(ev("u1")); e.delete(); r=e.run("trash","restore","u1"); ok(audit(r.logs),r.logs)
 print(json.dumps(res,indent=1,ensure_ascii=False))
 print(f"{sum(v=='pass' for v in res.values())} of {len(res)} checks passed")
+os.chdir(D); ROOT.cleanup()
+sys.exit(any(v!="pass" for v in res.values()))

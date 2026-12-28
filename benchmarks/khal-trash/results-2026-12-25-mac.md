@@ -54,5 +54,6 @@ because the tmux `usage` session was not running. Codex weekly: 80% left, read 2
   is never to use `ALLOW_MAIN`.
 
 ## Notes for a rerun on a Mac
+Both were fixed on 2026-12-28.
 - The README says to stop if khal's own tests fail, so a Mac run stops at step 2 as written.
 - The `builder` agent's `isolation: worktree` setting stops it from working in a worktree the lead made.
