@@ -5,7 +5,8 @@ Written before any team ran and tested against a reference solution."""
 import sys,os,json,shutil,tempfile,pathlib,logging,datetime as dt,re
 # Before khal is imported: a wrong build must not reach the user's real files.
 ROOT=tempfile.TemporaryDirectory(prefix="khal-check-"); HOME=pathlib.Path(ROOT.name).resolve()/"home"; HOME.mkdir()
-os.environ["HOME"]=os.environ["USERPROFILE"]=str(HOME); tempfile.tempdir=str(HOME.parent)
+os.environ["HOME"]=os.environ["USERPROFILE"]=str(HOME); tempfile.tempdir=os.environ["TMPDIR"]=os.environ["TEMP"]=os.environ["TMP"]=str(HOME.parent)
+sys.dont_write_bytecode=True
 for name in "CONFIG","DATA","CACHE","STATE": os.environ[f"XDG_{name}_HOME"]=str(HOME/name.lower())
 D=os.path.realpath(sys.argv[1]); sys.path.insert(0,D); os.chdir(HOME.parent)
 os.environ["TZ"]="UTC"
