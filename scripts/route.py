@@ -180,7 +180,7 @@ def mode_choices(args):
     if args.role == "reviewer":
         if args.builder_provider == "claude":
             return (astra, sol)
-        return (opus,) if args.critical else (opus, sonnet)
+        return (opus,) if args.critical else (("claude", "Sonnet", "high"), opus)
     if args.role == "researcher" or (args.text and not args.critical):
         choices = (("codex", "Sol", "low"), ("claude", "Haiku", None))
     else:
