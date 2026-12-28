@@ -7,7 +7,7 @@ import sys,os,json,shutil,tempfile,pathlib,logging,datetime as dt,re
 ROOT=tempfile.TemporaryDirectory(prefix="khal-check-"); HOME=pathlib.Path(ROOT.name).resolve()/"home"; HOME.mkdir()
 os.environ["HOME"]=os.environ["USERPROFILE"]=str(HOME); tempfile.tempdir=str(HOME.parent)
 for name in "CONFIG","DATA","CACHE","STATE": os.environ[f"XDG_{name}_HOME"]=str(HOME/name.lower())
-D=os.path.realpath(sys.argv[1]); sys.path.insert(0,D); os.chdir(D)
+D=os.path.realpath(sys.argv[1]); sys.path.insert(0,D); os.chdir(HOME.parent)
 os.environ["TZ"]="UTC"
 import xdg.BaseDirectory as X
 from click.testing import CliRunner

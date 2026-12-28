@@ -87,6 +87,6 @@ TZ=UTC "$vpy" -m pytest -q 2>&1 | tail -20 || status=$?
 echo "Project: $repo"
 echo "Check command for step 6: \"$vpy\" \"$here/check.py\" \"$repo\""
 if [ "$status" -ne 0 ]; then
-  echo "STOP: khal's own tests failed. Only the three root failures named in README.md are expected." >&2
+  echo "STOP: khal's own tests failed. If you are root, README.md says how many to expect." >&2
   exit 1
 fi
