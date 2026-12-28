@@ -33,7 +33,8 @@ class BuilderGuardTests(unittest.TestCase):
     @staticmethod
     def git(*args):
         env = {name: value for name, value in os.environ.items() if not name.startswith("GIT_")}
-        subprocess.run(["git", *args], env=env, check=True, capture_output=True)
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+        subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args], env=env, check=True, capture_output=True)
 
     def check(self, allowed, tool, cwd=None, env=None, **tool_input):
         event = {"cwd": str(cwd or self.main), "tool_name": tool, "tool_input": tool_input}
@@ -67,6 +68,11 @@ class BuilderGuardTests(unittest.TestCase):
         self.addCleanup(self.git, "-C", str(self.main), "checkout", "-q", "main")
         self.check(False, "Edit", file_path=str(self.main / "a.py"))
 
+    def test_edit_in_a_repository_git_cannot_read(self):
+        broken = self.root / "broken"
+        (broken / ".git").mkdir(parents=True)
+        self.check(False, "Edit", file_path=str(broken / "a.py"))
+
     def test_git_variables_do_not_change_the_answer(self):
         self.check(False, "Edit", file_path=str(self.main / "a.py"),
                    env={"GIT_DIR": str(self.main / ".git/worktrees/main T-1"), "GIT_WORK_TREE": str(self.task)})
@@ -75,6 +81,7 @@ class BuilderGuardTests(unittest.TestCase):
         for allowed, command in (
             (True, f"cd '{self.task}' && git status"),
             (True, f'cd "{self.task}/sub" && ls'),
+            (True, f"cd -- '{self.task}' && ls"),
             (True, "cd " + str(self.task).replace(" ", "\\ ")),
             (False, "git status"),
             (False, "echo x > a.py"),

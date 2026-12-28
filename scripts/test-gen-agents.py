@@ -109,7 +109,7 @@ class GeneratorTests(unittest.TestCase):
         claude = (ROOT / "agents/claude/builder.md").read_text(encoding="utf-8")
         front_matter = claude.split("---\n", 2)[1]
         self.assertIn('- matcher: "Edit|Write|NotebookEdit|Bash"', front_matter)
-        self.assertIn('command: "python3 ~/Projects/tstack/scripts/builder-guard.py"', front_matter)
+        self.assertIn("~/Projects/tstack/scripts/builder-guard.py'\n", front_matter)
         self.assertIn("onFailure: block", front_matter)
         self.assertTrue((ROOT / "scripts/builder-guard.py").is_file())
 

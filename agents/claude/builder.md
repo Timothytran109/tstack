@@ -10,7 +10,7 @@ hooks:
     - matcher: "Edit|Write|NotebookEdit|Bash"
       hooks:
         - type: command
-          command: "python3 ~/Projects/tstack/scripts/builder-guard.py"
+          command: '"$(command -v python3 || command -v python)" ~/Projects/tstack/scripts/builder-guard.py'
           onFailure: block
 ---
 <!-- Generated from roles/builder.md. -->

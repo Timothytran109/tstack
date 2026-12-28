@@ -17,7 +17,7 @@ import subprocess
 import sys
 
 # A leading `cd` with a plain, quoted or escaped path, alone or followed by `&&`.
-LEADING_CD = re.compile(r"""\s*cd\s+((?:'[^']*'|"[^"$`\\]*"|\\.|[^\s'"\\;&|<>()$`])+)\s*(?:&&|$)""")
+LEADING_CD = re.compile(r"""\s*cd\s+(?:--\s+)?((?:'[^']*'|"[^"$`\\]*"|\\.|[^\s'"\\;&|<>()$`])+)\s*(?:&&|$)""")
 
 
 def git(folder, *args):
@@ -31,6 +31,9 @@ def problem(folder):
     """Return why this folder is not in a task worktree, or None. Outside Git: 'not in Git'."""
     dirs = git(folder, "rev-parse", "--path-format=absolute", "--absolute-git-dir", "--git-common-dir")
     if dirs is None:
+        # Git also fails on a repository it cannot read or does not trust. Only a folder with no .git above is outside.
+        if any(os.path.lexists(parent / ".git") for parent in (folder, *folder.parents)):
+            return "is in a repository that Git cannot read"
         return "not in Git"
     git_dir, common_dir = dirs.splitlines()
     if git(folder, "rev-parse", "--is-inside-work-tree") != "true":
