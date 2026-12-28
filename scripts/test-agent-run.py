@@ -27,11 +27,11 @@ SPEC_MD = (
     "## Tests\nCheck the report for a missing file.\n"
 )
 TEST_RULES = "Bash(python3 -m unittest -q *),Bash(sh check.sh *)"
-CLAUDE_EDIT_RULES = (f"Edit(./**),{TEST_RULES},Bash(git status),Bash(git add -- *),"
+CLAUDE_EDIT_RULES = (f"Edit(./**),{TEST_RULES},Bash(pwd),Bash(git status),Bash(git add -- *),"
                      "Bash(git commit -m *)")
 CLAUDE_NOTE = (
     "Run only the project's test command, in whole or in part, and these Git commands from the task "
-    "worktree: `git status`, `git add -- <claimed paths>`, `git commit -m <message>`."
+    "worktree: `pwd`, `git status`, `git add -- <claimed paths>`, `git commit -m <message>`."
 )
 # First line of each Codex agent file's developer_instructions; agent-run.py puts them before the prompt.
 CODEX_FIRST_LINE = {
@@ -191,6 +191,10 @@ class AgentRunTests(unittest.TestCase):
         with (path or self.runs).open(encoding="utf-8", newline="") as stream:
             return list(csv.DictReader(stream))
 
+    def worktree_note(self):
+        return (f"Your task worktree is {self.target} on branch feat/T-22. The runner checked both. "
+                "Your commands start there, so do not add `cd`.")
+
     def call(self, codex_agent=None, rescue=False):
         record = json.loads(self.calls.read_text(encoding="utf-8"))
         self.assertEqual(record["cwd"], str(self.target))
@@ -211,7 +215,7 @@ class AgentRunTests(unittest.TestCase):
         elif "Read,Grep,Glob" in record["args"]:
             self.assertEqual(prompt, PROMPT)
         else:
-            self.assertEqual(prompt, CLAUDE_NOTE + "\n\n" + PROMPT)
+            self.assertEqual(prompt, "\n\n".join((CLAUDE_NOTE, self.worktree_note(), PROMPT)))
         return record
 
     def runner_with_rescue_procedure(self, contents):
@@ -581,7 +585,7 @@ class AgentRunTests(unittest.TestCase):
         result = self.invoke("claude", role="rescuer", agent="builder", runner=runner)
         self.assertEqual(result.returncode, 0, result.stderr)
         call = json.loads(self.calls.read_text(encoding="utf-8"))
-        self.assertEqual(call["prompt"], instructions + "\n\n" + CLAUDE_NOTE + "\n\n" + PROMPT)
+        self.assertEqual(call["prompt"], "\n\n".join((instructions, CLAUDE_NOTE, self.worktree_note(), PROMPT)))
 
     def test_rescuer_refuses_missing_or_empty_instructions_before_launch(self):
         for contents in ("## Lead steps\nLead only.\n",
@@ -691,6 +695,7 @@ class AgentRunTests(unittest.TestCase):
                     self.assertFalse(any("writable_roots" in arg for arg in call["args"]))
                     self.assertTrue((self.target / ".agent-tmp" / "test-result.txt").is_file())
                 else:
+                    self.assertEqual(rest, self.worktree_note() + "\n\n" + PROMPT)
                     self.assertEqual(call["args"], [
                         "-p", "--output-format", "json", "--agent", "builder", "--model",
                         "fixture-model", "--effort", "medium", "--permission-mode", "dontAsk",

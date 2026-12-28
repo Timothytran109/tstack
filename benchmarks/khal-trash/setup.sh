@@ -10,10 +10,10 @@ commit=5a7aaa1fbc1822ec491976cbf73dac5df34dda28
 [ ! -e "$dir" ] || { echo "$dir already exists. Nothing changed. Give another folder name."; exit 1; }
 
 py=
-for c in python3.14 python3.13 python3.12 python3.11 python3.10 python3 python; do
-  if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(not (3, 10) <= sys.version_info[:2] < (3, 15))' 2>/dev/null; then py=$c; break; fi
+for c in python3.14 python3.13 python3.12 python3.11 python3 python; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c 'import sys; sys.exit(not (3, 11) <= sys.version_info[:2] < (3, 15))' 2>/dev/null; then py=$c; break; fi
 done
-[ -n "$py" ] || { echo "khal needs Python 3.10 to 3.14. On a Mac: brew install python@3.13"; exit 1; }
+[ -n "$py" ] || { echo "This test's packages need Python 3.11 to 3.14. On a Mac: brew install python@3.13"; exit 1; }
 
 mkdir -p "$dir"
 dir=$(cd "$dir" && pwd -P)
@@ -73,9 +73,20 @@ cp "$here/spec.md" docs/specs/trash.md
   Make every method you add or change follow it.
 Z
 } > khal/khalendar/AGENTS.md
+echo '@AGENTS.md' > khal/khalendar/CLAUDE.md
+# The installed hook blocks commits on main, so commit on a branch and fast-forward main to it.
+git switch -qc setup
 git add -A
-ALLOW_MAIN=1 git commit -qm "Add tstack and the trash spec"
+git commit -qm "Add tstack and the trash spec"
+git switch -q main
+git merge -q --ff-only setup
+git branch -qd setup
 echo "Running khal's own tests..."
-TZ=UTC "$vpy" -m pytest -q 2>&1 | tail -6 || true
+status=0
+TZ=UTC "$vpy" -m pytest -q 2>&1 | tail -20 || status=$?
 echo "Project: $repo"
 echo "Check command for step 6: \"$vpy\" \"$here/check.py\" \"$repo\""
+if [ "$status" -ne 0 ]; then
+  echo "STOP: khal's own tests failed. If you are root, README.md says how many to expect." >&2
+  exit 1
+fi

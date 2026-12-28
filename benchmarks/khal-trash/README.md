@@ -17,8 +17,8 @@ Do not open `check.py`, and do not show it to a helper. It holds the answers. Yo
 1. Check that you can start helpers (the Agent tool). If you cannot, stop and say so.
 2. Run `bash ~/Projects/tstack/benchmarks/khal-trash/setup.sh`. It downloads khal and its packages into
    `~/Projects/tstack-khal-test`. If that folder exists, pass a new folder name.
-   Stop if khal's own tests fail.
-   (Three fail only when you are root, as in a cloud session. On macOS, `setup.sh` skips three others in
+   It exits with an error if khal's own tests fail. Stop then, except for the root case below.
+   (Three fail only when you are root, as in a cloud session. It still prints the project folder and check command. On macOS, `setup.sh` skips three others in
    `tests/cal_display_test.py`, because macOS formats their dates differently, and prints their names.)
 3. Work in the `repo` folder it made. Read its `AGENTS.md`, follow its `.workflow/LEAD.md` and build
    `docs/specs/trash.md`. Use one builder task.

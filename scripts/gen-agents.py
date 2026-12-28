@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate provider agents from roles/*.md.
 
-Front matter has flat, indented `key: value` entries under `claude:` and
-`codex:`, in that order. Start `codex:` with `description` and use TOML values
+Front matter has indented entries under `claude:` and `codex:`, in that order.
+`claude:` entries are copied as they are, so they can nest. `codex:` entries are
+flat `key: value` lines. Start `codex:` with `description` and use TOML values
 there. The filename supplies the agent name.
 Prefix a body line with `[claude] ` or `[codex] ` to include it only for that
 provider. Unmarked lines go to both providers.

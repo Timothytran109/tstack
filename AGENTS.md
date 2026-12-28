@@ -1,6 +1,6 @@
 # Project rules (all agents)
 
-Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py && python3 scripts/test-usage.py && python3 scripts/test-route.py && sh scripts/test-install.sh && python3 scripts/test-plan.py && python3 scripts/test-telemetry.py && python3 scripts/test-review-guard.py && python3 scripts/test-calibration.py && python3 scripts/test-agent-run.py && python3 scripts/test-gen-agents.py && python3 scripts/test-check-upstream.py && python3 scripts/test-lead-rules.py` · lint none · build none
+Commands: test `sh scripts/test-hooks.sh && python3 scripts/test-statusline.py && python3 scripts/test-usage.py && python3 scripts/test-route.py && sh scripts/test-install.sh && python3 scripts/test-plan.py && python3 scripts/test-telemetry.py && python3 scripts/test-review-guard.py && python3 scripts/test-calibration.py && python3 scripts/test-agent-run.py && python3 scripts/test-gen-agents.py && python3 scripts/test-check-upstream.py && python3 scripts/test-lead-rules.py && python3 scripts/test-builder-guard.py` · lint none · build none
 
 ## How to work
 - Think before coding: state your assumptions. If something is unclear, ask instead of guessing.

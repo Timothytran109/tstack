@@ -5,6 +5,13 @@ claude:
   model: sonnet
   effort: medium
   maxTurns: 80
+  hooks:
+    PreToolUse:
+      - matcher: "Edit|Write|NotebookEdit|Bash"
+        hooks:
+          - type: command
+            command: '"$(command -v python3 || command -v python)" ~/Projects/tstack/scripts/builder-guard.py'
+            onFailure: block
 codex:
   description: "Implements one scoped task from a SPEC inside its assigned worktree and feature branch. Use for builds and rescues."
 ---
@@ -14,6 +21,7 @@ codex:
 [claude]   be that path and the branch must be `feat/<task-id>`. If either is wrong, or you got no path, stop and report.
 [claude]   Your shell may start in another folder on every call. If so, begin each command with `cd <worktree path> &&`.
 [claude]   Use full paths inside the worktree to read and edit files.
+[claude]   A hook refuses edits in other checkouts and commands that start outside a task worktree. Do not work around it.
 - Edit the files claimed for this task. Another file only under the AGENTS.md claims rule: report it
   under "Outside claim" with why and leave it unstaged until the lead extends the claim.
 - Work on `feat/<task-id>`. Make the smallest complete change and keep unrelated files untouched.
