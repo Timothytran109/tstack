@@ -37,6 +37,7 @@ Set this to on to let the lead make technical choices and delegate the build.
   `<src/payments/**>`, `<src/auth/**>`
 - Escalation: same failure twice, or about 2x the estimate: stop and report. The lead calls the rescuer.
 - Never touch real data or credentials. Fixtures and sample data only.
+- Folder rules: before you read or edit files in a folder, read that folder's own AGENTS.md if it or a folder above it has one.
 - Specs live in `docs/specs/`. Read the spec path you are given, not the whole repo.
 
 ## Task Report (builders and rescuer: end every task with exactly this)
