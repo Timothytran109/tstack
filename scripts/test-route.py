@@ -536,10 +536,11 @@ class DecisionCard(unittest.TestCase):
         project = self.enabled_project()
         review_codex = ("--role", "reviewer", "--builder-provider", "codex")
         review_claude = ("--role", "reviewer", "--builder-provider", "claude")
-        self.mode_decision(*review_codex, cwd=project, expected=("claude", "Opus", "medium"))
-        reason = self.mode_decision(*review_codex, "--unavailable", "opus", cwd=project,
-                                    expected=("claude", "Sonnet", "medium"))
-        self.assertIn("Switch from Opus to Sonnet", reason)
+        self.mode_decision(*review_codex, cwd=project, expected=("claude", "Sonnet", "high"))
+        reason = self.mode_decision(*review_codex, "--unavailable", "sonnet", cwd=project,
+                                    expected=("claude", "Opus", "medium"))
+        self.assertIn("Switch from Sonnet to Opus", reason)
+        self.mode_decision(*review_codex, "--critical", cwd=project, expected=("claude", "Opus", "medium"))
         self.mode_decision(*review_codex, "--unavailable", "opus", "--critical", cwd=project, expected=None)
         self.mode_decision(*review_claude, cwd=project, expected=("codex", "Astra", "medium"))
         self.mode_decision(*review_claude, "--unavailable", "astra", cwd=project,

@@ -35,12 +35,13 @@ Pass the `AUTO:` provider, model and effort to the [agent runner](calling-agents
 |---|---|---|
 | Plan and lead | Current Opus or Astra session | The other lead model |
 | Build code, including hard and critical tasks | Sol medium | Sonnet medium for ordinary work |
-| Review a Sol build | Opus | Sonnet for ordinary work if Opus is unavailable and Claude has room |
+| Review an ordinary Sol build | Sonnet high | Opus medium if Sonnet is unavailable and Claude has room |
+| Review a critical Sol build | Opus medium | None. Wait. |
 | Review a Sonnet build | Astra | Sol if Astra is unavailable and Codex has room |
 | Small text edit or research | Sol low | Haiku for ordinary work at a supported effort |
 
-Review at medium unless the provider requires its default. Use high only to retry
-a documented failed build. Keep builder web access off. Send lookups to the
+Review at the effort `route.py` gives. For builds, use high only to retry a documented
+failed build. Keep builder web access off. Send lookups to the
 [researcher](playbooks/feature.md#research-for-a-task). Get approval for live search.
 
 Either window (five-hour or weekly) is low at 30% remaining or less. Use projected

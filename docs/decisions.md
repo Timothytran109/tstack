@@ -2,6 +2,10 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-28: Sonnet reviews ordinary work in Full Self-Coding
+- Sonnet high now reviews ordinary Sol builds, with Opus medium as the backup. Opus medium still reviews critical ones, with no backup. This replaces decision 6 in [the spec](specs/full-self-coding.md) for Sol builds.
+- Why: the user prefers it, and an Opus lead already uses the Claude allowance. High is the reviewer role's default effort. Sonnet and Opus were not compared as reviewers.
+
 ## 2026-12-28: a guard for the Claude builder
 - Sol's review of PR 61 found that only the builder's instructions kept it out of the main checkout. A live test confirmed it: a builder started with the Agent tool edited a file there.
 - `scripts/builder-guard.py` now runs before each builder edit and command, from the `hooks` entry in the agent file. Claude Code runs that entry for the installed agent in `~/.claude/agents`, but skips it for a project's own copy until the user trusts that folder. `isolation: worktree` stays off, because it blocks the lead's worktree. `onFailure: block` needs Claude Code 2.1.295 or later; before that, a guard that cannot start lets the call through.

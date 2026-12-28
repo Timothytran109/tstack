@@ -121,8 +121,8 @@
 | Route from the project with the lead's provider as `--pick`. Set the role and task flags explicitly as needed. Use the routed provider, model and effort on `AUTO:`. On `WAIT:`, exit 3, start no agent. | procedure | `procedures/full-self-coding.md` |
 | Use Opus or Astra to plan and lead. Save the handoff for the other lead model if the current one is low. If both are low, save and wait for reset. | procedure | `procedures/full-self-coding.md` |
 | Use Sol medium to build at all tiers, including critical tasks. Use Sonnet medium as the ordinary backup. | procedure | `procedures/full-self-coding.md` |
-| Use high effort only for a retry after a documented failed build. | procedure | `procedures/full-self-coding.md` |
-| Use Opus to review Sol, with Sonnet as the ordinary backup when Opus is unavailable and Claude has room. Use Astra to review Sonnet, with Sol as backup when Astra is unavailable and Codex has room. Use medium effort unless the provider requires its default. | procedure | `procedures/full-self-coding.md` |
+| For builds, use high effort only for a retry after a documented failed build. | procedure | `procedures/full-self-coding.md` |
+| Use Sonnet high to review ordinary Sol builds, with Opus medium as backup when Sonnet is unavailable and Claude has room. Use only Opus medium for critical Sol builds. Use Astra medium to review Sonnet, with Sol medium as backup when Astra is unavailable and Codex has room. | procedure | `procedures/full-self-coding.md` |
 | Use Sol low for small text edits and lookups. Use Haiku at a supported effort as the ordinary backup. | procedure | `procedures/full-self-coding.md` |
 | Keep builder web access off. Route lookups through the researcher and get approval for live search. | procedure | `procedures/full-self-coding.md` |
 | Treat either allowance window as low at 30% or less. Use projected allowance when cost is known. Otherwise use fresh readings and label the cost unknown. | procedure | `procedures/full-self-coding.md` |
