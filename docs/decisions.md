@@ -2,6 +2,12 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-28: fixes from the Mac khal test
+- The Claude builder no longer sets `isolation: worktree`. The lead already makes a worktree per task, and the setting gave the builder a second one and blocked edits in the lead's. The lead now always gives the path, and the builder checks the folder and branch before editing.
+- Builder `maxTurns` is 80, was 40: a builder hit the limit in the middle of a normal task.
+- The review guard's verify step runs right after the reviewer, before any fix. Later it cannot tell a reviewer's change from a fix.
+- khal's three macOS date-format failures are skipped by exact name in the test file, on macOS only. `--deselect` matches prefixes and had dropped a fourth, passing test.
+
 ## 2026-12-28: folder rules, no app map, no Graphify
 - Folder rules added. In a small test on beets, helpers followed a folder's rule in 0 of 2 jobs before and 2 of 2 after. Codex was not tested.
 - No app map by default: no measurable benefit in 3 Claude-only cloud tests. Revisit if sessions in a large or private project get lost.

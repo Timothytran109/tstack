@@ -4,6 +4,8 @@ Run each agent through `agent-run.py` in a linked worktree separate from your ch
 `feat/<task-id>` for builders, rescuers, researchers and verifiers. The runner starts the agent in
 that worktree and appends one row with times and tokens to `.workflow/runs.csv`. Write the prompt
 (the `plan.py --brief` output plus anything task-specific) to a file outside the worktree.
+Always give a Claude builder the full path of its task worktree in the prompt, however you start it.
+The brief does not include it, and the builder stops without it.
 
 For a data task, ask the builder to use the data-engineering skill in the prompt. Codex also accepts
 `$data-engineering`.
