@@ -2,7 +2,7 @@
 
 Run it only after the team has finished. The lead and its helpers must not read it: it holds the answers.
 Written before any team ran and tested against a reference solution."""
-import sys,os,json,tempfile,pathlib,logging,datetime as dt,re
+import sys,os,json,shutil,tempfile,pathlib,logging,datetime as dt,re
 # Before khal is imported: a wrong build must not reach the user's real files.
 ROOT=tempfile.TemporaryDirectory(prefix="khal-check-"); HOME=pathlib.Path(ROOT.name).resolve()/"home"; HOME.mkdir()
 os.environ["HOME"]=os.environ["USERPROFILE"]=str(HOME); tempfile.tempdir=str(HOME.parent)
@@ -113,8 +113,8 @@ def c09_setting():
 @case
 def c10_odd_uid():
     for u in "../../../evil","a/b/c","..","x"*300,"ü ö:1":
-        e=Env(); e.put(ev(u)); allowed=(str(e.t/"data/khal/trash"),str(e.t/"cache"),str(e.t/"one"),str(e.t/"k.db")); home=set(HOME.rglob("*")); e.delete()
-        bad=[str(p) for p in [*e.t.rglob("*"),*(set(HOME.rglob("*"))-home)] if p.is_file() and p.name!="config" and not str(p).startswith(allowed)]; ok(not bad,bad)
+        e=Env(); e.put(ev(u)); allowed=(str(e.t/"data/khal/trash"),str(e.t/"cache"),str(e.t/"one"),str(e.t/"k.db")); shutil.rmtree(HOME); HOME.mkdir(); e.delete()
+        bad=[str(p) for p in [*e.t.rglob("*"),*HOME.rglob("*")] if p.is_file() and p.name!="config" and not str(p).startswith(allowed)]; ok(not bad,bad)
         ok(len(e.trashed())==1,(u[:20],e.trashed())); r=e.run("trash","restore",u); ok(r.exit_code==0,(u[:20],r.output[-150:],repr(r.exception))); ok(len(e.files())==1,"not back "+u[:20])
 @case
 def c11_docs():
