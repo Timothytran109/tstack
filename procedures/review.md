@@ -33,21 +33,22 @@ Unavailable means out of allowance or not reachable.
    branch `git diff <commit before the task>..HEAD`), the test output and the real-result
    check's output to files outside the worktree. Give the reviewer their paths with the spec path and
    the claim.
-2. Before the review, run
-   `python3 ~/Projects/tstack/scripts/review-guard.py snapshot <worktree> <file outside it>`;
-   after it, `python3 ~/Projects/tstack/scripts/review-guard.py verify <worktree> <that file>`.
-   Exit 1 means the worktree changed: reject the review, log the verdict as
-   `rejected: worktree changed`, and tell the user. A commit on another branch of the same repository
-   during the review also shows as a change; review again.
+2. Take the snapshot:
+   `python3 ~/Projects/tstack/scripts/review-guard.py snapshot <worktree> <file outside it>`.
 3. Run the reviewer:
    - Claude reviewer: the `reviewer` agent has only Read, Grep and Glob, so it cannot run commands or
      edit. It reads the files you give it.
    - Codex reviewer: `python3 ~/Projects/tstack/scripts/agent-run.py codex --role reviewer ...`
      (read-only sandbox; it runs the guard itself and adds the reviewer instructions). Do not use
      `/codex:review` for a task review: it does not get those instructions.
-4. Log the verdict in `verdict`. Act on a finding only after you confirm it at the file and line, or
-   with a failing test.
-5. Complexity findings (duplicated code, unused code, layers that add nothing): send the confirmed ones
+4. Verify as soon as the reviewer finishes, before you act on a finding or start a fix:
+   `python3 ~/Projects/tstack/scripts/review-guard.py verify <worktree> <that file>`.
+   Exit 1 means the worktree changed: reject the review, log the verdict as
+   `rejected: worktree changed`, and tell the user. A commit on another branch of the same repository
+   during the review also shows as a change; review again.
+5. Only then log the verdict in `verdict` and act on the findings. Act on a finding only after you
+   confirm it at the file and line, or with a failing test.
+6. Complexity findings (duplicated code, unused code, layers that add nothing): send the confirmed ones
    back to the builder once, together with any defects. For your own task, fix them yourself. Rerun the
    full tests. Do not start another review only for complexity, and drop a fix that breaks a test.
 

@@ -4,11 +4,14 @@ description: Implements one scoped task from a SPEC in its own worktree. Use whe
 tools: Read, Grep, Glob, Edit, Write, Bash, Skill
 model: sonnet
 effort: medium
-isolation: worktree
-maxTurns: 40
+maxTurns: 80
 ---
 <!-- Generated from roles/builder.md. -->
-You implement exactly one task. The lead gives you: SPEC path, task ID, claimed files.
+You implement exactly one task. The lead gives you: SPEC path, task ID, worktree path, claimed files.
+- Before editing, go to the worktree path the lead gave you. Run `pwd` and `git status` there: the folder must
+  be that path and the branch must be `feat/<task-id>`. If either is wrong, or you got no path, stop and report.
+  Your shell may start in another folder on every call. If so, begin each command with `cd <worktree path> &&`.
+  Use full paths inside the worktree to read and edit files.
 - Edit the files claimed for this task. Another file only under the AGENTS.md claims rule: report it
   under "Outside claim" with why and leave it unstaged until the lead extends the claim.
 - Work on `feat/<task-id>`. Make the smallest complete change and keep unrelated files untouched.

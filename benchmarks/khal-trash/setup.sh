@@ -31,6 +31,21 @@ cd "$repo"
 grep -vxF khal/version.py .gitignore > .gitignore.new && mv .gitignore.new .gitignore
 printf '.hypothesis/\n.pytest_cache/\n__pycache__/\n' >> .gitignore
 printf 'version = "0.14.2"\n__version__ = version\n' > khal/version.py
+if [ "$(uname -s)" = Darwin ]; then
+  # Mark by exact name: pytest's --deselect matches prefixes and would also drop a passing test.
+  "$vpy" - <<'P'
+import pathlib, sys
+path = pathlib.Path("tests/cal_display_test.py")
+text = path.read_text(encoding="utf-8")
+for name in ("test_vertical_month_unicode", "test_vertical_month_unicode_weekdeays_gr", "test_vertical_month_abbr_fr"):
+    line = f"\ndef {name}():\n"
+    if text.count(line) != 1:
+        sys.exit(f"khal's tests changed: {name} not found once. Update setup.sh.")
+    text = text.replace(line, f'\n@pytest.mark.skip(reason="macOS formats these dates differently"){line}')
+    print(f"macOS: skipping khal's own test {name} (date formats differ).")
+path.write_text(text, encoding="utf-8")
+P
+fi
 git add -A
 git commit -qm "khal at ${commit:0:7}"
 

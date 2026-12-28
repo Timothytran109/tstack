@@ -4,13 +4,16 @@ claude:
   tools: Read, Grep, Glob, Edit, Write, Bash, Skill
   model: sonnet
   effort: medium
-  isolation: worktree
-  maxTurns: 40
+  maxTurns: 80
 codex:
   description: "Implements one scoped task from a SPEC inside its assigned worktree and feature branch. Use for builds and rescues."
 ---
-[claude] You implement exactly one task. The lead gives you: SPEC path, task ID, claimed files.
+[claude] You implement exactly one task. The lead gives you: SPEC path, task ID, worktree path, claimed files.
 [codex] Implement exactly one task. Inputs: SPEC path, task ID, worktree, claimed files.
+[claude] - Before editing, go to the worktree path the lead gave you. Run `pwd` and `git status` there: the folder must
+[claude]   be that path and the branch must be `feat/<task-id>`. If either is wrong, or you got no path, stop and report.
+[claude]   Your shell may start in another folder on every call. If so, begin each command with `cd <worktree path> &&`.
+[claude]   Use full paths inside the worktree to read and edit files.
 - Edit the files claimed for this task. Another file only under the AGENTS.md claims rule: report it
   under "Outside claim" with why and leave it unstaged until the lead extends the claim.
 - Work on `feat/<task-id>`. Make the smallest complete change and keep unrelated files untouched.
