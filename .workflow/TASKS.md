@@ -6,4 +6,3 @@ Done when: the spec criteria the task covers (`criteria 1-3, 5` or `all criteria
 
 | ID | What | Depends | Tier | Critical | Owner (provider/model/effort) | Folders | Zone | Done when |
 |----|------|---------|------|----------|-------------------------------|---------|------|-----------|
-| T-77 | Fix the confirmed findings from Sol's review of PR 61: a guard that keeps the Claude builder in its task worktree |  | 2 | no | claude/opus (lead) | scripts/, roles/, agents/claude/, procedures/calling-agents.md, AGENTS.md, docs/decisions.md |  | a live builder is refused an edit in the main checkout and can edit its worktree; full test command passes |

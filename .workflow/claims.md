@@ -4,4 +4,3 @@
 # Example:
 # T-12 | src/shop/**, tests/shop/**
 ALWAYS | .workflow/HANDOFF.md, project-log/
-T-77 | scripts/builder-guard.py, scripts/test-builder-guard.py, scripts/agent-run.py, scripts/test-agent-run.py, scripts/gen-agents.py, scripts/test-gen-agents.py, roles/builder.md, agents/claude/builder.md, procedures/calling-agents.md, AGENTS.md, docs/decisions.md
