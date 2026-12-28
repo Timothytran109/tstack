@@ -63,6 +63,12 @@ class BuilderGuardTests(unittest.TestCase):
         self.addCleanup(link.unlink)
         self.check(False, "Edit", file_path=str(link / "a.py"))
 
+    def test_cd_through_a_link_and_back_ends_where_the_shell_does(self):
+        link = self.main / "link"
+        link.symlink_to(self.task / "sub")
+        self.addCleanup(link.unlink)
+        self.check(False, "Bash", command=f"cd '{link}/..' && ls")
+
     def test_edit_in_main_on_a_task_branch(self):
         self.git("-C", str(self.main), "checkout", "-q", "-b", "feat/T-2")
         self.addCleanup(self.git, "-C", str(self.main), "checkout", "-q", "main")

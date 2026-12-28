@@ -9,6 +9,7 @@ The brief does not include it, and the builder stops without it. `agent-run.py` 
 The Claude builder's hook, `scripts/builder-guard.py`, refuses edits in any checkout that is not a linked
 worktree on a `feat/` branch. It cannot see every write a shell command makes, and it cannot tell one task's
 worktree from another's. After a build you started without the runner, check `git status` in the main checkout.
+Claude Code can ask for approval of `cd <worktree path> && git ...`. In a session where nobody can approve it, use the runner.
 
 For a data task, ask the builder to use the data-engineering skill in the prompt. Codex also accepts
 `$data-engineering`.

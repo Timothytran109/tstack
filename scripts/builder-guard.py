@@ -56,7 +56,8 @@ def refusal(event):
             return "cannot read the folder in this `cd`. Use `cd <worktree path> &&`."
         folder = cwd
         if match:
-            folder = cwd / os.path.expanduser(shlex.split(match.group(1))[0])
+            # `cd` drops `..` from the text of the path, before it follows links.
+            folder = pathlib.Path(os.path.normpath(cwd / os.path.expanduser(shlex.split(match.group(1))[0])))
         reason = problem(folder) if folder.is_dir() else "does not exist"
         return reason and f"{folder} {reason}. Start the command with `cd <worktree path> &&`."
     path = (cwd / (tool_input.get("file_path") or tool_input["notebook_path"])).resolve()
