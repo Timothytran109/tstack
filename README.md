@@ -6,6 +6,36 @@ for it. Each role exists on both the Claude and Codex side so a task can switch 
 
 **New machine? Follow [SETUP.md](SETUP.md).** What the benchmarks found so far: [Results so far](#results-so-far).
 
+## How to use it
+Plan in one chat with [tplan](https://github.com/Timothytran109/tplan), then build in a new chat with
+tstack. A spec (a short written plan) carries your decisions from the first chat to the second.
+
+**Before the first time:** follow [SETUP.md](SETUP.md) for tstack, and "Install" in tplan's README.
+
+1. **Make a project folder** (new projects only): `git init -b main ~/Projects/<app>`
+2. **Plan, in chat 1.** Open the folder in the Claude Code app (Local, worktree off) and type
+   `/tplan I want an app that ...`. In Codex, type `$tplan`. Answer the questions, then approve the spec
+   if its "How to check" examples match what you want. For a new project, tplan also adds tstack to the
+   folder and gives you a few commands to run.
+3. **Build, in chat 2.** Open a new chat in the same folder and paste the message tplan gave you. It
+   starts with "You are the lead. Follow .workflow/LEAD.md."
+4. **Finish.** Try the result with the "How to check" examples. If it works, approve the merge to `main`.
+
+| You want to | Do this |
+|---|---|
+| Resume a plan in a new chat | `/tplan continue <feature>` |
+| Have the other provider challenge the plan | In the planning chat, say `Get a second opinion` |
+| Discuss one question with Claude and Codex | In the planning chat, say `Open a room on <question>` |
+| Change a plan before building starts | `/tplan change <feature>` |
+| Change something during the build | Tell the lead in the build chat |
+| Make a tiny text fix | Skip tplan and tell the lead |
+| Plan without tplan | `/spec` (`$spec` in Codex) |
+
+**Full Self-Coding** lets the lead make the technical choices and ask you only product questions. tplan
+asks whether you want it, once per project. [How it works](procedures/full-self-coding.md)
+
+Start with one small feature. Building several specs in a row has not been tested yet.
+
 ## Architecture
 ```mermaid
 flowchart LR
