@@ -10,7 +10,7 @@ for it. Each role exists on both the Claude and Codex side so a task can switch 
 Plan in one chat with [tplan](https://github.com/Timothytran109/tplan), then build in a new chat with
 tstack. A spec (a short written plan) carries your decisions from the first chat to the second.
 
-**Before the first time:** follow [SETUP.md](SETUP.md) for tstack, and "Install" in tplan's README.
+**Before the first time:** follow [SETUP.md](SETUP.md). It covers both tstack and tplan.
 
 1. **Make a project folder** (new projects only): `git init -b main ~/Projects/<app>`
 2. **Plan, in chat 1.** Open the folder in the Claude Code app (Local, worktree off) and type

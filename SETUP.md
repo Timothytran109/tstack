@@ -1,7 +1,19 @@
 # Setup guide
 
-For a person, or for Claude or Codex setting up a machine. Done once per machine.
-Status: run on one Mac (2026-12-07). Windows steps are untested.
+For a person, or for Claude or Codex setting up a machine. Done once per machine. It sets up tstack
+(builds) and [tplan](https://github.com/Timothytran109/tplan) (plans).
+Status: tstack steps run on one Mac (2026-12-07). Windows steps are untested.
+
+New here? Do steps 1 to 5 in order, then follow [How to use it](README.md#how-to-use-it). For a new
+project, tplan does step 6 with you.
+
+## Before you start
+You need:
+- **GitHub:** a free account. The tstack and tplan repos are private, so ask the owner to invite you to
+  both, and accept both invitations. Without access, GitHub says "not found".
+- **Claude:** a plan that includes Claude Code. Used here with Claude Pro.
+- **ChatGPT:** a plan that includes Codex. Used here with ChatGPT Edu.
+- **GitHub Copilot:** optional. The workflow does not call it.
 
 ## If you are an agent following this
 - Run the checks first and install only what is missing.
@@ -10,7 +22,7 @@ Status: run on one Mac (2026-12-07). Windows steps are untested.
 - Stop at the first unexpected error and report it.
 
 ## 1. Install the tools
-Check: `git --version; gh --version; node --version; python3 --version; claude --version; codex --version; copilot --version`
+Check: `git --version; gh --version; node --version; python3 --version; claude --version; codex --version`
 
 | Tool | Mac | Windows (PowerShell) |
 |---|---|---|
@@ -20,7 +32,7 @@ Check: `git --version; gh --version; node --version; python3 --version; claude -
 | Python 3 | included with the command line tools | `winget install Python.Python.3.13` |
 | Claude Code | `curl -fsSL https://claude.ai/install.sh \| bash` | `irm https://claude.ai/install.ps1 \| iex` |
 | Codex | `brew install --cask codex` | `npm install -g @openai/codex` |
-| Copilot CLI | `brew install --cask copilot-cli` | `winget install GitHub.Copilot` |
+| Copilot CLI (optional) | `brew install --cask copilot-cli` | `winget install GitHub.Copilot` |
 
 Homebrew (`brew`) comes from https://brew.sh. Open a new terminal after installing.
 A desktop app does not necessarily add these terminal commands.
@@ -31,7 +43,7 @@ If `claude` is not found on Mac: `echo 'export PATH="$HOME/.local/bin:$PATH"' >>
   GitHub does not accept account passwords for git.
 - Claude Code: run `claude`, follow the browser prompts.
 - Codex: `codex login` with the ChatGPT account, then `codex login status`.
-- Copilot: run `copilot`, type `/login`, then `/exit`.
+- Copilot (optional): run `copilot`, type `/login`, then `/exit`.
 
 ## 3. Get this repo and install the agents and skills
 On Windows run these in Git Bash, and use `python` if `python3` is not found.
@@ -62,12 +74,33 @@ After changing a role, run `python3 scripts/gen-agents.py` and rerun `./install.
 installer backs up conflicting skills and agents, and retired agents including the Copilot explainer, as
 `<name>.bak.<timestamp>`.
 
-The `spec` skill needs Matt Pocock's `grilling` skill in both tools. In Claude Code it comes with the
-`mattpocock-skills` plugin; install the same plugin in Codex. Check: in a project, run `/spec` in
-Claude Code and `$spec` in Codex; each says whether `grilling` is available.
+### Matt Pocock's skills plugin
+tplan and the `spec` skill use its `grilling` skill for the interview. The playbooks use its `tdd`,
+`diagnosing-bugs`, `codebase-design` and `prototype` skills. Install it in both tools
+([source](https://github.com/mattpocock/skills)):
 
-The playbooks use Matt Pocock's `tdd`, `diagnosing-bugs`, `codebase-design` and `prototype` skills from the
-same plugin.
+    claude plugin install mattpocock-skills@claude-plugins-official
+    codex plugin marketplace add mattpocock/skills
+    codex plugin add mattpocock-skills@mattpocock
+
+Check: `claude plugin list` and `codex plugin list` both show `mattpocock-skills`.
+
+### tplan
+Mac:
+
+    git clone https://github.com/Timothytran109/tplan.git ~/Projects/tplan
+    mkdir -p ~/.claude/skills ~/.agents/skills
+    ln -s ~/Projects/tplan/skills/tplan ~/.claude/skills/tplan
+    ln -s ~/Projects/tplan/skills/tplan ~/.agents/skills/tplan
+
+Windows, in Git Bash (untested). This copies the skill instead of linking it:
+
+    git clone https://github.com/Timothytran109/tplan.git ~/Projects/tplan
+    mkdir -p ~/.claude/skills/tplan ~/.agents/skills/tplan
+    cp -R ~/Projects/tplan/skills/tplan/. ~/.claude/skills/tplan/
+    cp -R ~/Projects/tplan/skills/tplan/. ~/.agents/skills/tplan/
+
+### Optional: UI checks and copied skills
 For UI work, install the Playwright CLI once per machine: `npm install -g @playwright/cli@0.1.27`.
 Copied skills keep their upstream license and an `UPSTREAM.md` with the source and commit.
 `python3 scripts/check-upstream.py` says whether any copied skill has a newer upstream version; it
@@ -103,12 +136,16 @@ changes nothing. Update a copy only through a reviewed PR.
 Each uses a little of that allowance.
 
     claude -p "Reply with only the word OK"
-    codex exec "Reply with only the word OK"
-    copilot -p "Reply with only the word OK"
+    codex exec --skip-git-repo-check "Reply with only the word OK"
 
 A `codex exec` warning about approvals is expected: it cannot stop to ask.
 
+Then check tplan: open a new Claude Code session and type `/tplan`. It should appear in the list of
+commands. In Codex, type `$tplan`. If it is missing, repeat the tplan part of step 3 and open a new session.
+
 ## 6. Add the workflow to a project
+Skip this for a new project planned with tplan: it does this step after you approve the spec.
+
     cd <project>                       # new project: git init -b main <project> first
     ~/Projects/tstack/install.sh project "$PWD"
 
@@ -143,7 +180,8 @@ Add two files to the folder:
 - `CLAUDE.md`: one line, `@AGENTS.md`, so Claude Code loads the same rules.
 
 ## 7. Use it
-Open Claude Code (terminal, or the desktop Code tab: Local, project folder, worktree off) or Codex
+To plan with tplan first, follow [How to use it](README.md#how-to-use-it). To give the lead a task directly:
+open Claude Code (terminal, or the desktop Code tab: Local, project folder, worktree off) or Codex
 in the project, and start with: "You are the lead. Follow .workflow/LEAD.md." Then give the task.
 
 The researcher uses cached search by default on Codex and writes notes under `docs/research/`.
@@ -170,6 +208,7 @@ Then point the Claude status line at `~/Projects/tstack/scripts/claude-statuslin
     git -C ~/Projects/tstack pull
     ~/Projects/tstack/install.sh global   # needed for Codex agents, and for everything on Windows
     ~/Projects/tstack/install.sh update <project-dir> [--dry-run]  # preview with --dry-run
+    git -C ~/Projects/tplan pull          # on Windows, then repeat the two tplan `cp` lines from step 3
 
 The updater preserves each project's `.workflow/TASKS.md`. If it uses the old format, add
 `Depends`, `Tier`, and `Critical` after `What` in the header and separator, and add the matching cells
