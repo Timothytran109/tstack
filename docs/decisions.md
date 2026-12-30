@@ -2,6 +2,10 @@
 
 Newest first. "(superseded)" marks an entry a later one replaced. The current requirements are in [`project-context.md`](project-context.md).
 
+## 2026-12-29: a team setting in the spec
+- The spec's run settings have a `Team` line with five choices, from the lead alone to parallel builders with a reviewer each. The default is `lead decides`. tplan lists the choices.
+- Why: the user wants to pick the team when planning. Required reviews stay on for every choice, so a small team cannot lower the quality of risky work. The scripts do not check the setting; the lead follows it.
+
 ## 2026-12-28: Sonnet reviews ordinary work in Full Self-Coding
 - Sonnet high now reviews ordinary Sol builds, with Opus medium as the backup. Opus medium still reviews critical ones, with no backup. This replaces decision 6 in [the spec](specs/full-self-coding.md) for Sol builds.
 - Why: the user prefers it, and an Opus lead already uses the Claude allowance. High is the reviewer role's default effort. Sonnet and Opus were not compared as reviewers.

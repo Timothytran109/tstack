@@ -16,7 +16,7 @@
 | On the second correction of the same kind of mistake, suggest `/correct` (`$correct` in Codex). Only the user can start it. | judgment | Playbooks |
 | Read `.workflow/HANDOFF.md` and `.workflow/TASKS.md` to pick up lead state. | judgment | Starting |
 | Read the feature spec. If it is absent, ask the user to run `/spec` (`$spec` in Codex). Only the user can start it. | judgment | Starting |
-| Follow the spec's maturity, check-in level, pace, learning and model settings if given. | judgment | Starting |
+| Follow the spec's maturity, check-in level, pace, learning, team and model settings if given. | judgment | Starting |
 | Change the goal, acceptance criteria, constraints or non-goals only with the user. | judgment | Starting |
 | Record other deviations and the reasons in `docs/decisions.md`. | judgment | Starting |
 | Write the spec's technical parts, task row and claim before delegating. | procedure | `procedures/calling-agents.md` |
@@ -37,6 +37,7 @@
 | Quote each task's plan line and log its path and reason. | procedure | `procedures/calling-agents.md` |
 | Do a direct task in your own session if it is non-critical, tier 0 or 1, and claims one or two named files. | procedure | `procedures/calling-agents.md` |
 | Delegate a direct task if the user asks or says your allowance is low. | judgment | Choose the execution path |
+| Follow the spec's team for who builds and reviews each code task. A team never removes a required builder or review. | procedure | `procedures/calling-agents.md` |
 | Use one worktree for a single delegated task. | procedure | `procedures/calling-agents.md` |
 | Run delegated tasks without dependencies or shared files together, each in its own worktree. | procedure | `procedures/calling-agents.md` |
 | For dependent tasks, run each wave together. Merge every task in that wave into the feature branch before creating the next wave's worktrees. | procedure | `procedures/calling-agents.md` |

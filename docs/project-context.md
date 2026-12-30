@@ -20,6 +20,7 @@ Agreed requirements.
 Set in the spec. The planning interview asks about a setting only when the request does not make it clear.
 - **Maturity:** prototype, standard or production. Sets the quality bar, test depth and documentation. No production infrastructure on a prototype.
 - **Check-in level** (involvement, authority, reporting), **pace** (speed or economy at equal quality), **learning** (on or off).
+- **Team:** who works on each code task, from the lead alone to parallel builders with a reviewer each. Default: the lead decides. A team never removes a required review. Rules: [`calling-agents.md`](../procedures/calling-agents.md#team).
 - **Models:** optional. Models named in a spec are binding; otherwise the engineer chooses. The lead follows them; the spec template has the field.
 - Other preferences from the requirements interview (research depth, technology freedom, scope) use the defaults below and are recorded only when they differ.
 

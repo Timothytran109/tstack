@@ -910,7 +910,7 @@ class Templates(unittest.TestCase):
             "Run settings", "Assumptions", "Open questions",
             "Relevant files", "Depends on", "Interfaces and contracts", "Tasks and claims", "Tests",
             "Threat model (critical only)"])
-        for setting in ("Check-in level", "Pace", "Learning", "Models"):
+        for setting in ("Check-in level", "Pace", "Learning", "Team", "Models"):
             self.assertIn(setting, text)
         run_settings = text.split("## Run settings\n", 1)[1].split("\n## ", 1)[0]
         self.assertIn("Web (cached or off): cached", run_settings.splitlines())

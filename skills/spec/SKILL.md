@@ -11,8 +11,8 @@ Write `docs/specs/<feature>.md` from `docs/specs/SPEC-TEMPLATE.md`. Plan only; d
 2. Small, clear task: skip the interview. Otherwise check that a `grilling` skill is available; if it
    is not, stop with "install Matt Pocock's skills plugin". Then run `grilling` in rounds of numbered
    questions, each with your recommended answer. The user may accept the recommendations in bulk.
-3. Ask about a setting (maturity, check-in level, pace, learning, models) only when the request leaves
-   it unclear.
+3. Ask about a setting (maturity, check-in level, pace, learning, team, models) only when the request
+   leaves it unclear.
 4. Stop asking when the acceptance criteria are testable and no open question changes design, cost
    or risk.
 5. Write only the user's sections: Goal, Acceptance criteria, Real-result check, Out of scope,
