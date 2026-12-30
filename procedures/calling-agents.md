@@ -33,6 +33,23 @@ the project folder. Quote each task's line and log its path and reason. The path
 `plan.py` puts tasks with overlapping claims in different waves even without a stated dependency.
 Use `route.py` and the model rules in `LEAD.md` to pick models. Branch, claim and review rules still apply.
 
+## Team
+
+The spec's `Team` setting says who works on each code task. `lead decides`, or no value, means the normal
+rules. Text and Markdown tasks always follow the normal rules.
+
+| Team | What you do |
+|---|---|
+| `lead` | Do each task yourself. For a task that `plan.py` gives to a builder, log `override: team is lead`. |
+| `lead + builder` | Delegate every task, one builder at a time. Review only when a trigger in `LEAD.md` applies. |
+| `lead + builder + reviewer` | Delegate every task, one builder at a time. The other provider reviews every task. |
+| `lead + builders + reviewers` | Delegate every task. Run each wave from `plan.py` in parallel. The other provider reviews every task, with one reviewer per task. |
+
+A team never removes a check. Critical tasks still go to a builder and a reviewer, your own code still gets
+a review, and Full Self-Coding still needs a builder and a reviewer for code. When one of these adds an
+agent the team leaves out, say so in one line. If the work does not split for parallel builders, say so and
+run one at a time. Do not split a task only to use more agents.
+
 ## Effort (per task)
 
 | Tier | When | Sol | Claude |

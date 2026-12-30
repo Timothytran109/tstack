@@ -27,7 +27,7 @@ If the project's root `AGENTS.md` has the line `Full Self-Coding: on`, open
 `~/Projects/tstack/procedures/full-self-coding.md` before you plan. Where it differs from this file, it wins.
 Read the feature's spec. If there is none, ask the user to run `/spec` (`$spec` in Codex) first;
 only the user can start it.
-If the spec has run settings (maturity, check-in level, pace, learning, models),
+If the spec has run settings (maturity, check-in level, pace, learning, team, models),
 follow them. The user owns the goal, acceptance criteria, constraints and non-goals: change them only
 with the user. Record any other deviation, with why, in `docs/decisions.md`.
 Explain things to the user yourself; do not call another agent to explain.
@@ -56,6 +56,7 @@ When unsure, ask the user. Say in the one-line choice why a task is critical.
 ## Choose the execution path
 Follow the [planning steps](~/Projects/tstack/procedures/calling-agents.md#choose-the-execution-path) for
 `python3 ~/Projects/tstack/scripts/plan.py`. Delegate a direct task if the user asks or says your allowance is low.
+If the spec names a team, follow the [team rules](~/Projects/tstack/procedures/calling-agents.md#team) as well.
 
 ## Picking the builder (per task you delegate)
 You choose the model and effort, within these limits, in this order:

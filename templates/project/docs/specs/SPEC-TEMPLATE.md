@@ -33,6 +33,7 @@ prototype, standard or production. Sets the quality bar, test depth and document
 Check-in level (involvement, authority, reporting):
 Pace (speed or economy at equal quality):
 Learning (on or off):
+Team (lead decides; lead; lead + builder; lead + builder + reviewer; lead + builders + reviewers): lead decides
 Web (cached or off): cached
 With `off`, the researcher uses only installed source and local docs, then asks the user.
 Models (optional; named models are binding):
